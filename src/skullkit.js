@@ -243,30 +243,30 @@ export class SkullKit {
 
   // ---------- Visual: roxo, olhos acesos, aura ----------
   paint(e) {
-    const tint = (m) => { if (m && m.color) { m.color.multiply(new THREE.Color(0.62, 0.36, 1.0)); } };
+    const tint = (m) => { if (m && m.color) { m.color.multiply(new THREE.Color(0.9, 0.82, 1.0)); } };
     for (const m of e.bodyMats) tint(m);
-    for (const w of e.weapons) w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); tint(o.material); if (o.material.emissive) { o.material.emissive.setHex(DEEP); o.material.emissiveIntensity = 0.5; } } });
+    for (const w of e.weapons) w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); tint(o.material); if (o.material.emissive) { o.material.emissive.setHex(DEEP); o.material.emissiveIntensity = 0.03; } } });
     // Aura no chão (gira com ele) e brilho em volta.
-    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.c.hazards.tex, color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.c.hazards.tex, color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(2.4);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: getGlowTexture(), color: PURPLE, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: getGlowTexture(), color: PURPLE, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     glow.position.y = 1.3; glow.scale.setScalar(3.2);
-    const light = new THREE.PointLight(PURPLE, 2.2, 7, 1.6); light.position.y = 2;
+    const light = new THREE.PointLight(PURPLE, 0, 5, 1.6); light.position.y = 2; light.visible = false; // luz só na hora de explodir
     e.group.add(ring, glow, light);
     e.skullAura = { ring, glow, light };
   }
   look(e) {
     const t = performance.now() / 1000;
-    if (!(e.flash > 0)) setFlash(e.bodyMats, (e.raged ? 0.24 : 0.22) + 0.07 * Math.sin(t * 3), e.raged ? 0.75 : 0.5, 0.1, e.raged ? 0.85 : 1);
-    setFlash(e.eyes, 4, e.raged ? 1 : 0.85, 0.3, 1);
+    if (!(e.flash > 0)) setFlash(e.bodyMats, 0.028 + 0.008 * Math.sin(t * 3), 0.5, 0.15, 0.9);
+    setFlash(e.eyes, 2.4, 0.75, 0.3, 1);
     const A = e.skullAura;
     if (A) {
       A.ring.rotation.z += 0.012;
-      A.ring.material.opacity = 0.42 + 0.15 * Math.sin(t * 2.2);
-      A.glow.material.opacity = 0.28 + 0.1 * Math.sin(t * 3.1);
-      A.light.intensity = (e.raged ? 3 : 2.2) + 0.5 * Math.sin(t * 4);
+      A.ring.material.opacity = 0.2 + 0.06 * Math.sin(t * 2.2);
+      A.glow.material.opacity = 0; // brilho só na hora de explodir
+      
     }
-    if (Math.random() < 0.18) {
+    if (Math.random() < 0.06) {
       const sc = e.group.scale.x || 1, a = Math.random() * Math.PI * 2, r = Math.random() * 0.8 * sc;
       this.c.vfx.sparks(v3(e.position.x + Math.cos(a) * r, 0.4 + Math.random() * 1.6 * sc, e.position.z + Math.sin(a) * r), Math.random() < 0.5 ? PURPLE : MAGENTA, 1);
     }
@@ -440,7 +440,7 @@ export class SkullKit {
     const B = S.boom, b = m.boom, e = m.e;
     if (m.t < B.delay) {
       if (e) {
-        if (e.skullAura) { e.skullAura.light.intensity = 3 + 14 * m.t / B.delay; e.skullAura.glow.scale.setScalar(3.2 + 6 * m.t / B.delay); e.skullAura.glow.material.opacity = 0.5; }
+        if (e.skullAura) { e.skullAura.light.visible = true; e.skullAura.light.intensity = 3 + 14 * m.t / B.delay; e.skullAura.glow.scale.setScalar(3.2 + 6 * m.t / B.delay); e.skullAura.glow.material.opacity = 0.5; }
         setFlash(e.bodyMats, 1 + 3 * m.t / B.delay, 0.75, 0.3, 1);
       }
       if (Math.random() < dt * 30) this.c.vfx.sparks(v3(b.x + (Math.random() - 0.5) * 2 * b.sc, 0.5 + Math.random() * 2 * b.sc, b.z + (Math.random() - 0.5) * 2 * b.sc), Math.random() < 0.5 ? PURPLE : PALE, 2);
