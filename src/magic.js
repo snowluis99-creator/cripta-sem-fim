@@ -21,9 +21,16 @@ function origin(p) {
 
 export function castSpell(combat, p, step) {
   if (combat.mc) step = combat.mc.castStep(p, step); // Contagem (Cajado Arcano): o orbe pequeno sai grande
-  const c = step.cast;
+  let c = step.cast;
   const st = p.stats;
   const o = origin(p);
+  if (c.type === 'genieBoom' && combat.genie) { // Gênio de Fogo (lendária do Cajado de Fogo): 4º golpe explode a sala
+    combat.spellCount = (combat.spellCount || 0) + 1;
+    if (combat.log) combat.log({ type: 'swing', hits: 0, heavy: true, cast: c.type });
+    const hits = combat.genie.roomBoom(p, step, (e, nx, nz) => spellHit(combat, p, e, step, nx, nz));
+    hitFeel(combat, p, step, hits, o);
+    return;
+  }
   if (c.type === 'bolt' && !c.instant && arcBeforeCast(combat, p, step)) return; // Pancada de Cajado (Cajado Arcano)
   if (combat.mc && combat.mc.beforeCast(p, step)) return; // Labareda (Cajado de Fogo); Bateria Cheia, Mira Firme
   combat.spellCount = (combat.spellCount || 0) + 1;
@@ -33,7 +40,8 @@ export function castSpell(combat, p, step) {
   if (combat.dark2) combat.dark2.heavyCast(p, step); // Coletora de Almas: o golpe forte dispara as almas
   if (combat.ice2) combat.ice2.onCast(p, step); // Parede de Gelo / Granizo (Cajado de Gelo)
   if (combat.fire2) combat.fire2.onCast(p, step); // Superaquecimento (Cajado de Fogo)
-  const rangeMul = st.rangeMul || 1;
+  const gm = combat.genie ? combat.genie.rangeMul(p) : 1; // Gênio de Fogo: todo fogo alcança muito mais longe
+  const rangeMul = (st.rangeMul || 1) * gm;
   if (c.type === 'bolt' && c.instant) { lightningCast(combat, p, step, o, rangeMul); return; }
   if (c.type === 'bolt') {
     if (c.roomZap) roomZap(combat, p, c.roomZap); // Cajado Elétrico: todo 3º golpe dá dano em todos da sala
@@ -63,6 +71,7 @@ export function castSpell(combat, p, step) {
     const fx = Math.sin(o.a), fz = Math.cos(o.a);
     if (c.type === 'fireline') {
       // Cajado de Fogo: conjuração de fogo em linha reta (chama estreita + rastro no chão).
+      if (gm > 1) c = { ...c, width: c.width * combat.genie.widthMul(p) };
       const far = fireLineLen(p, o.x, o.z, fx, fz); // Liberação Ardente: até a primeira parede
       if (far) { len = far; combat.vfx.beamLine(new THREE.Vector3(o.x, 1.1, o.z), new THREE.Vector3(o.x + fx * len, 1.1, o.z + fz * len), 0xff5a1a, c.width * 1.1); }
       combat.vfx.flameCone(new THREE.Vector3(p.position.x, 1.1, p.position.z), o.a, (far ? Math.min(len, 6) : len) + 0.9, THREE.MathUtils.degToRad(11), c.color, false);
@@ -77,6 +86,7 @@ export function castSpell(combat, p, step) {
         if (along < -1 || along > len || side > c.width / 2 + e.data.radius) continue;
         if (spellHit(combat, p, e, step, fx, fz)) hits++;
       }
+      if (combat.genie) combat.genie.afterCast(p, 'fireline', o, len); // Gênio de Fogo: o chão fica em chamas
       hitFeel(combat, p, step, hits, o);
       return;
     }
@@ -95,7 +105,7 @@ export function castSpell(combat, p, step) {
     return;
   }
   if (c.type === 'cone') {
-    const range = c.range * rangeMul * fireConeMul(p), half = THREE.MathUtils.degToRad(c.arc / 2);
+    const range = c.range * rangeMul * fireConeMul(p), half = Math.min(Math.PI * 0.75, THREE.MathUtils.degToRad(c.arc / 2) * (combat.genie ? combat.genie.arcMul(p) : 1));
     // Grimório: o cone mira sozinho na direção que pega mais esqueletos dentro do alcance.
     if (c.aimGroup) {
       const a = groupAngle(combat, p, range, 0, half);
@@ -115,6 +125,7 @@ export function castSpell(combat, p, step) {
       if (d > range + e.data.radius || Math.abs(da) > half) continue;
       if (spellHit(combat, p, e, step, dx / d, dz / d)) hits++;
     }
+    if (combat.genie) combat.genie.afterCast(p, 'cone', o, range, half); // Gênio de Fogo: o chão fica em chamas
     hitFeel(combat, p, step, hits, o);
     return;
   }
@@ -138,6 +149,7 @@ export function castSpell(combat, p, step) {
       if (d > radius + e.data.radius) continue;
       if (spellHit(combat, p, e, step, dx / d, dz / d)) hits++;
     }
+    if (combat.genie) combat.genie.afterCast(p, 'nova', o, radius); // Gênio de Fogo: o chão fica em chamas
     hitFeel(combat, p, step, hits, o);
     if (combat.fire2) combat.fire2.onNova(p, step, radius, boost); // Reação em Cadeia, Fogos, Vulcão, Propulsão, Anel, Fumaça
   }
@@ -243,9 +255,12 @@ function hitFeel(combat, p, step, hits, o) {
 // Um esqueleto atingido por magia (orbe, raio ou fogo). Devolve true se acertou.
 export function spellHit(combat, p, e, step, nx, nz) {
   const c = step.cast;
+  const yz = combat.yeti ? combat.yeti.before(p, e, nx, nz) : null; // Coração do Inverno (lendária do Cajado de Gelo)
+  if (yz === 'yeti') return true; // já estava congelado: virou Yeti
   if (c.darkMark && e.targetable) markDark(combat, p, e); // Cajado das Trevas: 3º golpe marca (antes do dano: o golpe que mata também vale)
   const r = combat.damageEnemy(p, e, step, nx, nz, { spell: true, staggers: true }); // toda magia interrompe (igual à espada)
   if (!r) return false;
+  if (yz) combat.yeti.after(p, e, yz, nx, nz); // todo ataque congela; chefe congelado: estouro de gelo
   if (c.darkMark && combat.dark2) combat.dark2.onHeavyHit(p, e, step); // Pavor / Possessão (Cajado das Trevas)
   if ((r === 'hit' || r === 'kill') && combat.ele && isEle(p)) combat.ele.onRay(p, e, step, r); // Cajado Elétrico: cada raio que acerta
   if (!e.alive) return true;
@@ -255,7 +270,7 @@ export function spellHit(combat, p, e, step, nx, nz) {
   if (c.slow) e.slow = Math.max(e.slow || 0, c.slow);
   if (combat.ice2) combat.ice2.onSpellHit(p, e, step); // Encharcado / Avalanche Lenta (Cajado de Gelo)
   const w = p.stats.w || {};
-  if (c.burn) { e.burn = 3 + (w.burnTime || 0); e.burnDps = c.burn * p.stats.damageMul; e.burnTick = 0.5; e.burnBy = p; if (combat.fire2) combat.fire2.onFireHit(p, e, step); } // Fogo Azul (Cajado de Fogo)
+  if (c.burn) { e.burn = 3 + (w.burnTime || 0); e.burnDps = c.burn * p.stats.damageMul; e.burnTick = 0.5; e.burnBy = p; if (combat.fire2) combat.fire2.onFireHit(p, e, step); if (combat.genie) combat.genie.onBurn(p, e); } // Gênio de Fogo: queima até morrer // Fogo Azul (Cajado de Fogo)
   // Congelar (3º golpe do Cajado de Gelo) pega sempre, até no meio de um golpe ou habilidade.
   if (c.freeze && e.freeze && e.alive) {
     e.freeze(c.freeze * (e.data.boss ? FREEZE_BOSS : 1), combat);

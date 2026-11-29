@@ -287,7 +287,8 @@ export class R2Kit {
   }
   handsVisible(p, s) {
     const out = (side) => s.knives.some((k) => k.side === side);
-    const r = !out('right'), l = !out('left');
+    const gone = !!(p.grimLook || p.genieLook); // Grimório / Gênio de Fogo: a Maga conjura com as mãos (cajado escondido)
+    const r = !gone && !out('right'), l = !out('left');
     if (p.weapon && p.weapon.visible !== r) p.weapon.visible = r;
     if (p.offhand && p.offhand.visible !== l) p.offhand.visible = l;
   }

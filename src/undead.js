@@ -66,6 +66,7 @@ export function undeadTarget(combat, u) {
 // Golpe do morto-vivo num inimigo: dano com o crédito da Maga e o inimigo passa a revidar nele.
 export function undeadHit(combat, u, o, dmg) {
   if (!o.targetable || o.undead) return;
+  if (u.yeti && combat.yeti) { combat.yeti.hitFoe(u, o, dmg); return; } // Yeti (Coração do Inverno): dano fixo, deixa lento
   if (u.skullKing && combat.skull) { combat.skull.hitFoe(u, o, dmg); return; } // Rei Skullbone (lendária): dano fixo, sem bênção
   if ((u.grimShade || u.grimConvert) && combat.grim) { combat.grim.shadeHit(u, o); return; } // Exército das Sombras / Conversão (Grimório): dano fixo, sem bênção
   const dx = o.position.x - u.position.x, dz = o.position.z - u.position.z, d = Math.hypot(dx, dz) || 1;
@@ -110,6 +111,7 @@ export function undeadDied(combat, u) {
   combat.vfx.smoke(u.position, MARK_COLOR, 10);
   audio.play('crunch', u.position.x, u.position.z);
   for (const o of combat.enemies) if (o.provokedBy === u) o.provokedBy = null;
+  if (u.yeti && combat.yeti) combat.yeti.onDeath(u); // Yeti: estoura em gelo
   if (u.skullKing && combat.skull) combat.skull.onDeath(u); // Rei Skullbone: explode em energia roxa
   if (combat.dark2) combat.dark2.onUndeadDeath(u); // Último Suspiro
   if (combat.mc && u.undead && u.undead.hero) combat.mc.onUndeadDeath(u); // Último Abraço (comum)
@@ -143,7 +145,7 @@ export function undeadTick(combat, dt) {
       if (!u.alive) continue;
       const foe = combat.enemies.some((o) => !o.undead && o.alive);
       u.idleT = foe ? 0 : (u.idleT || 0) + dt;
-      if (u.idleT > IDLE_CRUMBLE && !u.vassal && !u.bro && !u.skullKing && !darkKeeps(u)) { u.die(); undeadDied(combat, u); } // Vassalo: fica até o fim da sala
+      if (u.idleT > IDLE_CRUMBLE && !u.vassal && !u.bro && !u.skullKing && !u.yeti && !darkKeeps(u)) { u.die(); undeadDied(combat, u); } // Vassalo: fica até o fim da sala
       continue;
     }
     // Marca pulsando em cima da cabeça.
@@ -159,6 +161,7 @@ export function undeadTick(combat, dt) {
 export function undeadLook(combat) {
   for (const u of combat.enemies) {
     if (!u.undead || !u.alive || u.bro) continue; // Venham, Irmãos: cores próprias
+    if (u.yeti && combat.yeti) { combat.yeti.look(u); if (!(u.flash > 0) && !(u.frozenT > 0)) setFlash(u.bodyMats, 0); continue; } // Yeti: cores próprias
     if (u.skullKing && combat.skull) { combat.skull.look(u); continue; } // Rei Skullbone: roxo
     if (u.grimShade) { if (!(u.flash > 0)) setFlash(u.bodyMats, 0.35, 0.35, 0.05, 0.7); setFlash(u.eyes, 3, 1, 0.1, 0.15); continue; } // Exército das Sombras: sombra escura, olhos vermelhos
     if (u.grimConvert) { if (!(u.flash > 0)) setFlash(u.bodyMats, 0.5, 1, 0.8, 0.3); setFlash(u.eyes, 3, 1, 0.85, 0.3); if (u.grimHalo) u.grimHalo.halo.rotation.z += 0.03; continue; } // Conversão (Grimório): dourado com auréola

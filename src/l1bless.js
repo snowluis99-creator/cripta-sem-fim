@@ -47,6 +47,17 @@
 // "aliado". Decisões do dono: fica até a vida dele acabar (uma vez por partida); vida igual à do chefe e os inimigos (até
 // chefes) batem nele; luta sozinho e a Maga ataca normal; quando a vida acaba, explode em energia roxa.
 
+// Cajado de Gelo — Coração do Inverno (pedido do dono, 29/11/2026): uma nevasca sai do cajado e congela a sala. Depois, todo
+// ataque da Maga congela, e acertar um inimigo que já estava congelado o transforma num Yeti que luta do lado dela. Regras e
+// visual em yetikit.js (combat.yeti). Decisões do dono: o Yeti fica até a vida dele acabar (os inimigos batem nele e ele
+// passa de sala em sala); sem limite de Yetis; chefe não vira Yeti: leva um estouro de gelo e o gelo quebra.
+
+// Cajado de Fogo — Gênio de Fogo (pedido do dono, 29/11/2026): a Maga vira um gênio de fogo (visual original do jogo: dobro do
+// tamanho, flutua, pele de brasa, cabelo de chamas, pernas viram redemoinho de fogo). Regras e visual em geniekit.js (combat.genie).
+// Todo fogo alcança muito mais longe; quem pega fogo queima até morrer; o chão atingido fica em chamas; o combo ganha um 4º golpe
+// que explode a sala e deixa todos queimando. Decisões do dono: dura o resto da partida; as outras bênçãos valem; ~2× de tamanho;
+// rolamento = teleporte em chamas.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -119,6 +130,23 @@ export const L1 = {
     sweep: { dmg: 80, r: 1.8, speed: 40, line: 0.2, cd: 0.9, max: 40 }, // passada pela sala na direção da mira
     segments: 26, spacing: 0.42, scale: 1.15,
     intro: { wait: 0.35, crack: 0.75, emerge: 1.25, coil: 0.65 },
+  },
+  genie: {
+    scale: 2, float: 0.55,              // tamanho (×) e quanto flutua acima do chão
+    range: 3, arc: 1.6, width: 1.7,     // alcance de todo fogo (×), abertura do cone (×) e largura da linha (×)
+    burnMul: 2, burnMin: 3,             // queimadura eterna: dano por segundo × 2 (mínimo 3 × dano da Maga)
+    ground: { r: 1.4, life: 4, tick: 0.5, dmg: 4, max: 60 }, // chão em chamas: raio de cada mancha, dura 4 s, 4 de dano a cada 0,5 s
+    final: { dmg: 14, burn: 3, push: 9, spots: 14, speed: 0.75, hit: 0.42, end: 0.8 }, // 4º golpe: explosão na sala inteira
+    blink: { dist: 7.5, iframes: 0.25, r: 2.6, push: 7 }, // teleporte em chamas: quem está perto da saída/chegada pega fogo
+    intro: { wait: 0.35, spiral: 1.2, grow: 0.8, after: 1.2, r: 12, push: 7, daze: 1.2 },
+  },
+  yeti: {
+    freeze: 4.4, bossFreeze: 0.25,      // todo ataque congela por 4,4 s (chefe: 1/4 = 1,1 s)
+    hp: 220, dmg: 26, slow: 2,          // vida e golpe de cada Yeti (fixo, sem bênçãos; em congelado ×2); deixa lento 2 s
+    speed: 4.4, radius: 1.0, scale: 1.9,
+    burst: { dmg: 140, cd: 3 },         // chefe congelado atingido: estouro de gelo (× dano da Maga); 3 s sem congelar de novo
+    follow: { far: 4.5, near: 2.4, speed: 1.6 },
+    intro: { wait: 0.35, swirl: 1.4, after: 1.1, r: 16 }, // cena: nevasca gira (1,4 s) e explode congelando a sala
   },
   skull: {
     dmgScale: 1.6,                      // força dos golpes (×; o chefe bate assim nos heróis no andar 2)
@@ -208,6 +236,12 @@ export function addLegendaryLote1(b, add) {
     (s) => add(s, 'dragonForm', 1));
   b('mage.trevas', 'l1s1', 'Rei Skullbone', '♛', 'legendary', 1, () => `A Maga abre um círculo de trevas no chão e evoca o Rei Skullbone, roxo e brilhando, para lutar do seu lado. Ele é igual ao chefe: golpe de machado, giro, círculos que prendem, invoca esqueletos para o seu lado, agarra inimigos e arremessa nos outros. Com pouca vida ele se enfurece e vira a 2ª forma: cresce, ganha salto, investida e flechas e monta a Lâmina dos Mortos, que gira pela sala inteira. Ele tem a vida do chefe e os inimigos também batem nele. Quando a vida dele acaba, explode em energia roxa (${L1.skull.boom.dmg} de dano em volta). Uma vez por partida.`,
     (s) => add(s, 'skullForm', 1));
+  const Yt = L1.yeti;
+  b('mage.gelo', 'l1i1', 'Coração do Inverno', '❄', 'legendary', 1, () => `Uma nevasca sai do Cajado de Gelo e congela a sala inteira. Até o fim da partida, todo ataque da Maga congela o inimigo atingido (${Yt.freeze} s). Acertar um inimigo que já está congelado faz ele estourar em gelo e virar um Yeti, que luta do seu lado: ${Yt.hp} de vida, socos de ${Yt.dmg} (o dobro em congelados) que deixam lento. Os inimigos também batem nos Yetis; eles seguem você de sala em sala até a vida acabar, e não há limite de Yetis. Chefes não viram Yeti: levam um estouro de gelo (${Yt.burst.dmg} de dano) e o gelo quebra.`,
+    (s) => add(s, 'yetiForm', 1));
+  const Gn = L1.genie;
+  b('mage.fogo', 'l1h1', 'Gênio de Fogo', '🔥', 'legendary', 1, () => `O Cajado de Fogo se desfaz em chamas e a Maga vira um Gênio de Fogo até o fim da partida: fica com o dobro do tamanho e flutua sobre um redemoinho de fogo. Todos os ataques de fogo alcançam ${Gn.range} vezes mais longe. Quem pega fogo queima até morrer: as queimaduras nunca apagam. O chão atingido pelos ataques fica em chamas por ${Gn.ground.life} s. O combo ganha um 4º golpe que explode a sala inteira e deixa todos os inimigos queimando. O rolamento vira um teleporte em chamas. Suas outras bênçãos continuam valendo.`,
+    (s) => add(s, 'genieForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));
