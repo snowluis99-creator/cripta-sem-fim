@@ -493,7 +493,10 @@ async function start() {
       const xb = BLESSINGS.find((x) => x.id === 'w_l1l1'); // Lança: Velocidade Rasga-Tempo (T-Rex)
       const gb = BLESSINGS.find((x) => x.id === 'w_l1g1'); // Manopla: Gigante de Aço
       const cb = BLESSINGS.find((x) => x.id === 'w_l1c1'); // Cajado Arcano: Grimório Ancestral
-      if (player.heroId === 'mage' && player.weaponId === 'cajado') {
+      const db = BLESSINGS.find((x) => x.id === 'w_l1t1'); // Cajado Elétrico: Dragão do Trovão
+      if (player.heroId === 'mage' && player.weaponId === 'eletrico') {
+        if (!player.blessings.w_l1t1 && db) { player.addBlessing(db); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Dragão do Trovão já recebido', 'small');
+      } else if (player.heroId === 'mage' && player.weaponId === 'cajado') {
         if (!player.blessings.w_l1c1 && cb) { player.addBlessing(cb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Grimório Ancestral já recebido', 'small');
       } else if (player.heroId === 'knight' && player.weaponId === 'manopla') {
         if (!player.blessings.w_l1g1 && gb) { player.addBlessing(gb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Gigante de Aço já recebido', 'small');
@@ -504,7 +507,7 @@ async function start() {
       } else if (player.heroId === 'knight' && player.weaponId === 'machado') {
         if (!player.blessings.w_l1m1 && ob) { player.addBlessing(ob); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Bênção de Odin já recebida', 'small');
       } else if (player.heroId === 'knight' && player.weaponId === 'espada' && !player.blessings.w_l1e1 && fb) { player.addBlessing(fb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); }
-      else hud.banner(player.blessings.w_l1e1 ? 'Forma Final já usada nesta partida' : 'Só o Cavaleiro de Espada e Escudo, de Machado, de Mangual, de Lança ou de Manopla, ou a Maga de Cajado Arcano', 'small');
+      else hud.banner(player.blessings.w_l1e1 ? 'Forma Final já usada nesta partida' : 'Só o Cavaleiro de Espada e Escudo, de Machado, de Mangual, de Lança ou de Manopla, ou a Maga de Cajado Arcano ou Elétrico', 'small');
     }
     // K = Rei Skullbone com 1 de vida na frente do herói (para ver a cena de morte).
     if (e.code === 'KeyK' && run.built) {

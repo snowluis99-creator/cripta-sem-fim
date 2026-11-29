@@ -35,6 +35,12 @@
 // sempre ativo em 360°: flechas, virotes, orbes e magias voltam em quem atirou (sem gastar), só golpe corpo a corpo
 // machuca; o rolamento vira teleporte. Pode ser absurdamente forte.
 
+// Cajado Elétrico — Dragão do Trovão (pedido do dono, 29/11/2026): o cajado racha e de dentro sai um dragão oriental feito
+// de raio, que se enrola na Maga e luta sozinho (bote, cuspida de raio, se enrola no inimigo e dá choque). Quando a Maga
+// ataca, o ataque normal sai (com as bênçãos) e o dragão passa voando pela sala na direção da mira. Regras em
+// dragonkit.js (combat.dragon), modelo em dragon.js. Decisões do dono: dura o resto da partida; intocável (é feito de
+// raio, atravessa tudo e nunca morre); as bênçãos valem só nos ataques da Maga; bote 60 e passada 80 em cada inimigo.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -96,6 +102,17 @@ export const L1 = {
     fount: { waves: 3, every: 0.5, r: 13, speed: 14, dmg: 120 },                                        // Fonte da Vida
     chaos: { spin: 1.0, n: 3, gap: 0.3 },                                                               // Roleta do Caos
     apoc: { dur: 6.2, final: 350, finalBoss: 250 },                                                     // APOCALIPSE
+  },
+  dragon: {
+    speed: 13, turn: 5,                  // voo normal (por segundo) e quanto ele vira (mais = curva mais fechada)
+    orbit: { r: 2.3, h: 1.9, spin: 1.9 }, // sem inimigos: dá voltas em volta da Maga
+    bite: { dmg: 60, r: 1.5, wind: 0.22, strike: 0.14, back: 0.32, cd: 0.35, reach: 3.2 }, // bote
+    spit: { dmg: 50, r: 2.4, charge: 0.45, daze: 0.6, dist: 6 },      // cuspida de raio (área em volta do alvo)
+    coil: { dur: 1.6, tick: 0.2, dmg: 12, r: 1.25 },                   // se enrola no inimigo (chefe não): choque e tonto
+    special: 3.2,                        // a cada ~3 s, em vez do bote, cospe raio ou se enrola
+    sweep: { dmg: 80, r: 1.8, speed: 40, line: 0.2, cd: 0.9, max: 40 }, // passada pela sala na direção da mira
+    segments: 26, spacing: 0.42, scale: 1.15,
+    intro: { wait: 0.35, crack: 0.75, emerge: 1.25, coil: 0.65 },
   },
   giant: {
     hp: 300, ko: 30, dmg: 60,           // vida; segundos de nocaute; dano de cada soco (fixo)
@@ -173,6 +190,9 @@ export function addLegendaryLote1(b, add) {
     (s) => add(s, 'rexForm', 1));
   b('mage.cajado', 'l1c1', 'Grimório Ancestral', '✧', 'legendary', 1, () => `Um grimório ancestral desce do teto e se abre para a Maga até o fim da partida. O cajado se desfaz e ela passa a conjurar com as mãos: cada ataque solta uma magia diferente, sorteada entre as do livro, como meteoros, buracos negros, a sala inteira em chamas, raios do céu e até apagar um inimigo da existência. Um escudo arcano envolve a Maga por todos os lados: flechas, virotes e magias voltam em quem atirou, e só golpes corpo a corpo a machucam. O rolamento vira teleporte. Nenhuma outra bênção vale junto com o Grimório.`,
     (s) => add(s, 'grimForm', 1));
+  const D = L1.dragon;
+  b('mage.eletrico', 'l1t1', 'Dragão do Trovão', '🐉', 'legendary', 1, () => `O Cajado Elétrico racha e de dentro sai um dragão feito de raio, comprido como uma serpente, que se enrola na Maga e luta do seu lado até o fim da partida. Sozinho, ele dá botes nos inimigos (${D.bite.dmg} de dano), cospe raio (${D.spit.dmg} em área) e se enrola nos inimigos para dar choque sem parar. Ele vai primeiro nos magos, depois arqueiros, guardas, esqueletinhos e por último o chefe. Quando a Maga ataca, o dragão passa voando pela sala na direção da mira e acerta todos no caminho (${D.sweep.dmg} em cada um). Ele é feito de raio: atravessa tudo e nunca morre. Suas bênçãos valem só nos seus ataques.`,
+    (s) => add(s, 'dragonForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));

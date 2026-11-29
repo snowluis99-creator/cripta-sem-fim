@@ -17,7 +17,7 @@ export class Menu {
     root.className = 'hide'; // começa escondido: a capa (title.js) vem primeiro
     root.innerHTML = `
       <div class="box">
-        <h1>Cripta Sem Fim</h1>
+        <h1>Tomb Of Yore</h1>
         <div class="sword" aria-hidden="true">${SWORD}</div>
         <section data-s="main">
           <button type="button" data-a="solo">Jogar sozinho</button>

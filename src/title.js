@@ -18,7 +18,7 @@ export class Title {
     root.className = 'hide intro'; // abertura: tela branca com o nome; a cena aparece aos poucos
     root.innerHTML = `<canvas></canvas>
       <div class="ti-white"></div>
-      <div class="ti-name"><h1>Cripta Sem Fim</h1></div>
+      <div class="ti-name"><h1>Tomb Of Yore</h1></div>
       <div class="ti-label">Entrar na cripta</div>
       <div class="ti-hint">Clique na cripta para começar</div>
       <div class="ti-fade"></div>`;
