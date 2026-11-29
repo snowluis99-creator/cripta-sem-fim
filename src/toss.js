@@ -16,6 +16,7 @@ function pickVictim(e, ctx, reach) {
   let best = null, bd = Infinity;
   for (const o of ctx.combat.enemies) {
     if (o === e || !o.alive || o.data.boss || o.data.phantom || (o.data.radius || 0) > 0.9) continue;
+    if (e.skullKing && (o.undead || !o.targetable)) continue; // Rei Skullbone da Maga: agarra um inimigo (nunca um aliado)
     if (!['chase', 'attack', 'block', 'hurt', 'aim', 'shot'].includes(o.state)) continue;
     if (o.frozenT > 0) continue;
     const d = Math.hypot(o.position.x - e.position.x, o.position.z - e.position.z);
@@ -92,11 +93,17 @@ export function runToss(e, dt, ctx, { toPlayer }) {
         if (pr >= T.release) {
           // Solta: voa até onde o herói vai estar.
           e.hitDone = true;
-          const a = aimAngle(e, p, 14);
-          const d0 = Math.hypot(p.position.x - v.position.x, p.position.z - v.position.z);
-          let tx = v.position.x + Math.sin(a) * d0, tz = v.position.z + Math.cos(a) * d0;
+          let tx, tz;
           const w = ctx.world;
-          if (w.blocked(tx, tz, v.data.radius)) { tx = p.position.x; tz = p.position.z; }
+          if (e.skullKing && combat.skull) { // Rei Skullbone da Maga: joga o inimigo nos outros inimigos
+            const to = combat.skull.tossAim(e, v); tx = to.x; tz = to.z;
+            const B = w.bounds; if (B) { tx = Math.max(-B.x + 1, Math.min(B.x - 1, tx)); tz = Math.max(-B.z + 1, Math.min(B.z - 1, tz)); }
+          } else {
+            const a = aimAngle(e, p, 14);
+            const d0 = Math.hypot(p.position.x - v.position.x, p.position.z - v.position.z);
+            tx = v.position.x + Math.sin(a) * d0; tz = v.position.z + Math.cos(a) * d0;
+            if (w.blocked(tx, tz, v.data.radius)) { tx = p.position.x; tz = p.position.z; }
+          }
           v.thrown = { fx: v.position.x, fy: v.position.y, fz: v.position.z, tx, tz, by: e, T };
           v.setState('thrown');
           v.anim.play('Jump_Idle', { fade: 0.05 });
@@ -139,6 +146,14 @@ function land(e, ctx) {
   combat.vfx.dust(e.position, new THREE.Vector3(0, 0, 0), 10);
   combat.cam.shake(0.35);
   audio.play('boom', e.position.x, e.position.z);
+  if (by && by.skullKing && combat.skull) { // Rei Skullbone da Maga: machuca os inimigos (e o arremessado)
+    e.setState('hurt');
+    e.stunTime = T.stun;
+    e.anim.play('Hit_B', { once: true, restart: true, fade: 0.05 });
+    combat.skull.tossLand(e, by, T);
+    if (combat.log) combat.log({ type: 'tossLand', enemy: e });
+    return;
+  }
   for (const h of combat.alivePlayers) {
     const d = Math.hypot(h.position.x - e.position.x, h.position.z - e.position.z);
     if (d <= T.radius + h.hero.radius) combat.hitPlayer(e, Math.round(T.damage * ((by && by.dmgScale) || e.dmgScale || 1)), { push: T.push, noRepel: true, bossSkill: true, target: h });

@@ -39,7 +39,10 @@ export function tryAbility(e, ctx, dist) {
   const d = e.data, p = ctx.player, cd = e.cd;
   if (p.state === 'dead') return false;
   if (d.spin && cd.spin <= 0 && dist <= d.spin.range) return start(e, 'spinWind');
-  if (d.summon && cd.summon <= 0) {
+  if (d.summon && cd.summon <= 0 && e.skullKing) { // Rei Skullbone da Maga (lendária): levanta esqueletos do lado dela
+    if (ctx.combat.skull && ctx.combat.skull.canRaise(e)) return start(e, 'summon');
+    cd.summon = 3;
+  } else if (d.summon && cd.summon <= 0) {
     const minions = ctx.combat.enemies.filter((o) => o.alive && o !== e).length;
     if (minions < d.summon.cap * (ctx.combat.players.length > 1 ? 2 : 1) && (!ctx.combat.summonRoom || ctx.combat.summonRoom(d.summon.list) > 0)) return start(e, 'summon');
     cd.summon = 3;
@@ -297,7 +300,8 @@ export function runAbility(e, dt, ctx, { dist, toPlayer }) {
         combat.vfx.heavyImpact(e.position, Math.min(S.radius, 8) / 2.3);
         combat.cam.shake(S.global ? 0.6 : 0.3);
         // Enfurecido: o giro pega a sala inteira e não dá para rolar; só o escudo defende.
-        for (const h of combat.alivePlayers) {
+        if (e.skullKing && combat.skull) combat.skull.spinHit(e, S); // Rei Skullbone da Maga: o giro pega os inimigos
+        else for (const h of combat.alivePlayers) {
           const dh = Math.hypot(h.position.x - e.position.x, h.position.z - e.position.z);
           if (S.global || dh <= S.radius + h.hero.radius) combat.hitPlayer(e, S.damage, { push: S.push, noRepel: true, unDodgeable: S.global, bossSkill: !!e.data.boss, target: h });
         }
@@ -314,7 +318,8 @@ export function runAbility(e, dt, ctx, { dist, toPlayer }) {
       if (!e.hitDone && e.t >= d.summon.time * 0.45) {
         e.hitDone = true;
         combat.vfx.burst(e.position, 0xb070ff);
-        if (combat.onSummon) combat.onSummon(e, d.summon.list);
+        if (e.skullKing && combat.skull) combat.skull.summon(e, d.summon.list); // Rei Skullbone da Maga
+        else if (combat.onSummon) combat.onSummon(e, d.summon.list);
       }
       if (e.t >= d.summon.time) { e.setState('chase'); e.anim.play(d.anims.idle, { fade: 0.2 }); }
       return { target: toPlayer, turn: 2 };
@@ -323,7 +328,8 @@ export function runAbility(e, dt, ctx, { dist, toPlayer }) {
       const Cs = d.cast;
       if (!e.hitDone && e.t >= Cs.time * 0.5) {
         e.hitDone = true;
-        combat.hazards.rootCircles(p, Cs);
+        if (e.skullKing && combat.skull) combat.skull.cast(e, p, Cs); // Rei Skullbone da Maga: círculos embaixo dos inimigos
+        else combat.hazards.rootCircles(p, Cs);
         e.weapons[0]?.getWorldPosition && combat.vfx.burst(e.weapons[0].getWorldPosition(new THREE.Vector3()), 0xb070ff);
       }
       if (e.t >= Cs.time) { e.setState('chase'); e.anim.play(d.anims.idle, { fade: 0.2 }); }
@@ -392,8 +398,8 @@ export function startRage(e, combat) {
   e.vel.set(0, 0, 0);
   e.anim.play('Skeletons_Taunt', { once: true, restart: true, speed: 1.1, fade: 0.15 });
   combat.cam.shake(0.7);
-  combat.vfx.burst(e.position, 0xff3030);
-  combat.hud.banner('O Rei Skullbone se enfurece!', 'big');
+  combat.vfx.burst(e.position, e.skullKing ? 0xd060ff : 0xff3030);
+  combat.hud.banner(e.skullKing ? 'Seu Rei Skullbone se enfurece!' : 'O Rei Skullbone se enfurece!', 'big'); // Rei Skullbone da Maga (lendária)
   audio.play('boom', e.position.x, e.position.z);
   if (base.voice) sayLine('rage', (Math.random() * 1e9) | 0, e, combat); // metade da vida: discurso furioso
 }

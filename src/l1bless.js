@@ -41,6 +41,12 @@
 // dragonkit.js (combat.dragon), modelo em dragon.js. Decisões do dono: dura o resto da partida; intocável (é feito de
 // raio, atravessa tudo e nunca morre); as bênçãos valem só nos ataques da Maga; bote 60 e passada 80 em cada inimigo.
 
+// Cajado das Trevas — Rei Skullbone (pedido do dono, 29/11/2026): a Maga evoca o Rei Skullbone (o 1º chefe), roxo, idêntico ao
+// chefe (golpes, giro, Lâmina dos Mortos, invocar, círculos, arremesso, fúria/2ª forma com salto, investida e flechas), mas
+// lutando do lado dela. Regras em skullkit.js (combat.skull); as habilidades do chefe (abilities.js / toss.js) têm o lado
+// "aliado". Decisões do dono: fica até a vida dele acabar (uma vez por partida); vida igual à do chefe e os inimigos (até
+// chefes) batem nele; luta sozinho e a Maga ataca normal; quando a vida acaba, explode em energia roxa.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -113,6 +119,13 @@ export const L1 = {
     sweep: { dmg: 80, r: 1.8, speed: 40, line: 0.2, cd: 0.9, max: 40 }, // passada pela sala na direção da mira
     segments: 26, spacing: 0.42, scale: 1.15,
     intro: { wait: 0.35, crack: 0.75, emerge: 1.25, coil: 0.65 },
+  },
+  skull: {
+    dmgScale: 1.6,                      // força dos golpes (×; o chefe bate assim nos heróis no andar 2)
+    boom: { dmg: 220, r: 8, daze: 1.2, delay: 0.9 }, // vida acabou: brilha e explode em energia roxa
+    follow: { far: 5.5, near: 3, speed: 1.4 },  // sem inimigos: vai atrás da Maga (× velocidade dele)
+    circleFoes: 1.6,                    // círculos: quanto tempo o inimigo fica preso (tonto)
+    intro: { wait: 0.35, open: 0.95, rise: 1.75, roar: 1.5, dist: 3.6, push: 7, dazeR: 9, daze: 1.2 },
   },
   giant: {
     hp: 300, ko: 30, dmg: 60,           // vida; segundos de nocaute; dano de cada soco (fixo)
@@ -193,6 +206,8 @@ export function addLegendaryLote1(b, add) {
   const D = L1.dragon;
   b('mage.eletrico', 'l1t1', 'Dragão do Trovão', '🐉', 'legendary', 1, () => `O Cajado Elétrico racha e de dentro sai um dragão feito de raio, comprido como uma serpente, que se enrola na Maga e luta do seu lado até o fim da partida. Sozinho, ele dá botes nos inimigos (${D.bite.dmg} de dano), cospe raio (${D.spit.dmg} em área) e se enrola nos inimigos para dar choque sem parar. Ele vai primeiro nos magos, depois arqueiros, guardas, esqueletinhos e por último o chefe. Quando a Maga ataca, o dragão passa voando pela sala na direção da mira e acerta todos no caminho (${D.sweep.dmg} em cada um). Ele é feito de raio: atravessa tudo e nunca morre. Suas bênçãos valem só nos seus ataques.`,
     (s) => add(s, 'dragonForm', 1));
+  b('mage.trevas', 'l1s1', 'Rei Skullbone', '♛', 'legendary', 1, () => `A Maga abre um círculo de trevas no chão e evoca o Rei Skullbone, roxo e brilhando, para lutar do seu lado. Ele é igual ao chefe: golpe de machado, giro, círculos que prendem, invoca esqueletos para o seu lado, agarra inimigos e arremessa nos outros. Com pouca vida ele se enfurece e vira a 2ª forma: cresce, ganha salto, investida e flechas e monta a Lâmina dos Mortos, que gira pela sala inteira. Ele tem a vida do chefe e os inimigos também batem nele. Quando a vida dele acaba, explode em energia roxa (${L1.skull.boom.dmg} de dano em volta). Uma vez por partida.`,
+    (s) => add(s, 'skullForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));

@@ -47,7 +47,8 @@ import { E2Kit } from './e2kit.js';
 import { MechKit } from './mechkit.js';
 import { RexKit } from './rexkit.js'; // Velocidade Rasga-Tempo (lendária da Lança)
 import { GiantKit } from './giantkit.js';
-import { DragonKit } from './dragonkit.js'; // Dragão do Trovão (lendária do Cajado Elétrico) // Gigante de Aço (lendária da Manopla)
+import { DragonKit } from './dragonkit.js';
+import { SkullKit } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico) // Gigante de Aço (lendária da Manopla)
 import { GrimKit } from './grimkit.js'; // Grimório Ancestral (lendária do Cajado Arcano)
 import { ThorKit } from './thorkit.js';
 import { BroKit } from './brokit.js'; // Venham, Irmãos (lendária do Mangual)
@@ -161,6 +162,7 @@ export class Combat {
     this.r2 = new R2Kit(this);          // bênçãos raras, lote 2: Rapieira, Fogo, Manopla, Arcano, Adagas (r2bless.js / r2kit.js)
     this.e2 = new E2Kit(this);          // bênçãos épicas, lote 2: as 8 do Ladino (e2bless.js / e2kit.js)
     this.mech = new MechKit(this);      // lendária da Espada e Escudo: Forma Final, o robô gigante (l1bless.js / mechkit.js)
+    this.skull = new SkullKit(this);    // lendária do Cajado das Trevas: Rei Skullbone roxo (l1bless.js / skullkit.js)
     this.dragon = new DragonKit(this);  // lendária do Cajado Elétrico: Dragão do Trovão (l1bless.js / dragonkit.js / dragon.js)
     this.giant = new GiantKit(this);    // lendária da Manopla: Gigante de Aço, o robô boxeador (l1bless.js / giantkit.js / giant.js / giantfx.js)
     this.grim = new GrimKit(this);      // lendária do Cajado Arcano: Grimório Ancestral, 1 magia sorteada por ataque (l1bless.js / grimkit.js / grimspells.js / grimlook.js)
@@ -185,6 +187,7 @@ export class Combat {
 
   // Quem o esqueleto persegue: o herói mais perto (troca de alvo só de vez em quando, com folga).
   pickTarget(e, dt) {
+    if (e.skullKing) return undeadTarget(this, e); // Rei Skullbone (lendária do Cajado das Trevas): o inimigo mais perto
     if (e.undead) return this.dark2.heirTarget(e) || this.mc.undeadTarget(e) || undeadTarget(this, e); // Comandante (comum da Maga): o mais forte // morto-vivo da Maga: o inimigo mais perto (Herança: guarda fica do lado dela)
     const lv = this.e2.loveTarget(e); if (lv) return lv; // Flecha do Cupido (Besta, épica): o casal briga com os outros
     const gb = this.grim.blindTarget(e, dt); if (gb) return gb; // Eclipse (Grimório): cego bate em quem estiver perto
@@ -665,7 +668,7 @@ export class Combat {
     if (e.undead) { undeadDied(this, e); return; } // morto-vivo da Maga: só desmorona
     this.grim.onDeath(e); // Exército das Sombras (Grimório): lembra onde caiu
     onEnemyKilled(this, e); // marcado pelo Cajado das Trevas: levanta do lado da Maga
-    const mk = this.mech.striking || this.rex.striking || this.giant.striking || this.grim.striking || this.dragon.striking; // Forma Final / mordida e fogo do T-Rex: golpe do robô, nenhuma bênção interfere (decisão do dono)
+    const mk = this.mech.striking || this.rex.striking || this.giant.striking || this.grim.striking || this.dragon.striking || this.skull.striking; // Forma Final / mordida e fogo do T-Rex: golpe do robô, nenhuma bênção interfere (decisão do dono)
     if (!mk) this.kit2.onKill(e); // Espada Amaldiçoada: conta o tipo pedido
     this.kills++;
     by = by || e.lastHitBy || this.player;
@@ -684,7 +687,7 @@ export class Combat {
     // Chefe morreu: os esqueletos invocados desmoronam juntos.
     if (e.data.final || e.data.finale) {
       this.graves.length = 0;
-      for (const o of this.enemies) if (o !== e && o.alive) { o.noGrave = true; o.blasted = true; o.noUltCharge = true; o.die(); this.killed(o, 0, 1, by); }
+      for (const o of this.enemies) if (o !== e && o.alive && !o.skullKing) { o.noGrave = true; o.blasted = true; o.noUltCharge = true; o.die(); this.killed(o, 0, 1, by); }
       this.projectiles.clear();
       this.hazards.clear();
     }
@@ -1048,6 +1051,7 @@ export class Combat {
     this.flail2.tick(dt); // Mangual, 2ª leva: algemas, cometa, gaiola, sino, panela, hidra, bola do Martelo...
     this.e2.tick(dt); // épicas, lote 2 (Ladino): Disfarce, Tempo de Bala, Lua Cheia, Regeneração, Destruição, Sniper, Cupido
     this.mech.tick(dt); // Forma Final (robô gigante): cenas, luz e barra de vida
+    this.skull.tick(dt); // Rei Skullbone: evocação, segue a Maga, troca de sala, explosão
     this.dragon.tick(dt); // Dragão do Trovão: cena, voo, botes, cuspida, enrolar, passada
     this.giant.tick(dt); this.giant.play(dt); // Gigante de Aço: chegada, nocaute, robô andando e copiando os golpes, boliche
     this.grim.tick(dt); // Grimório Ancestral: cena, livro, magias que duram
@@ -1140,6 +1144,7 @@ export class Combat {
     this.grim.clear();
     this.giant.clear();
     this.dragon.clear();
+    this.skull.clear();
     this.thor.clear();
     this.bro.clear();
     this.mc.clear();

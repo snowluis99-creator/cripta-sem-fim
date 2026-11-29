@@ -38,7 +38,8 @@ import { thorOverride, thorNoAxe, thorStartDodge, thorReset } from './thorkit.js
 import { broReset } from './brokit.js'; // Venham, Irmãos (lendária do Mangual)
 import { rexOn, rexInvuln, rexPlayerTick, rexReset } from './rexkit.js'; // Velocidade Rasga-Tempo (lendária da Lança)
 import { giantOnAttack, giantReset } from './giantkit.js';
-import { dragonOnAttack, dragonReset } from './dragonkit.js'; // Dragão do Trovão (lendária do Cajado Elétrico)
+import { dragonOnAttack, dragonReset } from './dragonkit.js';
+import { skullReset } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico)
 import { grimOverride, grimStartDodge, grimReset } from './grimkit.js'; // Grimório Ancestral (lendária do Cajado Arcano) // Gigante de Aço (lendária da Manopla)
 import { e1AtkMul, e1Invuln, e1CanDodge, e1HpBonus, e1Die, e1HoldCheck, e1StateTick, e1Frenzy, e1FrenzyMove } from './e1kit.js';
 import { krBlockMove, krAllSides, krAtkMul, krInvuln, krBlockPress, krBlockHold, krStartDodge, krStateTick } from './krkit.js';
@@ -214,7 +215,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this);
+    dragonReset(this); skullReset(this);
     grimReset(this);
     this.group.remove(this.model);
     if (this.wall) { this.group.remove(this.wall); this.wall = null; }
@@ -278,7 +279,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this);
+    dragonReset(this); skullReset(this);
     grimReset(this);
     kitReset(this);
     axeReset(this);
@@ -572,7 +573,7 @@ export class Player {
     broReset(this); // Venham, Irmãos (lendária do Mangual)
     rexReset(this); // Velocidade Rasga-Tempo (lendária da Lança): tira o T-Rex
     giantReset(this); // Gigante de Aço (lendária da Manopla): tira o robô
-    dragonReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
+    dragonReset(this); skullReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
     grimReset(this); // Grimório Ancestral (lendária do Cajado Arcano): tira o livro, devolve o cajado
     mcReset(this); // comuns da Maga (mckit.js)
     rcReset(this); // comuns do Ladino (rckit.js)

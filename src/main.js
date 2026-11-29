@@ -494,7 +494,10 @@ async function start() {
       const gb = BLESSINGS.find((x) => x.id === 'w_l1g1'); // Manopla: Gigante de Aço
       const cb = BLESSINGS.find((x) => x.id === 'w_l1c1'); // Cajado Arcano: Grimório Ancestral
       const db = BLESSINGS.find((x) => x.id === 'w_l1t1'); // Cajado Elétrico: Dragão do Trovão
-      if (player.heroId === 'mage' && player.weaponId === 'eletrico') {
+      const sb = BLESSINGS.find((x) => x.id === 'w_l1s1'); // Cajado das Trevas: Rei Skullbone
+      if (player.heroId === 'mage' && player.weaponId === 'trevas') {
+        if (!player.blessings.w_l1s1 && sb) { player.addBlessing(sb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Rei Skullbone já usado nesta partida', 'small');
+      } else if (player.heroId === 'mage' && player.weaponId === 'eletrico') {
         if (!player.blessings.w_l1t1 && db) { player.addBlessing(db); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Dragão do Trovão já recebido', 'small');
       } else if (player.heroId === 'mage' && player.weaponId === 'cajado') {
         if (!player.blessings.w_l1c1 && cb) { player.addBlessing(cb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Grimório Ancestral já recebido', 'small');
@@ -526,6 +529,7 @@ async function start() {
   let fpsAcc = 0, fpsFrames = 0;
   // Testes automáticos: recomeçam direto na masmorra (sem Taverna e sem melhorias).
   const game = { player, combat, waves, hud, debris, cam, renderer, scene, ult, rogue, restart: () => { restart(); run.beginDescent({ noUpgrades: true }); hud.hideBanner && hud.hideBanner(); }, toTavern: restart, save, run, ui, team, addGuest: () => { if (!p2) addGuest(); return p2; }, removeGuest: () => removeGuest(), music,
+    playSolo: () => { if (mode === 'menu') { menu.hide(); title.hide(); setMode('solo'); } }, // testes de fora (Playwright): sai do menu
     // Teste: vai direto para a sala do chefe do andar n.
     gotoBoss: (n) => {
       run.nextFloor(n);

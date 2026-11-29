@@ -109,7 +109,7 @@ export function darkRoomClear(combat, die) {
 
 // Saindo da sala: Rei dos Mortos leva os mortos-vivos para a sala seguinte.
 export function darkCarryOut(combat) {
-  return combat.enemies.filter((u) => u.undead && u.alive && darkKeeps(u))
+  return combat.enemies.filter((u) => u.undead && u.alive && !u.skullKing && !u.skullMinion && darkKeeps(u))
     .map((u) => ({ type: u.type, hp: Math.max(1, u.hp), owner: u.undead, hpScale: u.hpScale, dmgScale: u.giant ? 1 : u.dmgScale, giant: !!u.giant }));
 }
 export function darkCarryIn(combat, list) {
