@@ -351,6 +351,22 @@ export const SFX = {
     for (const x of [os, lfo]) { x.start(t); x.stop(t + 0.75); }
     tone(A, t, 'triangle', 440, 660, 0.5, 0.04, o, 0.1);
   }, { max: 2 }),
+  // Balista do Cerco (lendária da Besta de Mão): manivela, disparo da lança gigante, impacto/esmagamento.
+  balLoad: Object.assign((A, t, o) => { // manivela/madeira rangendo
+    for (let i = 0; i < 3; i++) hiss(A, t + i * 0.05, 'bandpass', 900 - i * 120, 700, 6, 0.06, 0.16, o, 0.003);
+    tone(A, t, 'square', 140, 110, 0.12, 0.04, o, 0.004);
+  }, { max: 2 }),
+  balShot: Object.assign((A, t, o) => { // corda soltando: estalo grave e zunido da lança
+    tone(A, t, 'triangle', 210, 55, 0.35, 0.5, o, 0.002);
+    hiss(A, t, 'lowpass', 1800, 200, 0.8, 0.25, 0.45, o, 0.002);
+    hiss(A, t + 0.03, 'bandpass', 600, 1400, 2, 0.45, 0.18, o, 0.05);
+    metal(A, t, 320, 0.3, 0.08, o);
+  }, { max: 2 }),
+  balCrush: Object.assign((A, t, o) => { // lança batendo/cravando: pancada de madeira e ferro
+    tone(A, t, 'sine', 120, 40, 0.4, 0.6, o, 0.003);
+    hiss(A, t, 'lowpass', 1400, 150, 0.9, 0.3, 0.5, o, 0.002);
+    metal(A, t, 520, 0.25, 0.1, o);
+  }, { max: 3 }),
   growl: Object.assign((A, t, o) => { // A Fera: rosnado grave
     tone(A, t, 'sawtooth', 95, 70, 0.55, 0.22, o, 0.04);
     hiss(A, t, 'lowpass', 380, 220, 2, 0.55, 0.32, o, 0.04);

@@ -52,6 +52,7 @@ import { YetiKit } from './yetikit.js';
 import { ReapKit } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
 import { WolfKit } from './wolfkit.js'; // A Fera da Lua de Sangue (lendária das Garras)
 import { SabreKit } from './sabrekit.js'; // O Espadachim das Estrelas (lendária da Rapieira)
+import { BalistaKit } from './balistakit.js'; // Balista do Cerco (lendária da Besta de Mão)
 import { PupKit } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { GenieKit } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
 import { SkullKit } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico) // Gigante de Aço (lendária da Manopla)
@@ -170,6 +171,7 @@ export class Combat {
     this.mech = new MechKit(this);      // lendária da Espada e Escudo: Forma Final, o robô gigante (l1bless.js / mechkit.js)
     this.reap = new ReapKit(this);      // lendária das Duas Adagas: O Ceifador (reapkit.js)
     this.wolf = new WolfKit(this);      // lendária das Garras: A Fera da Lua de Sangue (wolfkit.js)
+    this.balista = new BalistaKit(this); // lendária da Besta de Mão: Balista do Cerco (balistakit.js)
     this.sabre = new SabreKit(this);    // lendária da Rapieira: O Espadachim das Estrelas (sabrekit.js)
     this.pup = new PupKit(this);        // lendária das Kunais: O Titereiro dos Corvos (pupkit.js)
     this.genie = new GenieKit(this);    // lendária do Cajado de Fogo: Gênio de Fogo (geniekit.js)
@@ -1073,6 +1075,7 @@ export class Combat {
     this.mech.tick(dt); // Forma Final (robô gigante): cenas, luz e barra de vida
     this.reap.tick(dt); // O Ceifador: cena, visual, almas, Hora da Colheita
     this.wolf.tick(dt); // A Fera da Lua de Sangue: cena, lua, uivo, frenesi, Banquete, bote
+    this.balista.tick(dt); // Balista do Cerco: cena, montaria, lanças, tiro sozinha
     this.sabre.tick(dt); // O Espadachim das Estrelas: cena, voo, tiros laser, arremessos
     this.pup.tick(dt); // O Titereiro dos Corvos: cena, corvos, fios, marionetes, Grande Espetáculo
     this.genie.tick(dt); // Gênio de Fogo: cena, visual, chão em chamas, queimaduras eternas
@@ -1175,6 +1178,7 @@ export class Combat {
     this.genie.clear();
     this.reap.clear();
     this.wolf.clear();
+    this.balista.clear();
     this.sabre.clear();
     this.pup.clear();
     this.thor.clear();

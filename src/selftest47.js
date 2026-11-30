@@ -11,6 +11,7 @@ import { grimGolems } from './grimspells7.js';
 import { pupTests } from './selftest48.js'; // O Titereiro dos Corvos (Kunais)
 import { wolfTests } from './selftest49.js'; // A Fera da Lua de Sangue (Garras)
 import { sabreTests } from './selftest50.js'; // O Espadachim das Estrelas (Rapieira)
+import { balTests } from './selftest51.js'; // Balista do Cerco (Besta de Mão)
 
 const ok = (c, extra = '') => (c ? `✔${extra ? ` ${extra}` : ''}` : `ERRO${extra ? ` (${extra})` : ''}`);
 
@@ -305,4 +306,5 @@ export function* grimTests(g, out, flags) {
   yield* pupTests(g, out, flags); // 717–727: O Titereiro dos Corvos (Kunais)
   yield* wolfTests(g, out, flags); // 728–738: A Fera da Lua de Sangue (Garras)
   yield* sabreTests(g, out, flags); // 740–748: O Espadachim das Estrelas (Rapieira)
+  yield* balTests(g, out, flags); // 750–758: Balista do Cerco (Besta de Mão)
 }

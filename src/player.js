@@ -41,6 +41,7 @@ import { giantOnAttack, giantReset } from './giantkit.js';
 import { dragonOnAttack, dragonReset } from './dragonkit.js';
 import { yetiReset } from './yetikit.js';
 import { applyWolf, wolfStartDodge, wolfReset, wolfAtkMul, wolfMoveMul } from './wolfkit.js'; // A Fera da Lua de Sangue (lendária das Garras)
+import { balPlayerTick, balReset } from './balistakit.js'; // Balista do Cerco (lendária da Besta de Mão)
 import { applySabre, sabreStartDodge, sabrePlayerTick, sabreReset } from './sabrekit.js'; // O Espadachim das Estrelas (lendária da Rapieira)
 import { applyReap, reapStartDodge, reapReset } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
 import { applyPup, pupStartDodge, pupReset } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
@@ -221,7 +222,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this); balReset(this);
     grimReset(this);
     this.group.remove(this.model);
     if (this.wall) { this.group.remove(this.wall); this.wall = null; }
@@ -290,7 +291,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this); balReset(this);
     grimReset(this);
     kitReset(this);
     axeReset(this);
@@ -594,7 +595,7 @@ export class Player {
     broReset(this); // Venham, Irmãos (lendária do Mangual)
     rexReset(this); // Velocidade Rasga-Tempo (lendária da Lança): tira o T-Rex
     giantReset(this); // Gigante de Aço (lendária da Manopla): tira o robô
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this); balReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
     grimReset(this); // Grimório Ancestral (lendária do Cajado Arcano): tira o livro, devolve o cajado
     mcReset(this); // comuns da Maga (mckit.js)
     rcReset(this); // comuns do Ladino (rckit.js)
@@ -809,6 +810,8 @@ export class Player {
     if (this.rex && rexPlayerTick(this, dt, world, input, tmpMove, camera)) { this.anim.update(dt); return; }
     // O Espadachim das Estrelas (lendária da Rapieira): voo, giro da lâmina e levitação (sabrekit.js).
     if (this.sabre && sabrePlayerTick(this, dt, world, input, tmpMove, camera, moving)) { this.group.rotation.y = this.facing; this.aimForward(); return; }
+    // Balista do Cerco (lendária da Besta de Mão): montado na balista, cravar/chamar de volta com o botão direito (balistakit.js).
+    if (this.balista && balPlayerTick(this, dt, world, input, tmpMove, camera, moving)) { this.group.rotation.y = this.facing; return; }
     boltPlayerTick(this, dt, input, camera, world, moving); // Besta: barrinha da Recarga Perfeita, besta travada, Recuo, Mira de Atirador, torre
     // Esquiva tem prioridade sobre tudo (menos outra esquiva).
     if (this.state === 'cine') { this.anim.update(dt); this.aimForward(); return; } // a cena controla o herói

@@ -85,6 +85,12 @@
 // Decisões do dono: arremessa e dá dano ao soltar (chefe só fica preso um instante); barra de combustível (~4 s, recarrega no
 // chão; esquiva de novo pousa); o giro vale enquanto segurar, andando devagar (golpe de perto ainda acerta); bênçãos somam.
 
+// Besta de Mão — Balista do Cerco (pedido do dono, 30/11/2026): o Ladino crava no chão uma balista gigante (feita em código) e
+// monta nela. Regras em balistakit.js (combat.balista), visual e tela em balistalook.js. Decisões do dono: botão direito crava e
+// monta; apertar de novo chama de volta (perto dela = monta de novo); a lança gigante atravessa a linha e arrasta todos os
+// inimigos até esmagá-los na parede; tiro lento e devastador (~1,5 s); a esquiva pula da balista (ela fica no chão); sem o Ladino
+// em cima, ela atira sozinha num inimigo aleatório sempre que termina de recarregar; as bênçãos da Besta somam; dura a partida.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -193,6 +199,16 @@ export const L1 = {
     fly: { fuel: 4, refill: 2.5, delay: 0.4, min: 0.8, h: 2.4, up: 0.25, move: 1.2, cd: 0.2 }, // mochila: 4 s de voo; enche do zero em 2,5 s no chão; precisa de 0,8 s para decolar; altura; +20% de velocidade no ar
     laser: { dmg: 8, speed: 42, cd: 0.2, r: 0.5, range: 40, max: 30 }, // tiro laser (voando): dano (× bênçãos, crítico), velocidade, 5 tiros/s
     intro: { wait: 0.35, charge: 1.0, ignite: 0.8, after: 1.3, r: 12, push: 7, daze: 1.2 },
+  },
+  balista: {
+    reload: 1.5,                        // segundos entre tiros (÷ velocidade de ataque)
+    spear: { dmg: 46, crush: 40, speed: 40, r: 0.9, len: 60, stun: 1.4, boss: 0.5, stick: 3 }, // lança: dano ao atravessar, dano do esmagamento na parede (× bênçãos), velocidade, largura, alcance, tontura; chefe: tonto 0,5 s e a lança para nele; fica cravada 3 s
+    bless: 0.08,                        // +8% de dano para cada bênção da Besta que o Ladino tiver
+    seat: 2.55, mount: 3.4,             // o Ladino fica 2,55 m atrás do centro (atrás das manivelas); botão direito a até 3,2 m do banco = monta de novo
+    turn: 4.5, autoTurn: 7,             // giro da balista com o Ladino (rad/s) e sozinha
+    auto: { range: 40, aim: 0.12 },     // tiro sozinho: alcance e quanto precisa estar mirando (rad)
+    hurt: 0.35,                         // tempo da tremida ao apanhar montado
+    intro: { wait: 0.35, toss: 0.9, fall: 0.75, settle: 0.6, board: 0.55, after: 0.7, sky: 16, r: 12, push: 7, daze: 1.2 },
   },
   pup: {
     crows: 3, dmg: 7, range: 18, cone: 55,  // corvos por ataque; dano de cada um (× bênçãos); até onde vão; ângulo de busca (graus, para cada lado)
@@ -320,6 +336,9 @@ export function addLegendaryLote1(b, add) {
   const Sb = L1.sabre;
   b('rogue.rapieira', 'l1j1', 'O Espadachim das Estrelas', '✦', 'legendary', 1, () => `A rapieira se acende numa lâmina de energia azul e o Ladino ganha uma mochila-foguete nas costas até o fim da partida. Todos os golpes são críticos e a lâmina corta todos na frente. Segure o ataque para levitar todos os inimigos na reta da mira, sem limite de distância; ao soltar, eles são arremessados e se machucam ao bater em paredes e em outros inimigos (o chefe só fica preso um instante). Segure a defesa para girar a lâmina: todo tiro, flecha ou magia volta para quem atirou. A esquiva liga a mochila e o Ladino voa (${Sb.fly.fuel} s de combustível, que recarrega no chão; esquiva de novo pousa): no ar só projéteis o acertam e o ataque vira tiro laser. As outras bênçãos da Rapieira continuam valendo.`,
     (s) => add(s, 'sabreForm', 1));
+  const Bl = L1.balista;
+  b('rogue.besta', 'l1b1', 'Balista do Cerco', '🏹', 'legendary', 1, () => `O Ladino crava no chão uma balista de cerco gigante e monta nela até o fim da partida. Botão direito crava a balista onde você está e monta; apertar de novo chama ela de volta (perto dela, você monta de novo). Montado, você gira a balista com a mira e dispara uma lança enorme a cada ${Bl.reload} s: ela atravessa a sala e arrasta todos os inimigos no caminho até esmagá-los na parede (${Bl.spear.dmg} ao atravessar e ${Bl.spear.crush} no esmagamento). Chefes não são arrastados: a lança para neles. A esquiva pula da balista na hora; sozinha, ela continua atirando num inimigo aleatório sempre que termina de recarregar. Cada bênção da Besta deixa a lança ${Math.round(Bl.bless * 100)}% mais forte, e as outras bênçãos de dano também valem.`,
+    (s) => add(s, 'balForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));

@@ -501,7 +501,10 @@ async function start() {
       const kb = BLESSINGS.find((x) => x.id === 'w_l1k1'); // Kunais: O Titereiro dos Corvos
       const wb = BLESSINGS.find((x) => x.id === 'w_l1w1'); // Garras: A Fera da Lua de Sangue
       const jb = BLESSINGS.find((x) => x.id === 'w_l1j1'); // Rapieira: O Espadachim das Estrelas
-      if (player.heroId === 'rogue' && player.weaponId === 'rapieira') {
+      const bb = BLESSINGS.find((x) => x.id === 'w_l1b1'); // Besta de Mão: Balista do Cerco
+      if (player.heroId === 'rogue' && player.weaponId === 'besta') {
+        if (!player.blessings.w_l1b1 && bb) { player.addBlessing(bb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Balista do Cerco já recebida', 'small');
+      } else if (player.heroId === 'rogue' && player.weaponId === 'rapieira') {
         if (!player.blessings.w_l1j1 && jb) { player.addBlessing(jb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Espadachim das Estrelas já recebido', 'small');
       } else if (player.heroId === 'rogue' && player.weaponId === 'garras') {
         if (!player.blessings.w_l1w1 && wb) { player.addBlessing(wb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('A Fera da Lua de Sangue já recebida', 'small');
@@ -662,6 +665,11 @@ async function start() {
   const hint = document.getElementById('controls');
   let hintDev = 'keys', hintKey = '';
   const hintHtml = (d, h, rip) => {
+    if (h.id === 'rogue' && h.weaponId === 'besta' && player.stats.w && player.stats.w.balForm) { // Balista do Cerco (Besta de Mão)
+      return d === 'pad'
+        ? `<span><b>Analógico</b> andar / mirar</span><span><b>X</b> atirar (montado = lança gigante)</span><span><b>A</b> rolar (pula da balista)</span><span><b>LB</b> cravar / montar / chamar a balista</span><span><b>Y</b> poção / usar</span><span><b>RT</b> ultimate</span><span><b>Start</b> pausa</span>`
+        : `<span><b>WASD</b> andar</span><span><b>Clique</b> atirar (montado = lança gigante)</span><span><b>Espaço</b> rolar (pula da balista)</span><span><b>Botão direito</b> cravar / montar / chamar a balista</span><span><b>Q</b> poção</span><span><b>E</b> usar</span><span><b>R</b> ultimate</span><span><b>Esc</b> pausa</span>`;
+    }
     if (h.sabred) { // O Espadachim das Estrelas (Rapieira): segurar levita, defesa gira a lâmina, esquiva voa
       return d === 'pad'
         ? `<span><b>Analógico</b> andar</span><span><b>X</b> atacar (segure = levitar; no ar = laser)</span><span><b>A</b> voar / pousar</span><span><b>LB</b> girar a lâmina (rebate tiros)</span><span><b>Y</b> poção / usar</span><span><b>RT</b> ultimate</span><span><b>Start</b> pausa</span>`
@@ -677,7 +685,7 @@ async function start() {
   };
   const updateHint = (h) => {
     const rip = h.ability === 'riposte' && !!(player.stats.w && player.stats.w.rRiposte);
-    const k = `${hintDev}|${h.id}|${h.weaponId}|${rip}|${!!h.pupped}|${!!h.sabred}`;
+    const k = `${hintDev}|${h.id}|${h.weaponId}|${rip}|${!!h.pupped}|${!!h.sabred}|${!!(player.stats.w && player.stats.w.balForm)}`;
     if (k === hintKey) return;
     hintKey = k;
     hint.innerHTML = hintHtml(hintDev, h, rip);
