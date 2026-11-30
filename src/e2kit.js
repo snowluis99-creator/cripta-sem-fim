@@ -124,7 +124,7 @@ export class E2Kit {
       this.log({ type: 'e2Disguise' });
     }
     // Lua Cheia: a lua sobe a cada abate.
-    if (w.e2Lua && wpn(by, 'rogue', 'garras') && !(s.beastT > 0)) {
+    if (w.e2Lua && !w.wolfForm && wpn(by, 'rogue', 'garras') && !(s.beastT > 0)) { // A Fera da Lua de Sangue (lendária): a lua dela manda
       s.moonK = Math.min(E2.lua.kills, s.moonK + 1);
       if (s.moonK >= E2.lua.kills) this.beast(by, s);
     }
@@ -594,7 +594,7 @@ export class E2Kit {
     }
     // Lua (tela deste computador)
     const me = c.player, ms = me && me.e2s;
-    if (me && W(me).e2Lua && wpn(me, 'rogue', 'garras') && me.state !== 'dead') moonUi.set(ms ? (ms.beastT > 0 ? 1 : ms.moonK / E2.lua.kills) : 0, ms ? ms.moonK : 0, E2.lua.kills, !!(ms && ms.beastT > 0));
+    if (me && W(me).e2Lua && !W(me).wolfForm && wpn(me, 'rogue', 'garras') && me.state !== 'dead') moonUi.set(ms ? (ms.beastT > 0 ? 1 : ms.moonK / E2.lua.kills) : 0, ms ? ms.moonK : 0, E2.lua.kills, !!(ms && ms.beastT > 0));
     else if (moonUi.on) moonUi.hide();
     // Marcas (Destruição / coração) olhando para a câmera
     for (const e of c.enemies) {

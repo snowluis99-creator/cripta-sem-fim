@@ -40,6 +40,7 @@ import { rexOn, rexInvuln, rexPlayerTick, rexReset } from './rexkit.js'; // Velo
 import { giantOnAttack, giantReset } from './giantkit.js';
 import { dragonOnAttack, dragonReset } from './dragonkit.js';
 import { yetiReset } from './yetikit.js';
+import { applyWolf, wolfStartDodge, wolfReset, wolfAtkMul, wolfMoveMul } from './wolfkit.js'; // A Fera da Lua de Sangue (lendária das Garras)
 import { applyReap, reapStartDodge, reapReset } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
 import { applyPup, pupStartDodge, pupReset } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { applyGenie, genieStartDodge, genieReset } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
@@ -219,7 +220,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this);
     grimReset(this);
     this.group.remove(this.model);
     if (this.wall) { this.group.remove(this.wall); this.wall = null; }
@@ -250,6 +251,7 @@ export class Player {
     applyRap2(this); // Rapieira: Pistola de Pederneira (4º golpe)
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
+    applyWolf(this); // A Fera da Lua de Sangue: garras em leque, todo golpe sangra
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     this.syncWeaponSize(this.stats.rangeMul);
     this.combo = 0;
@@ -286,7 +288,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this);
     grimReset(this);
     kitReset(this);
     axeReset(this);
@@ -308,6 +310,7 @@ export class Player {
     applyRap2(this); // Rapieira: Pistola de Pederneira (4º golpe)
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
+    applyWolf(this); // A Fera da Lua de Sangue: garras em leque, todo golpe sangra
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     this.syncWeaponSize(this.stats.rangeMul);
     this.combo = 0;
@@ -352,8 +355,8 @@ export class Player {
   // Bênçãos com efeito por tempo/condição (M4).
   get lowHp() { return this.hp < this.maxHp * 0.4; }
   // Reflexo: +30% durante o combo depois de escapar rolando. Fúria Desesperada: +30% com pouca vida.
-  get atkSpeed() { return (this.maestry ? 2 : 1) * (this.stats.attackSpeed + (this.reflexCombo === 'active' ? 0.3 : 0) + (this.stats.fury && this.lowHp ? 0.3 : 0) + (this.hasteT > 0 ? (this.stats.w.critHaste || 0) : 0)) * rap2Mul(this) * kcAtkMul(this) * rcAtkMul(this) * krAtkMul(this) * e1AtkMul(this) * e2AtkMul(this); } // Lua Cheia (Garras, épica) // Levante / Sangue de Gigante / Lenhador Obstinado (épicas) // Maestria (Machado): golpe 2× mais rápido // Embalo / Campeão / Esquiva Pesada (comuns do Cavaleiro)
-  get moveMul() { return this.stats.speedMul * (this.bannerBoost || 1) * eleSpeedMul(this) * iceSpeedMul(this) * (this.clawScentMul || 1) * rap2Mul(this) * rcMoveMul(this) * r2MoveMul(this) * e2MoveMul(this); } // Lua Cheia (Garras, épica) // Leveza (Rapieira, rara) // Faro de Sangue (Garras) // Estandarte de Guerra (Lança)
+  get atkSpeed() { return (this.maestry ? 2 : 1) * (this.stats.attackSpeed + (this.reflexCombo === 'active' ? 0.3 : 0) + (this.stats.fury && this.lowHp ? 0.3 : 0) + (this.hasteT > 0 ? (this.stats.w.critHaste || 0) : 0)) * rap2Mul(this) * kcAtkMul(this) * rcAtkMul(this) * krAtkMul(this) * e1AtkMul(this) * e2AtkMul(this) * wolfAtkMul(this); } // Lua Cheia (Garras, épica) // Levante / Sangue de Gigante / Lenhador Obstinado (épicas) // Maestria (Machado): golpe 2× mais rápido // Embalo / Campeão / Esquiva Pesada (comuns do Cavaleiro)
+  get moveMul() { return this.stats.speedMul * (this.bannerBoost || 1) * eleSpeedMul(this) * iceSpeedMul(this) * (this.clawScentMul || 1) * rap2Mul(this) * rcMoveMul(this) * r2MoveMul(this) * e2MoveMul(this) * wolfMoveMul(this); } // Lua Cheia (Garras, épica) // Leveza (Rapieira, rara) // Faro de Sangue (Garras) // Estandarte de Guerra (Lança)
   get ctl() { return this.frozen || this.choosing ? NO_INPUT : this.input; }
 
   heal(n) {
@@ -380,6 +383,7 @@ export class Player {
     applyRap2(this); // Rapieira: Pistola de Pederneira (4º golpe)
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
+    applyWolf(this); // A Fera da Lua de Sangue: garras em leque, todo golpe sangra
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     if (this.combo >= this.hero.combo.length) this.combo = 0;
   }
@@ -586,7 +590,7 @@ export class Player {
     broReset(this); // Venham, Irmãos (lendária do Mangual)
     rexReset(this); // Velocidade Rasga-Tempo (lendária da Lança): tira o T-Rex
     giantReset(this); // Gigante de Aço (lendária da Manopla): tira o robô
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
     grimReset(this); // Grimório Ancestral (lendária do Cajado Arcano): tira o livro, devolve o cajado
     mcReset(this); // comuns da Maga (mckit.js)
     rcReset(this); // comuns do Ladino (rckit.js)
@@ -673,6 +677,7 @@ export class Player {
     boltRollSave(this); // Tiro Acrobático (Besta): guarda quanto do disparo já armou
     clawLeave(this); // Montaria (Garras): rolar pula das costas do inimigo
     if (grimStartDodge(this)) return; // Grimório Ancestral: o rolamento vira teleporte
+    if (wolfStartDodge(this)) return; // A Fera da Lua de Sangue: bote
     if (reapStartDodge(this)) return; // O Ceifador: névoa que atravessa e corta
     if (pupStartDodge(this)) return; // O Titereiro dos Corvos: revoada
     if (genieStartDodge(this)) return; // Gênio de Fogo: teleporte em chamas

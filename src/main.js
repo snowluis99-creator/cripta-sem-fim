@@ -499,7 +499,10 @@ async function start() {
       const hb = BLESSINGS.find((x) => x.id === 'w_l1h1'); // Cajado de Fogo: Gênio de Fogo
       const rb = BLESSINGS.find((x) => x.id === 'w_l1r1'); // Duas Adagas: O Ceifador
       const kb = BLESSINGS.find((x) => x.id === 'w_l1k1'); // Kunais: O Titereiro dos Corvos
-      if (player.heroId === 'rogue' && player.weaponId === 'kunai') {
+      const wb = BLESSINGS.find((x) => x.id === 'w_l1w1'); // Garras: A Fera da Lua de Sangue
+      if (player.heroId === 'rogue' && player.weaponId === 'garras') {
+        if (!player.blessings.w_l1w1 && wb) { player.addBlessing(wb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('A Fera da Lua de Sangue já recebida', 'small');
+      } else if (player.heroId === 'rogue' && player.weaponId === 'kunai') {
         if (!player.blessings.w_l1k1 && kb) { player.addBlessing(kb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Titereiro dos Corvos já recebido', 'small');
       } else if (player.heroId === 'rogue' && player.weaponId === 'adagas') {
         if (!player.blessings.w_l1r1 && rb) { player.addBlessing(rb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Ceifador já recebido', 'small');

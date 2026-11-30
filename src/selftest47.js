@@ -9,6 +9,7 @@ import { L1 } from './l1bless.js';
 import { grimOn, SPELLS } from './grimkit.js';
 import { grimGolems } from './grimspells7.js';
 import { pupTests } from './selftest48.js'; // O Titereiro dos Corvos (Kunais)
+import { wolfTests } from './selftest49.js'; // A Fera da Lua de Sangue (Garras)
 
 const ok = (c, extra = '') => (c ? `✔${extra ? ` ${extra}` : ''}` : `ERRO${extra ? ` (${extra})` : ''}`);
 
@@ -301,4 +302,5 @@ export function* grimTests(g, out, flags) {
   out(`  sem erros do jogo ${errs()}`);
   player.input = realInput; player.iframes = 0;
   yield* pupTests(g, out, flags); // 717–727: O Titereiro dos Corvos (Kunais)
+  yield* wolfTests(g, out, flags); // 728–738: A Fera da Lua de Sangue (Garras)
 }

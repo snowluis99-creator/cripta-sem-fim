@@ -261,7 +261,7 @@ function pickByTier(pool, rng) {
 }
 // O Titereiro dos Corvos (lendária das Kunais): depois dela, só aparecem as bênçãos das Kunais que valem para os corvos.
 const PUP_OK = new Set(['w_kun1', 'w_kun2', 'w_kun5', 'w_kun6', 'w_kun8', 'w_kun14', 'w_kun24', 'w_kun25', 'w_kun28', 'w_rck4', 'w_rck7']);
-const pupSkip = (b, owned) => !!(owned.w_l1k1 && b.weapon === 'rogue.kunai' && b.id !== 'w_l1k1' && !PUP_OK.has(b.id));
+const pupSkip = (b, owned) => !!(owned.w_l1k1 && b.weapon === 'rogue.kunai' && b.id !== 'w_l1k1' && !PUP_OK.has(b.id)) || !!(owned.w_l1w1 && b.id === 'w_e2g1'); // A Fera da Lua de Sangue: a épica Lua Cheia não aparece mais
 export function rollBlessings(owned, count = 3, minRarity = 'common', rng = Math.random, block = 'shield') {
   const min = ORDER.indexOf(minRarity);
   const can = (b) => b.rarity !== 'risky' && !b.ult && (owned[b.id] || 0) < b.max && fits(b, block) && !blocked(b, owned) && !pupSkip(b, owned);

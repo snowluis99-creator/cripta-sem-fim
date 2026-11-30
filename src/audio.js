@@ -300,6 +300,21 @@ export const SFX = {
   },
   soul: Object.assign((A, t, o) => { tone(A, t, 'sine', 620, 1240, 0.35, 0.07, o, 0.05); tone(A, t + 0.05, 'triangle', 930, 1860, 0.3, 0.035, o, 0.05); }, { max: 2 }), // alma saindo do corpo
   mist: (A, t, o) => { hiss(A, t, 'bandpass', 400, 1800, 1.2, 0.35, 0.5, o, 0.02); tone(A, t, 'sine', 160, 70, 0.35, 0.18, o, 0.02); }, // névoa (rolamento do Ceifador)
+  howl: (A, t, o) => {           // A Fera da Lua de Sangue: uivo de lobo (sobe, segura e cai, com vibrato)
+    const ctx = A.ctx, os = ctx.createOscillator(), os2 = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    os.type = 'sawtooth'; os2.type = 'triangle';
+    for (const [x, m] of [[os, 1], [os2, 2.01]]) { const f = x.frequency; f.setValueAtTime(260 * m, t); f.exponentialRampToValueAtTime(560 * m, t + 0.45); f.setValueAtTime(560 * m, t + 0.5); f.exponentialRampToValueAtTime(500 * m, t + 1.3); f.exponentialRampToValueAtTime(300 * m, t + 1.9); }
+    lfo.frequency.value = 6; lg.gain.value = 9; lfo.connect(lg); lg.connect(os.frequency); lg.connect(os2.frequency);
+    fl.type = 'lowpass'; fl.frequency.value = 1400; fl.Q.value = 3;
+    env(g, t, 0.18, 0.3, 1.75);
+    os.connect(fl); os2.connect(fl); fl.connect(g); g.connect(o);
+    for (const x of [os, os2, lfo]) { x.start(t); x.stop(t + 2.1); }
+    hiss(A, t, 'bandpass', 900, 700, 2, 1.8, 0.08, o, 0.2);
+  },
+  growl: Object.assign((A, t, o) => { // A Fera: rosnado grave
+    tone(A, t, 'sawtooth', 95, 70, 0.55, 0.22, o, 0.04);
+    hiss(A, t, 'lowpass', 380, 220, 2, 0.55, 0.32, o, 0.04);
+  }, { max: 2 }),
   caw: Object.assign((A, t, o) => {  // O Titereiro dos Corvos: grasnado de corvo (CRAA-CRA)
     for (const [d, f, len] of [[0, 820, 0.2], [0.24, 760, 0.15]]) {
       const ctx = A.ctx, os = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain();

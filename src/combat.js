@@ -50,6 +50,7 @@ import { GiantKit } from './giantkit.js';
 import { DragonKit } from './dragonkit.js';
 import { YetiKit } from './yetikit.js';
 import { ReapKit } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
+import { WolfKit } from './wolfkit.js'; // A Fera da Lua de Sangue (lendária das Garras)
 import { PupKit } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { GenieKit } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
 import { SkullKit } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico) // Gigante de Aço (lendária da Manopla)
@@ -167,6 +168,7 @@ export class Combat {
     this.e2 = new E2Kit(this);          // bênçãos épicas, lote 2: as 8 do Ladino (e2bless.js / e2kit.js)
     this.mech = new MechKit(this);      // lendária da Espada e Escudo: Forma Final, o robô gigante (l1bless.js / mechkit.js)
     this.reap = new ReapKit(this);      // lendária das Duas Adagas: O Ceifador (reapkit.js)
+    this.wolf = new WolfKit(this);      // lendária das Garras: A Fera da Lua de Sangue (wolfkit.js)
     this.pup = new PupKit(this);        // lendária das Kunais: O Titereiro dos Corvos (pupkit.js)
     this.genie = new GenieKit(this);    // lendária do Cajado de Fogo: Gênio de Fogo (geniekit.js)
     this.yeti = new YetiKit(this);      // lendária do Cajado de Gelo: Coração do Inverno (Yetis) (l1bless.js / yetikit.js)
@@ -415,6 +417,7 @@ export class Combat {
     if (step.cone) this.vfx.sector(p.position, p.facing, range, arc, 0xffe27a);
     kitOnSwing(this, p, step, range, arc); // Rastro Fantasma
     this.reap.onSwing(p, step, range, arc); // O Ceifador: arco enorme da foice
+    this.wolf.onSwing(p, step, range, arc); // A Fera da Lua de Sangue: leque das garras
     if (step.bash && p.stats.w && p.stats.w.table) this.kit2.kick(p, false); // Mesa Virada: a pancada de escudo chuta o objeto da frente
     if (step.heavy && p.stats.w && ((p.stats.w.demolish && isKit(p)) || (p.stats.w.pillar && isAxe(p)))) this.demo.strike(p); // Demolidor / Derrubar Pilar: derruba o pilar da frente
     // Ladino: os golpes destroem flechas e magias (agora e por um instante depois do impacto).
@@ -613,6 +616,7 @@ export class Combat {
     if (crit2) this.text.add(backstab ? 'Pelas costas!' : 'Crítico!', e.position, 'crit', 3.4);
     // Garras: todo 5º golpe soma +1 de sangramento; o inimigo perde 1 de vida por sangramento sempre que atacar, até morrer.
     if (step.bleed && !died) { e.bleedStacks = (e.bleedStacks || 0) + step.bleed.stacks; e.bleedBy = p; this.text.add(e.bleedStacks > 1 ? `Sangramento ×${e.bleedStacks}` : 'Sangrando!', e.position, 'bleed', 3.0); }
+    this.wolf.onHit(p, e, step, died); // A Fera da Lua de Sangue: sangue enche a lua; frenesi cura
     if (step.heavy && st.burnDps > 0 && !died) { e.burn = 3; e.burnDps = st.burnDps; e.burnTick = 0.5; e.burnBy = p; }
     if (guardBreak && !opts.spell && !opts.noStagger) this.text.add('Guarda quebrada!', e.position, 'block', 3.3);
     if (!opts.spell) this.vfx.sparks(chest, step.heavy ? 0xffb050 : 0xffffff, step.heavy ? 10 : 6);
@@ -677,6 +681,7 @@ export class Combat {
     if (e.data.phantom) { vanishPhantom(e, this); return; } // cópia do Ceifador: só fumaça
     if (e.undead) { undeadDied(this, e); return; } // morto-vivo da Maga: só desmorona
     this.reap.onKill(e); // O Ceifador: todo inimigo que morre solta uma alma
+    this.wolf.onKill(e); // A Fera da Lua de Sangue: inimigo sangrando que morre enche a lua
     this.grim.onDeath(e); // Exército das Sombras (Grimório): lembra onde caiu
     onEnemyKilled(this, e); // marcado pelo Cajado das Trevas: levanta do lado da Maga
     const mk = this.mech.striking || this.rex.striking || this.giant.striking || this.grim.striking || this.dragon.striking || this.skull.striking || this.yeti.striking; // Forma Final / mordida e fogo do T-Rex: golpe do robô, nenhuma bênção interfere (decisão do dono)
@@ -1063,6 +1068,7 @@ export class Combat {
     this.e2.tick(dt); // épicas, lote 2 (Ladino): Disfarce, Tempo de Bala, Lua Cheia, Regeneração, Destruição, Sniper, Cupido
     this.mech.tick(dt); // Forma Final (robô gigante): cenas, luz e barra de vida
     this.reap.tick(dt); // O Ceifador: cena, visual, almas, Hora da Colheita
+    this.wolf.tick(dt); // A Fera da Lua de Sangue: cena, lua, uivo, frenesi, Banquete, bote
     this.pup.tick(dt); // O Titereiro dos Corvos: cena, corvos, fios, marionetes, Grande Espetáculo
     this.genie.tick(dt); // Gênio de Fogo: cena, visual, chão em chamas, queimaduras eternas
     this.yeti.tick(dt); // Coração do Inverno: nevasca, Yetis seguindo a Maga, troca de sala
@@ -1163,6 +1169,7 @@ export class Combat {
     this.yeti.clear();
     this.genie.clear();
     this.reap.clear();
+    this.wolf.clear();
     this.pup.clear();
     this.thor.clear();
     this.bro.clear();

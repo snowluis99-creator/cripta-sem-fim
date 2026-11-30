@@ -71,6 +71,13 @@
 // partida; as marionetes seguem para a próxima sala; no Espetáculo o chefe perde 40% da vida máxima; as bênçãos das Kunais que
 // fazem sentido valem para os corvos (adaptadas).
 
+// Garras — A Fera da Lua de Sangue (pedido do dono, 30/11/2026): o Ladino vira um lobisomem (visual original feito em código: pelo
+// escuro, cabeça de lobo, orelhas, cauda, olhos acesos, garras maiores). Regras em wolfkit.js (combat.wolf), visual e tela em
+// wolflook.js. As garras rasgam em leque e todo golpe faz sangrar; o sangue enche a Lua de Sangue; com a lua cheia ele uiva, a sala
+// fica vermelha, todos sangram e ele entra em frenesi; no fim do frenesi vem o Banquete: todo inimigo da sala morre (chefe perde
+// 40% da vida máx.). Rolamento = bote. Decisões do dono: dura o resto da partida; 1,5× de tamanho; todas as bênçãos das Garras
+// continuam valendo; chefe perde 40% da vida máxima na Lua Cheia.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -160,6 +167,17 @@ export const L1 = {
     harvest: { boss: 0.4, dark: 0.45, strike: 1.15, hold: 1.0, daze: 1.3 }, // chefe perde 40% da vida máx.; escurece em 0,45 s, ceifa aos 1,15 s, clareia 1 s depois
     mist: { dist: 7.5, r: 1.5, dmg: 10, iframes: 0.3 }, // névoa (rolamento): distância, largura do corte e dano (× dano do Ladino, com bênçãos)
     intro: { wait: 0.35, merge: 1.1, rise: 0.8, after: 1.2, r: 12, push: 7, daze: 1.2 },
+  },
+  wolf: {
+    scale: 1.5,                         // tamanho (×)
+    range: 3.6, arc: 170, dmg: 1.6,     // garras: alcance (Garras: 2,7), abertura (Garras: 120°) e dano dos golpes (×)
+    move: 0.2,                          // +20% de velocidade de movimento (sempre)
+    moon: { max: 40, hit: 1, kill: 4, epic: 1.5 }, // Lua de Sangue: cada golpe que faz sangrar enche 1; inimigo sangrando que morre enche 4; com a épica Lua Cheia enche 1,5× mais rápido
+    howl: { t: 1.3, daze: 1.4, bleed: 3 }, // uivo: dura 1,3 s, inimigos tontos 1,4 s e com +3 sangramentos
+    frenzy: { time: 6, atk: 0.8, move: 0.4, heal: 2 }, // frenesi: 6 s, +80% vel. de ataque, +40% de movimento, cura 2 por golpe que acerta
+    feast: { boss: 0.4, t: 0.9 },       // Banquete (fim do frenesi): comuns morrem, chefe perde 40% da vida máx.; a sala volta ao normal em 0,9 s
+    pounce: { dist: 7.5, time: 0.34, h: 1.5, r: 1.7, dmg: 10, daze: 0.8 }, // bote (rolamento): distância, duração, altura do pulo, largura, dano (× bênçãos) e tontura
+    intro: { wait: 0.35, moon: 1.1, grow: 0.9, after: 1.3, r: 12, push: 7, daze: 1.2 },
   },
   pup: {
     crows: 3, dmg: 7, range: 18, cone: 55,  // corvos por ataque; dano de cada um (× bênçãos); até onde vão; ângulo de busca (graus, para cada lado)
@@ -281,6 +299,9 @@ export function addLegendaryLote1(b, add) {
   const Pp = L1.pup;
   b('rogue.kunai', 'l1k1', 'O Titereiro dos Corvos', '🎭', 'legendary', 1, () => `As kunais viram corvos de metal e explodem em revoada; o Ladino volta como um titereiro, com máscara branca de teatro, capa de penas de metal e fios de aço nos dedos, até o fim da partida. O ataque manda o bando mergulhar na mira (${Pp.crows} corvos por vez): cada corvo que acerta crava um fio no inimigo. Com fios suficientes (esqueletinho 1, guerreiro e arqueiro 2, mago 3) o inimigo vira sua marionete e luta contra os amigos dele, e as marionetes seguem você de sala em sala (até ${Pp.max}). Marionete destruída: o fio pula para quem estiver perto. Chefes não viram marionete: os fios deixam o chefe lento e, a cada ${Pp.boss.every}, preso por um instante. O rolamento vira revoada: o Ladino se desfaz em corvos e reaparece à frente, cravando fios em quem estiver no caminho. Com ${Pp.show.need} marionetes, segure o ataque para o Grande Espetáculo: as cortinas descem, as marionetes dançam batendo em todos e, no fim, os corvos levantam todo mundo e soltam: ninguém sobrevive à queda (chefes perdem ${Math.round(Pp.show.boss * 100)}% da vida máxima). As bênçãos das Kunais que combinam passam para os corvos.`,
     (s) => add(s, 'pupForm', 1));
+  const Wf = L1.wolf;
+  b('rogue.garras', 'l1w1', 'A Fera da Lua de Sangue', '🐺', 'legendary', 1, () => `Uma lua vermelha nasce no céu e o Ladino vira um lobisomem até o fim da partida: ${Wf.scale}× maior, coberto de pelo escuro, com cabeça de lobo e olhos acesos, e ${Math.round(Wf.move * 100)}% mais rápido. As garras rasgam em leque (alcance maior e ${Wf.arc}° de abertura), batem ${Math.round((Wf.dmg - 1) * 100)}% mais forte e todo golpe faz sangrar. O sangue dos inimigos enche a Lua de Sangue. Com a lua cheia, ele uiva: a sala fica vermelha, todos os inimigos ficam tontos e sangrando, e ele entra em frenesi por ${Wf.frenzy.time} s (ataca muito mais rápido e cura a cada golpe). No fim do frenesi vem o Banquete: todos os inimigos da sala morrem, e chefes perdem ${Math.round(Wf.feast.boss * 100)}% da vida máxima. O rolamento vira um bote que derruba quem estiver no caminho. Suas outras bênçãos das Garras continuam valendo.`,
+    (s) => { add(s, 'wolfForm', 1); s.speedMul += Wf.move; });
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));
