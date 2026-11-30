@@ -1,10 +1,12 @@
-// Qualidade gráfica (Configurações → Gráficos). Alto = o visual original do jogo.
+// Qualidade gráfica (Configurações → Gráficos). Ultra = visual sombrio novo (brilho, sombras das tochas,
+// cantos escuros); Alto = o visual original do jogo.
 // Resolução e tochas acesas mudam na hora; suavização de bordas e iluminação simples valem ao abrir o jogo de novo.
 import * as THREE from 'three';
 import { settings } from './settings.js';
 
-export const GFX_LEVELS = ['high', 'medium', 'low'];
+export const GFX_LEVELS = ['ultra', 'high', 'medium', 'low'];
 export const GFX = {
+  ultra:  { label: 'Ultra', maxRatio: 2,    scale: 1,    torches: 6, boost: 1,    aa: false, simple: false, post: true },
   high:   { label: 'Alto',  maxRatio: 2,    scale: 1,    torches: 6, boost: 1,    aa: true,  simple: false },
   medium: { label: 'Médio', maxRatio: 1,    scale: 1,    torches: 4, boost: 1.2,  aa: true,  simple: false },
   low:    { label: 'Baixo', maxRatio: 1,    scale: 0.75, torches: 3, boost: 1.45, aa: false, simple: true },
@@ -15,7 +17,7 @@ export const gfx = () => GFX[settings.gfx] || GFX.high;
 export const gfxAtStart = gfx();
 
 // Teto de pixels desenhados por quadro (tela grande/alta densidade no Alto pesava e atrasava os comandos).
-const PIXEL_BUDGET = { high: 2560 * 1440, medium: 1920 * 1080, low: 1600 * 900 };
+const PIXEL_BUDGET = { ultra: 2560 * 1440, high: 2560 * 1440, medium: 1920 * 1080, low: 1600 * 900 };
 export function basePixelRatio() {
   const g = gfx();
   let r = Math.min(window.devicePixelRatio || 1, g.maxRatio) * g.scale;
@@ -84,13 +86,30 @@ export function applyTorchQuality(torches) {
   }
   for (const t of torches) {
     t.light.visible = keep.has(t);
-    t.boost = g.torches >= torches.length ? 1 : g.boost;
+    t.boost = (g.torches >= torches.length ? 1 : g.boost) * (gfxAtStart.post ? 1.15 : 1); // Ultra: tochas um pouco mais fortes no escuro
+  }
+  // Ultra: as SHADOW_TORCHES primeiras luzes fazem sombra (sempre a mesma quantidade = sem recompilar).
+  if (gfxAtStart.post) {
+    const order = [...torches].sort((a, b) => (b.sprite ? 1 : 0) - (a.sprite ? 1 : 0));
+    order.forEach((t, i) => {
+      const on = i < SHADOW_TORCHES;
+      t.light.castShadow = on;
+      if (on) {
+        t.light.shadow.mapSize.set(512, 512);
+        t.light.shadow.bias = -0.004;
+        t.light.shadow.normalBias = 0.03;
+        t.light.shadow.camera.near = 0.3;
+        t.light.shadow.radius = 3;
+      }
+    });
   }
 }
+export const SHADOW_TORCHES = 4;
 
 // Renderizador: liga a resolução à configuração.
+export const onResize = new Set(); // pós-processamento do Ultra acompanha o tamanho
 export function bindRenderer(renderer) {
-  const apply = () => { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); };
+  const apply = () => { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); onResize.forEach((f) => f()); };
   dynRes.apply = apply;
   settings.onChange((s, key) => {
     if (key && key !== 'gfx') return;

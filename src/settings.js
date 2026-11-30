@@ -1,6 +1,6 @@
 // Configurações do jogador (ficam salvas neste navegador): volumes, tremida da câmera, dicas de controle e gráficos.
 const KEY = 'cripta.config';
-const DEFAULTS = { master: 100, music: 100, sfx: 100, shake: true, hints: true, gfx: 'high' };
+const DEFAULTS = { master: 100, music: 100, sfx: 100, shake: true, hints: true, gfx: 'ultra', gfxv: 2 };
 
 function load() {
   const s = { ...DEFAULTS };
@@ -16,7 +16,9 @@ function load() {
   } catch (e) { /* sem localStorage: fica o padrão */ }
   for (const k of ['master', 'music', 'sfx']) s[k] = Math.max(0, Math.min(100, Math.round(+s[k] || 0)));
   s.shake = s.shake !== false; s.hints = s.hints !== false;
-  if (!['high', 'medium', 'low'].includes(s.gfx)) s.gfx = 'high';
+  // 30/11: entrou o Ultra (visual novo). Quem estava no Alto (o antigo máximo) sobe para o Ultra uma vez.
+  if (s.gfxv !== 2) { if (s.gfx === 'high') s.gfx = 'ultra'; s.gfxv = 2; }
+  if (!['ultra', 'high', 'medium', 'low'].includes(s.gfx)) s.gfx = 'ultra';
   return s;
 }
 
@@ -27,8 +29,8 @@ export const settings = {
   set(key, value) {
     this[key] = value;
     try {
-      const { master, music, sfx, shake, hints, gfx } = this;
-      localStorage.setItem(KEY, JSON.stringify({ master, music, sfx, shake, hints, gfx }));
+      const { master, music, sfx, shake, hints, gfx, gfxv } = this;
+      localStorage.setItem(KEY, JSON.stringify({ master, music, sfx, shake, hints, gfx, gfxv }));
     } catch (e) { /* nada */ }
     listeners.forEach((cb) => cb(this, key));
   },

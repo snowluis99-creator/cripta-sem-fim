@@ -161,10 +161,10 @@ export class PauseMenu {
     }
     const g = GFX[settings.gfx] || GFX.high;
     this.$('[data-g] i').textContent = g.label;
-    this.$('.gfxnote').hidden = g.aa === gfxAtStart.aa && g.simple === gfxAtStart.simple;
+    this.$('.gfxnote').hidden = g.aa === gfxAtStart.aa && g.simple === gfxAtStart.simple && !!g.post === !!gfxAtStart.post;
   }
 
-  // Gráficos: Alto → Médio → Baixo → Alto.
+  // Gráficos: Ultra → Alto → Médio → Baixo → Ultra.
   cycleGfx(d) {
     const i = GFX_LEVELS.indexOf(settings.gfx);
     settings.set('gfx', GFX_LEVELS[(i + d + GFX_LEVELS.length) % GFX_LEVELS.length]);

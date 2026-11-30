@@ -33,9 +33,11 @@ function place(group, name, x, y, z, rotY = 0) {
   const obj = instance(propPath(name));
   obj.position.set(x, y, z);
   obj.rotation.y = rotY;
+  if (SHELL.test(name)) obj.userData.shell = true; // Ultra: piso/paredes/tochas só recebem sombra
   group.add(obj);
   return obj;
 }
+const SHELL = /^(floor_|wall|torch_mounted)/;
 
 // Textura de brilho (círculo suave) gerada em código.
 let glowTexture = null;
@@ -158,7 +160,7 @@ export function buildRoom(room, opts = {}) {
   };
   for (const [name, side, i, y] of room.wallDeco || []) {
     const s = wallSpot(side, i, WALL_HALF_THICK + 0.18);
-    place(group, name, s.x, y, s.z, s.rot);
+    place(group, name, s.x, y, s.z, s.rot).userData.shell = true; // enfeite de parede: não faz sombra
   }
 
   // --- Tochas (sempre MAX_TORCH_LIGHTS luzes; as que sobram ficam apagadas) ---
