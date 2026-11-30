@@ -90,7 +90,7 @@ export function rapPress(p) {
 
 // Chuva de Estocadas: segurando o ataque na 1ª estocada do combo (true = virou a chuva).
 export function rapHoldCheck(p, input) {
-  if (!K || !has(p, 'rFlurry') || p.xstep || p.combo !== 0) return false;
+  if (!K || !has(p, 'rFlurry') || p.xstep || p.combo !== 0 || (p.sabre && p.sabre.phase === 'play')) return false; // O Espadachim das Estrelas: segurar = levitar
   if (p.stateTime < RAP.flurry.delay || !(input.attackHeld && input.attackHeld())) return false;
   p.setState('rapFlurry');
   p.rapFlurry = { t: 0, next: 0, anim: 0 };

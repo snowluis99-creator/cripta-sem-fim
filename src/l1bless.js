@@ -78,6 +78,13 @@
 // 40% da vida máx.). Rolamento = bote. Decisões do dono: dura o resto da partida; 1,5× de tamanho; todas as bênçãos das Garras
 // continuam valendo; chefe perde 40% da vida máxima na Lua Cheia.
 
+// Rapieira — O Espadachim das Estrelas (pedido do dono, 30/11/2026): a rapieira vira uma lâmina de energia e o Ladino ganha uma
+// mochila-foguete (visual próprio do jogo, feito em código). Regras em sabrekit.js (combat.sabre), visual e tela em sabrelook.js.
+// Todos os golpes são críticos; segurar o ataque levita os inimigos na reta da mira (alcance sem limite) e soltar arremessa;
+// a defesa gira a lâmina e rebate todo tiro; a esquiva voa (só projéteis acertam e o ataque vira tiro laser).
+// Decisões do dono: arremessa e dá dano ao soltar (chefe só fica preso um instante); barra de combustível (~4 s, recarrega no
+// chão; esquiva de novo pousa); o giro vale enquanto segurar, andando devagar (golpe de perto ainda acerta); bênçãos somam.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -178,6 +185,14 @@ export const L1 = {
     feast: { boss: 0.4, t: 0.9 },       // Banquete (fim do frenesi): comuns morrem, chefe perde 40% da vida máx.; a sala volta ao normal em 0,9 s
     pounce: { dist: 7.5, time: 0.34, h: 1.5, r: 1.7, dmg: 10, daze: 0.8 }, // bote (rolamento): distância, duração, altura do pulo, largura, dano (× bênçãos) e tontura
     intro: { wait: 0.35, moon: 1.1, grow: 0.9, after: 1.3, r: 12, push: 7, daze: 1.2 },
+  },
+  sabre: {
+    range: 3.9, arc: 100, dmg: 1.4,     // lâmina: alcance (Rapieira: 3,4), leque (acerta todos na frente) e dano dos golpes (×); todo golpe é crítico
+    lift: { hold: 0.28, w: 1.3, len: 60, h: 2.4, rise: 0.35, turn: 6, boss: 1.0, bossCd: 2.5, throwSpeed: 24, throwDist: 9, dmg: 18, stun: 0.9 }, // levitação: segurar 0,28 s; meia largura da reta; até onde vai; altura; chefe preso 1 s; arremesso (dano × bênçãos, crítico)
+    spin: { move: 0.45, anim: 1.5, mul: 2 }, // giro (defesa): anda a 45%; o tiro rebatido volta com o dobro do dano
+    fly: { fuel: 4, refill: 2.5, delay: 0.4, min: 0.8, h: 2.4, up: 0.25, move: 1.2, cd: 0.2 }, // mochila: 4 s de voo; enche do zero em 2,5 s no chão; precisa de 0,8 s para decolar; altura; +20% de velocidade no ar
+    laser: { dmg: 8, speed: 42, cd: 0.2, r: 0.5, range: 40, max: 30 }, // tiro laser (voando): dano (× bênçãos, crítico), velocidade, 5 tiros/s
+    intro: { wait: 0.35, charge: 1.0, ignite: 0.8, after: 1.3, r: 12, push: 7, daze: 1.2 },
   },
   pup: {
     crows: 3, dmg: 7, range: 18, cone: 55,  // corvos por ataque; dano de cada um (× bênçãos); até onde vão; ângulo de busca (graus, para cada lado)
@@ -302,6 +317,9 @@ export function addLegendaryLote1(b, add) {
   const Wf = L1.wolf;
   b('rogue.garras', 'l1w1', 'A Fera da Lua de Sangue', '🐺', 'legendary', 1, () => `Uma lua vermelha nasce no céu e o Ladino vira um lobisomem até o fim da partida: ${Wf.scale}× maior, coberto de pelo escuro, com cabeça de lobo e olhos acesos, e ${Math.round(Wf.move * 100)}% mais rápido. As garras rasgam em leque (alcance maior e ${Wf.arc}° de abertura), batem ${Math.round((Wf.dmg - 1) * 100)}% mais forte e todo golpe faz sangrar. O sangue dos inimigos enche a Lua de Sangue. Com a lua cheia, ele uiva: a sala fica vermelha, todos os inimigos ficam tontos e sangrando, e ele entra em frenesi por ${Wf.frenzy.time} s (ataca muito mais rápido e cura a cada golpe). No fim do frenesi vem o Banquete: todos os inimigos da sala morrem, e chefes perdem ${Math.round(Wf.feast.boss * 100)}% da vida máxima. O rolamento vira um bote que derruba quem estiver no caminho. Suas outras bênçãos das Garras continuam valendo.`,
     (s) => { add(s, 'wolfForm', 1); s.speedMul += Wf.move; });
+  const Sb = L1.sabre;
+  b('rogue.rapieira', 'l1j1', 'O Espadachim das Estrelas', '✦', 'legendary', 1, () => `A rapieira se acende numa lâmina de energia azul e o Ladino ganha uma mochila-foguete nas costas até o fim da partida. Todos os golpes são críticos e a lâmina corta todos na frente. Segure o ataque para levitar todos os inimigos na reta da mira, sem limite de distância; ao soltar, eles são arremessados e se machucam ao bater em paredes e em outros inimigos (o chefe só fica preso um instante). Segure a defesa para girar a lâmina: todo tiro, flecha ou magia volta para quem atirou. A esquiva liga a mochila e o Ladino voa (${Sb.fly.fuel} s de combustível, que recarrega no chão; esquiva de novo pousa): no ar só projéteis o acertam e o ataque vira tiro laser. As outras bênçãos da Rapieira continuam valendo.`,
+    (s) => add(s, 'sabreForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));

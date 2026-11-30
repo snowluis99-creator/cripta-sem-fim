@@ -311,6 +311,46 @@ export const SFX = {
     for (const x of [os, os2, lfo]) { x.start(t); x.stop(t + 2.1); }
     hiss(A, t, 'bandpass', 900, 700, 2, 1.8, 0.08, o, 0.2);
   },
+  // O Espadachim das Estrelas (lendária da Rapieira): lâmina de energia, tiro laser, mochila-foguete, levitação.
+  saberOn: (A, t, o) => {          // lâmina acendendo: zumbido que sobe e fica vibrando
+    const ctx = A.ctx, os = ctx.createOscillator(), os2 = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    os.type = 'sawtooth'; os2.type = 'square';
+    os.frequency.setValueAtTime(60, t); os.frequency.exponentialRampToValueAtTime(118, t + 0.35);
+    os2.frequency.setValueAtTime(90, t); os2.frequency.exponentialRampToValueAtTime(176, t + 0.35);
+    lfo.frequency.value = 22; lg.gain.value = 5; lfo.connect(lg); lg.connect(os.frequency); lg.connect(os2.frequency);
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(1800, t + 0.3); fl.frequency.exponentialRampToValueAtTime(700, t + 1.2);
+    env(g, t, 0.06, 0.32, 1.2);
+    os.connect(fl); os2.connect(fl); fl.connect(g); g.connect(o);
+    for (const x of [os, os2, lfo]) { x.start(t); x.stop(t + 1.35); }
+    hiss(A, t, 'bandpass', 1200, 4200, 2, 0.3, 0.25, o, 0.01);
+  },
+  saberSwing: Object.assign((A, t, o) => { // lâmina cortando o ar: zumbido que dobra de tom
+    tone(A, t, 'sawtooth', 120, 190, 0.22, 0.14, o, 0.02);
+    tone(A, t, 'square', 180, 260, 0.2, 0.05, o, 0.02);
+    hiss(A, t, 'bandpass', 700, 2400, 1.5, 0.2, 0.2, o, 0.02);
+  }, { max: 2 }),
+  saberClash: Object.assign((A, t, o) => { // tiro rebatido na lâmina: estalo elétrico
+    hiss(A, t, 'highpass', 3000, 1800, 0.8, 0.14, 0.5, o, 0.002);
+    tone(A, t, 'square', 900, 300, 0.12, 0.12, o, 0.002);
+    metal(A, t, 1600, 0.25, 0.12, o);
+  }, { max: 3 }),
+  laser: Object.assign((A, t, o) => { // tiro laser: "piu" que cai rápido
+    tone(A, t, 'square', 1900, 260, 0.16, 0.13, o, 0.002);
+    tone(A, t, 'sine', 2600, 500, 0.12, 0.1, o, 0.002);
+  }, { max: 3 }),
+  jet: Object.assign((A, t, o) => { // mochila-foguete: chiado de jato
+    hiss(A, t, 'bandpass', 500, 900, 0.7, 0.5, 0.4, o, 0.04);
+    hiss(A, t, 'lowpass', 220, 160, 1, 0.5, 0.35, o, 0.04);
+  }, { max: 2 }),
+  lift: Object.assign((A, t, o) => { // levitação: zumbido grave que ondula
+    const ctx = A.ctx, os = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+    os.type = 'sine'; os.frequency.setValueAtTime(70, t); os.frequency.linearRampToValueAtTime(95, t + 0.6);
+    lfo.frequency.value = 7; lg.gain.value = 8; lfo.connect(lg); lg.connect(os.frequency);
+    env(g, t, 0.08, 0.3, 0.6);
+    os.connect(g); g.connect(o);
+    for (const x of [os, lfo]) { x.start(t); x.stop(t + 0.75); }
+    tone(A, t, 'triangle', 440, 660, 0.5, 0.04, o, 0.1);
+  }, { max: 2 }),
   growl: Object.assign((A, t, o) => { // A Fera: rosnado grave
     tone(A, t, 'sawtooth', 95, 70, 0.55, 0.22, o, 0.04);
     hiss(A, t, 'lowpass', 380, 220, 2, 0.55, 0.32, o, 0.04);

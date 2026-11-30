@@ -41,6 +41,7 @@ import { giantOnAttack, giantReset } from './giantkit.js';
 import { dragonOnAttack, dragonReset } from './dragonkit.js';
 import { yetiReset } from './yetikit.js';
 import { applyWolf, wolfStartDodge, wolfReset, wolfAtkMul, wolfMoveMul } from './wolfkit.js'; // A Fera da Lua de Sangue (lendária das Garras)
+import { applySabre, sabreStartDodge, sabrePlayerTick, sabreReset } from './sabrekit.js'; // O Espadachim das Estrelas (lendária da Rapieira)
 import { applyReap, reapStartDodge, reapReset } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
 import { applyPup, pupStartDodge, pupReset } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { applyGenie, genieStartDodge, genieReset } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
@@ -220,7 +221,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this);
     grimReset(this);
     this.group.remove(this.model);
     if (this.wall) { this.group.remove(this.wall); this.wall = null; }
@@ -252,6 +253,7 @@ export class Player {
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
     applyWolf(this); // A Fera da Lua de Sangue: garras em leque, todo golpe sangra
+    applySabre(this); // O Espadachim das Estrelas: lâmina de energia (todos os golpes críticos)
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     this.syncWeaponSize(this.stats.rangeMul);
     this.combo = 0;
@@ -288,7 +290,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this);
     grimReset(this);
     kitReset(this);
     axeReset(this);
@@ -311,6 +313,7 @@ export class Player {
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
     applyWolf(this); // A Fera da Lua de Sangue: garras em leque, todo golpe sangra
+    applySabre(this); // O Espadachim das Estrelas: lâmina de energia (todos os golpes críticos)
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     this.syncWeaponSize(this.stats.rangeMul);
     this.combo = 0;
@@ -384,6 +387,7 @@ export class Player {
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
     applyWolf(this); // A Fera da Lua de Sangue: garras em leque, todo golpe sangra
+    applySabre(this); // O Espadachim das Estrelas: lâmina de energia (todos os golpes críticos)
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     if (this.combo >= this.hero.combo.length) this.combo = 0;
   }
@@ -590,7 +594,7 @@ export class Player {
     broReset(this); // Venham, Irmãos (lendária do Mangual)
     rexReset(this); // Velocidade Rasga-Tempo (lendária da Lança): tira o T-Rex
     giantReset(this); // Gigante de Aço (lendária da Manopla): tira o robô
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); wolfReset(this); sabreReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
     grimReset(this); // Grimório Ancestral (lendária do Cajado Arcano): tira o livro, devolve o cajado
     mcReset(this); // comuns da Maga (mckit.js)
     rcReset(this); // comuns do Ladino (rckit.js)
@@ -678,6 +682,7 @@ export class Player {
     clawLeave(this); // Montaria (Garras): rolar pula das costas do inimigo
     if (grimStartDodge(this)) return; // Grimório Ancestral: o rolamento vira teleporte
     if (wolfStartDodge(this)) return; // A Fera da Lua de Sangue: bote
+    if (sabreStartDodge(this)) return; // O Espadachim das Estrelas: liga a mochila-foguete
     if (reapStartDodge(this)) return; // O Ceifador: névoa que atravessa e corta
     if (pupStartDodge(this)) return; // O Titereiro dos Corvos: revoada
     if (genieStartDodge(this)) return; // Gênio de Fogo: teleporte em chamas
@@ -802,6 +807,8 @@ export class Player {
     if (this.mech && mechPlayerTick(this, dt, world, input, tmpMove, camera)) { this.anim.update(dt); return; }
     // Velocidade Rasga-Tempo (lendária da Lança): montado no T-Rex, quem anda é ele; o Cavaleiro ataca lá de cima (rexkit.js).
     if (this.rex && rexPlayerTick(this, dt, world, input, tmpMove, camera)) { this.anim.update(dt); return; }
+    // O Espadachim das Estrelas (lendária da Rapieira): voo, giro da lâmina e levitação (sabrekit.js).
+    if (this.sabre && sabrePlayerTick(this, dt, world, input, tmpMove, camera, moving)) { this.group.rotation.y = this.facing; this.aimForward(); return; }
     boltPlayerTick(this, dt, input, camera, world, moving); // Besta: barrinha da Recarga Perfeita, besta travada, Recuo, Mira de Atirador, torre
     // Esquiva tem prioridade sobre tudo (menos outra esquiva).
     if (this.state === 'cine') { this.anim.update(dt); this.aimForward(); return; } // a cena controla o herói

@@ -255,6 +255,7 @@ export class Projectiles {
             continue;
           }
           if (c.grim && c.grim.shot(p, a)) { done = true; break; } // Grimório Ancestral: escudo em 360° rebate tudo, sem gastar
+          if (c.sabre && c.sabre.shot(p, a)) { done = true; break; } // O Espadachim das Estrelas: o giro da lâmina rebate tudo
           // Ripostar (Rapieira): a flecha/magia é negada e o dano fica guardado para devolver.
           if (c.rap && c.rap.riposteCatch(p, a.damage, a.owner && a.owner.position ? a.owner : null)) { this.remove(i); done = true; break; }
           // En Garde / Aparar em Cadeia (Rapieira): apara sozinho (Rebater: o tiro volta).

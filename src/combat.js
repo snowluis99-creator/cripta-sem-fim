@@ -51,6 +51,7 @@ import { DragonKit } from './dragonkit.js';
 import { YetiKit } from './yetikit.js';
 import { ReapKit } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
 import { WolfKit } from './wolfkit.js'; // A Fera da Lua de Sangue (lendária das Garras)
+import { SabreKit } from './sabrekit.js'; // O Espadachim das Estrelas (lendária da Rapieira)
 import { PupKit } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { GenieKit } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
 import { SkullKit } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico) // Gigante de Aço (lendária da Manopla)
@@ -169,6 +170,7 @@ export class Combat {
     this.mech = new MechKit(this);      // lendária da Espada e Escudo: Forma Final, o robô gigante (l1bless.js / mechkit.js)
     this.reap = new ReapKit(this);      // lendária das Duas Adagas: O Ceifador (reapkit.js)
     this.wolf = new WolfKit(this);      // lendária das Garras: A Fera da Lua de Sangue (wolfkit.js)
+    this.sabre = new SabreKit(this);    // lendária da Rapieira: O Espadachim das Estrelas (sabrekit.js)
     this.pup = new PupKit(this);        // lendária das Kunais: O Titereiro dos Corvos (pupkit.js)
     this.genie = new GenieKit(this);    // lendária do Cajado de Fogo: Gênio de Fogo (geniekit.js)
     this.yeti = new YetiKit(this);      // lendária do Cajado de Gelo: Coração do Inverno (Yetis) (l1bless.js / yetikit.js)
@@ -418,6 +420,7 @@ export class Combat {
     kitOnSwing(this, p, step, range, arc); // Rastro Fantasma
     this.reap.onSwing(p, step, range, arc); // O Ceifador: arco enorme da foice
     this.wolf.onSwing(p, step, range, arc); // A Fera da Lua de Sangue: leque das garras
+    this.sabre.onSwing(p, step, range, arc); // O Espadachim das Estrelas: rastro da lâmina de energia
     if (step.bash && p.stats.w && p.stats.w.table) this.kit2.kick(p, false); // Mesa Virada: a pancada de escudo chuta o objeto da frente
     if (step.heavy && p.stats.w && ((p.stats.w.demolish && isKit(p)) || (p.stats.w.pillar && isAxe(p)))) this.demo.strike(p); // Demolidor / Derrubar Pilar: derruba o pilar da frente
     // Ladino: os golpes destroem flechas e magias (agora e por um instante depois do impacto).
@@ -582,7 +585,7 @@ export class Combat {
     // Crítico: chance das bênçãos + a do herói (Ladino 25%). Sempre crítico: Precisão Invejável (ultimate do Ladino),
     // saindo da fumaça, logo depois de aparar, e a Rapieira acertando pelas costas.
     const backstab = !!(p.hero.backstab && !opts.ranged && e.alive && Math.abs(wrap(Math.atan2(p.position.x - e.position.x, p.position.z - e.position.z) - e.facing)) > 110 * DEG);
-    const crit = backstab || opts.forceCrit || opener > 1 || p.sneakCrit || p.parryCrit || (p.heroId === 'rogue' && p.ultTime > 0)
+    const crit = backstab || opts.forceCrit || this.sabre.critAll(p) || opener > 1 || p.sneakCrit || p.parryCrit || (p.heroId === 'rogue' && p.ultTime > 0)
       || coopTakeCrit(p) || Math.random() < st.critChance + (p.hero.crit || 0); // co-op: Vingança
     const exec = st.execute > 0 && e.hp < e.maxHp * 0.3 ? 1 + st.execute : 1;
     const wb = wbDamage(p, e, step, { backstab, ranged: !!opts.ranged, spell: !!opts.spell, crit }); // crit: já ia ser crítico (Rolar e Cortar, Unhas Grudentas)
@@ -787,6 +790,7 @@ export class Combat {
     const mh = this.mech.hit(p, e, base, opts); if (mh !== undefined) return mh; // Forma Final: todo dano vai para o robô
     const rh = this.rex.hit(p, e, base, opts); if (rh !== undefined) return rh; // T-Rex: todo dano vai para ele
     const gh = this.grim.hit(p, e, base, opts); if (gh !== undefined) return gh; // Grimório Ancestral: escudo anula magia; golpe físico passa
+    const sbh = this.sabre.hit(p, e, base, opts); if (sbh !== undefined) return sbh; // O Espadachim das Estrelas: voando, só projéteis acertam
     if (this.rap.riposteCatch(p, base, opts.shooter || e)) return false; // Ripostar (Rapieira): nega e guarda para devolver
     if (this.rogue2.foeMiss(e, p, opts)) return false; // Areia nos Olhos (cego erra) / Desarmar (só empurra)
     base *= this.arcane.enemyDmgMul(opts.shooter || e); // Encolher (Cajado Arcano): metade do dano
@@ -1069,6 +1073,7 @@ export class Combat {
     this.mech.tick(dt); // Forma Final (robô gigante): cenas, luz e barra de vida
     this.reap.tick(dt); // O Ceifador: cena, visual, almas, Hora da Colheita
     this.wolf.tick(dt); // A Fera da Lua de Sangue: cena, lua, uivo, frenesi, Banquete, bote
+    this.sabre.tick(dt); // O Espadachim das Estrelas: cena, voo, tiros laser, arremessos
     this.pup.tick(dt); // O Titereiro dos Corvos: cena, corvos, fios, marionetes, Grande Espetáculo
     this.genie.tick(dt); // Gênio de Fogo: cena, visual, chão em chamas, queimaduras eternas
     this.yeti.tick(dt); // Coração do Inverno: nevasca, Yetis seguindo a Maga, troca de sala
@@ -1170,6 +1175,7 @@ export class Combat {
     this.genie.clear();
     this.reap.clear();
     this.wolf.clear();
+    this.sabre.clear();
     this.pup.clear();
     this.thor.clear();
     this.bro.clear();

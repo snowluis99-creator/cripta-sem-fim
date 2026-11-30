@@ -500,7 +500,10 @@ async function start() {
       const rb = BLESSINGS.find((x) => x.id === 'w_l1r1'); // Duas Adagas: O Ceifador
       const kb = BLESSINGS.find((x) => x.id === 'w_l1k1'); // Kunais: O Titereiro dos Corvos
       const wb = BLESSINGS.find((x) => x.id === 'w_l1w1'); // Garras: A Fera da Lua de Sangue
-      if (player.heroId === 'rogue' && player.weaponId === 'garras') {
+      const jb = BLESSINGS.find((x) => x.id === 'w_l1j1'); // Rapieira: O Espadachim das Estrelas
+      if (player.heroId === 'rogue' && player.weaponId === 'rapieira') {
+        if (!player.blessings.w_l1j1 && jb) { player.addBlessing(jb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Espadachim das Estrelas já recebido', 'small');
+      } else if (player.heroId === 'rogue' && player.weaponId === 'garras') {
         if (!player.blessings.w_l1w1 && wb) { player.addBlessing(wb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('A Fera da Lua de Sangue já recebida', 'small');
       } else if (player.heroId === 'rogue' && player.weaponId === 'kunai') {
         if (!player.blessings.w_l1k1 && kb) { player.addBlessing(kb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Titereiro dos Corvos já recebido', 'small');
@@ -525,7 +528,7 @@ async function start() {
       } else if (player.heroId === 'knight' && player.weaponId === 'machado') {
         if (!player.blessings.w_l1m1 && ob) { player.addBlessing(ob); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Bênção de Odin já recebida', 'small');
       } else if (player.heroId === 'knight' && player.weaponId === 'espada' && !player.blessings.w_l1e1 && fb) { player.addBlessing(fb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); }
-      else hud.banner(player.blessings.w_l1e1 ? 'Forma Final já usada nesta partida' : 'Só o Cavaleiro de Espada e Escudo, de Machado, de Mangual, de Lança ou de Manopla, ou a Maga de Cajado Arcano, Elétrico, das Trevas, de Gelo ou de Fogo, ou o Ladino de Duas Adagas', 'small');
+      else hud.banner(player.blessings.w_l1e1 ? 'Forma Final já usada nesta partida' : 'Só o Cavaleiro de Espada e Escudo, de Machado, de Mangual, de Lança ou de Manopla, ou a Maga de Cajado Arcano, Elétrico, das Trevas, de Gelo ou de Fogo, ou o Ladino de Duas Adagas, Kunais, Garras ou Rapieira', 'small');
     }
     // K = Rei Skullbone com 1 de vida na frente do herói (para ver a cena de morte).
     if (e.code === 'KeyK' && run.built) {
@@ -615,7 +618,7 @@ async function start() {
     hud.setGold(player.gold);
     hud.setShield(player.shield, shieldMax(player));
     hud.setAmmo(ammoInfo(player));
-    const ripOn = player.hero.ability === 'riposte' && !!(player.stats.w && player.stats.w.rRiposte); // Ripostar (Rapieira)
+    const ripOn = player.hero.ability === 'riposte' && !player.hero.sabred && !!(player.stats.w && player.stats.w.rRiposte); // Ripostar (Rapieira)
     if (ripOn) hud.setSmoke(Math.max(0, player.rapRipCd || 0), false, 'ripostar', '⇄');
     else hud.setSmoke(player.hero.ability === 'smoke' ? player.smokeCd || 0 : -1, player.stealth > 0);
     hud.setUlt(player.ult, player.ultNeed, input.device === 'pad' ? 'RT' : 'R');
@@ -659,6 +662,11 @@ async function start() {
   const hint = document.getElementById('controls');
   let hintDev = 'keys', hintKey = '';
   const hintHtml = (d, h, rip) => {
+    if (h.sabred) { // O Espadachim das Estrelas (Rapieira): segurar levita, defesa gira a lâmina, esquiva voa
+      return d === 'pad'
+        ? `<span><b>Analógico</b> andar</span><span><b>X</b> atacar (segure = levitar; no ar = laser)</span><span><b>A</b> voar / pousar</span><span><b>LB</b> girar a lâmina (rebate tiros)</span><span><b>Y</b> poção / usar</span><span><b>RT</b> ultimate</span><span><b>Start</b> pausa</span>`
+        : `<span><b>WASD</b> andar</span><span><b>Clique</b> atacar (segure = levitar; no ar = laser)</span><span><b>Espaço</b> voar / pousar</span><span><b>Botão direito</b> girar a lâmina (rebate tiros)</span><span><b>Q</b> poção</span><span><b>E</b> usar</span><span><b>R</b> ultimate</span><span><b>Esc</b> pausa</span>`;
+    }
     const n = h.pupped ? 'corvos; segure com 5 marionetes = Espetáculo' : h.ammo ? `${h.ammo.max} ${h.ammo.kind === 'kunai' ? 'kunais' : 'virotes'}` : `${h.combo.length}x = combo`; // O Titereiro dos Corvos
     const block = h.ability === 'riposte' ? rip : (!h.noShield || !!h.ability); // Rapieira: botão direito só com o Ripostar
     const atk = h.caster ? 'magia' : h.pupped ? 'mandar o bando' : h.ammo ? (h.ammo.kind === 'kunai' ? 'arremessar' : 'atirar') : 'atacar';
@@ -669,7 +677,7 @@ async function start() {
   };
   const updateHint = (h) => {
     const rip = h.ability === 'riposte' && !!(player.stats.w && player.stats.w.rRiposte);
-    const k = `${hintDev}|${h.id}|${h.weaponId}|${rip}|${!!h.pupped}`;
+    const k = `${hintDev}|${h.id}|${h.weaponId}|${rip}|${!!h.pupped}|${!!h.sabred}`;
     if (k === hintKey) return;
     hintKey = k;
     hint.innerHTML = hintHtml(hintDev, h, rip);
