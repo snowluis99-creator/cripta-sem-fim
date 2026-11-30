@@ -41,6 +41,7 @@ import { giantOnAttack, giantReset } from './giantkit.js';
 import { dragonOnAttack, dragonReset } from './dragonkit.js';
 import { yetiReset } from './yetikit.js';
 import { applyReap, reapStartDodge, reapReset } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
+import { applyPup, pupStartDodge, pupReset } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { applyGenie, genieStartDodge, genieReset } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
 import { skullReset } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico)
 import { grimOverride, grimStartDodge, grimReset } from './grimkit.js'; // Grimório Ancestral (lendária do Cajado Arcano) // Gigante de Aço (lendária da Manopla)
@@ -218,7 +219,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this);
     grimReset(this);
     this.group.remove(this.model);
     if (this.wall) { this.group.remove(this.wall); this.wall = null; }
@@ -249,6 +250,7 @@ export class Player {
     applyRap2(this); // Rapieira: Pistola de Pederneira (4º golpe)
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
+    applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     this.syncWeaponSize(this.stats.rangeMul);
     this.combo = 0;
     this.refillAmmo();
@@ -284,7 +286,7 @@ export class Player {
     broReset(this);
     rexReset(this);
     giantReset(this);
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this);
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this);
     grimReset(this);
     kitReset(this);
     axeReset(this);
@@ -306,6 +308,7 @@ export class Player {
     applyRap2(this); // Rapieira: Pistola de Pederneira (4º golpe)
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
+    applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     this.syncWeaponSize(this.stats.rangeMul);
     this.combo = 0;
     this.refillAmmo();
@@ -377,6 +380,7 @@ export class Player {
     applyRap2(this); // Rapieira: Pistola de Pederneira (4º golpe)
     applyGenie(this); // Gênio de Fogo: 4º golpe que explode a sala
     applyReap(this); // O Ceifador: foice (arco enorme)
+    applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     if (this.combo >= this.hero.combo.length) this.combo = 0;
   }
 
@@ -582,7 +586,7 @@ export class Player {
     broReset(this); // Venham, Irmãos (lendária do Mangual)
     rexReset(this); // Velocidade Rasga-Tempo (lendária da Lança): tira o T-Rex
     giantReset(this); // Gigante de Aço (lendária da Manopla): tira o robô
-    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
+    dragonReset(this); skullReset(this); yetiReset(this); genieReset(this); reapReset(this); pupReset(this); // Dragão do Trovão (lendária do Cajado Elétrico): tira o dragão
     grimReset(this); // Grimório Ancestral (lendária do Cajado Arcano): tira o livro, devolve o cajado
     mcReset(this); // comuns da Maga (mckit.js)
     rcReset(this); // comuns do Ladino (rckit.js)
@@ -670,6 +674,7 @@ export class Player {
     clawLeave(this); // Montaria (Garras): rolar pula das costas do inimigo
     if (grimStartDodge(this)) return; // Grimório Ancestral: o rolamento vira teleporte
     if (reapStartDodge(this)) return; // O Ceifador: névoa que atravessa e corta
+    if (pupStartDodge(this)) return; // O Titereiro dos Corvos: revoada
     if (genieStartDodge(this)) return; // Gênio de Fogo: teleporte em chamas
     if (thorStartDodge(this)) return; // Bênção de Odin: o rolamento vira um raio instantâneo
     if (r2StartDodge(this)) return; // Gingado (Manopla, rara): passinho lateral que guarda o combo

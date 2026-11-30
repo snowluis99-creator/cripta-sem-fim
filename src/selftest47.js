@@ -8,6 +8,7 @@ import { WEAPON_BLESSINGS } from './weaponbless.js';
 import { L1 } from './l1bless.js';
 import { grimOn, SPELLS } from './grimkit.js';
 import { grimGolems } from './grimspells7.js';
+import { pupTests } from './selftest48.js'; // O Titereiro dos Corvos (Kunais)
 
 const ok = (c, extra = '') => (c ? `✔${extra ? ` ${extra}` : ''}` : `ERRO${extra ? ` (${extra})` : ''}`);
 
@@ -299,4 +300,5 @@ export function* grimTests(g, out, flags) {
   out(`  outras armas: não aparece ${ok(!WEAPON_BLESSINGS.some((x) => x.id === 'w_l1c1' && x.weapon !== 'mage.cajado'))}`);
   out(`  sem erros do jogo ${errs()}`);
   player.input = realInput; player.iframes = 0;
+  yield* pupTests(g, out, flags); // 717–727: O Titereiro dos Corvos (Kunais)
 }

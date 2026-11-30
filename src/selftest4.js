@@ -26,7 +26,7 @@ export function* m4Tests(g, out, flags) {
   out('20) Bênçãos (30 no total)');
   fresh();
   const sede = BLESSING_BY_ID.sede;
-  out(`  total ${BLESSINGS.length} (31 + 5 arriscadas + 12 da ultimate + 542 das armas + 8 do co-op): ${ok(BLESSINGS.length === 598)} | Sede de Sangue épica, máx. 1: ${ok(sede.rarity === 'epic' && sede.max === 1)}`);
+  out(`  total ${BLESSINGS.length} (31 + 5 arriscadas + 12 da ultimate + 543 das armas + 8 do co-op): ${ok(BLESSINGS.length === 599)} | Sede de Sangue épica, máx. 1: ${ok(sede.rarity === 'epic' && sede.max === 1)}`);
 
   // Sem Limites (+30%): alcança um esqueleto a 120% do alcance.
   let e = dummy(0, -6);

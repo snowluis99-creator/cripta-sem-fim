@@ -50,6 +50,7 @@ import { GiantKit } from './giantkit.js';
 import { DragonKit } from './dragonkit.js';
 import { YetiKit } from './yetikit.js';
 import { ReapKit } from './reapkit.js'; // O Ceifador (lendária das Duas Adagas)
+import { PupKit } from './pupkit.js'; // O Titereiro dos Corvos (lendária das Kunais)
 import { GenieKit } from './geniekit.js'; // Gênio de Fogo (lendária do Cajado de Fogo) // Coração do Inverno (lendária do Cajado de Gelo)
 import { SkullKit } from './skullkit.js'; // Rei Skullbone (lendária do Cajado das Trevas) // Dragão do Trovão (lendária do Cajado Elétrico) // Gigante de Aço (lendária da Manopla)
 import { GrimKit } from './grimkit.js'; // Grimório Ancestral (lendária do Cajado Arcano)
@@ -166,6 +167,7 @@ export class Combat {
     this.e2 = new E2Kit(this);          // bênçãos épicas, lote 2: as 8 do Ladino (e2bless.js / e2kit.js)
     this.mech = new MechKit(this);      // lendária da Espada e Escudo: Forma Final, o robô gigante (l1bless.js / mechkit.js)
     this.reap = new ReapKit(this);      // lendária das Duas Adagas: O Ceifador (reapkit.js)
+    this.pup = new PupKit(this);        // lendária das Kunais: O Titereiro dos Corvos (pupkit.js)
     this.genie = new GenieKit(this);    // lendária do Cajado de Fogo: Gênio de Fogo (geniekit.js)
     this.yeti = new YetiKit(this);      // lendária do Cajado de Gelo: Coração do Inverno (Yetis) (l1bless.js / yetikit.js)
     this.skull = new SkullKit(this);    // lendária do Cajado das Trevas: Rei Skullbone roxo (l1bless.js / skullkit.js)
@@ -380,6 +382,7 @@ export class Combat {
     if (step.cast) { castSpell(this, p, step); return; } // Maga: a magia sai daqui (magic.js)
     if (this.rap2.strike(p, step)) return; // Rapieira: Pistola de Pederneira (4º golpe)
     if (this.r2.strike(p, step)) return; // Proficiência (Duas Adagas, rara): arremessa a adaga
+    if (this.pup.strike(p, step)) return; // O Titereiro dos Corvos: o bando mergulha na mira
     if (step.throw) { if (this.rogue) this.rogue.fire(p, step); return; } // Ladino: kunai / virote (rogue.js)
     const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
     const st = p.stats;
@@ -695,7 +698,7 @@ export class Combat {
     // Chefe morreu: os esqueletos invocados desmoronam juntos.
     if (e.data.final || e.data.finale) {
       this.graves.length = 0;
-      for (const o of this.enemies) if (o !== e && o.alive && !o.skullKing && !o.yeti) { o.noGrave = true; o.blasted = true; o.noUltCharge = true; o.die(); this.killed(o, 0, 1, by); }
+      for (const o of this.enemies) if (o !== e && o.alive && !o.skullKing && !o.yeti && !o.pupMar) { o.noGrave = true; o.blasted = true; o.noUltCharge = true; o.die(); this.killed(o, 0, 1, by); }
       this.projectiles.clear();
       this.hazards.clear();
     }
@@ -1060,6 +1063,7 @@ export class Combat {
     this.e2.tick(dt); // épicas, lote 2 (Ladino): Disfarce, Tempo de Bala, Lua Cheia, Regeneração, Destruição, Sniper, Cupido
     this.mech.tick(dt); // Forma Final (robô gigante): cenas, luz e barra de vida
     this.reap.tick(dt); // O Ceifador: cena, visual, almas, Hora da Colheita
+    this.pup.tick(dt); // O Titereiro dos Corvos: cena, corvos, fios, marionetes, Grande Espetáculo
     this.genie.tick(dt); // Gênio de Fogo: cena, visual, chão em chamas, queimaduras eternas
     this.yeti.tick(dt); // Coração do Inverno: nevasca, Yetis seguindo a Maga, troca de sala
     this.skull.tick(dt); // Rei Skullbone: evocação, segue a Maga, troca de sala, explosão
@@ -1159,6 +1163,7 @@ export class Combat {
     this.yeti.clear();
     this.genie.clear();
     this.reap.clear();
+    this.pup.clear();
     this.thor.clear();
     this.bro.clear();
     this.mc.clear();

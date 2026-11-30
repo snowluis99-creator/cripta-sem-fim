@@ -498,7 +498,10 @@ async function start() {
       const ib = BLESSINGS.find((x) => x.id === 'w_l1i1'); // Cajado de Gelo: Coração do Inverno (Yetis)
       const hb = BLESSINGS.find((x) => x.id === 'w_l1h1'); // Cajado de Fogo: Gênio de Fogo
       const rb = BLESSINGS.find((x) => x.id === 'w_l1r1'); // Duas Adagas: O Ceifador
-      if (player.heroId === 'rogue' && player.weaponId === 'adagas') {
+      const kb = BLESSINGS.find((x) => x.id === 'w_l1k1'); // Kunais: O Titereiro dos Corvos
+      if (player.heroId === 'rogue' && player.weaponId === 'kunai') {
+        if (!player.blessings.w_l1k1 && kb) { player.addBlessing(kb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Titereiro dos Corvos já recebido', 'small');
+      } else if (player.heroId === 'rogue' && player.weaponId === 'adagas') {
         if (!player.blessings.w_l1r1 && rb) { player.addBlessing(rb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Ceifador já recebido', 'small');
       } else if (player.heroId === 'mage' && player.weaponId === 'fogo') {
         if (!player.blessings.w_l1h1 && hb) { player.addBlessing(hb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Gênio de Fogo já recebido', 'small');
@@ -653,9 +656,9 @@ async function start() {
   const hint = document.getElementById('controls');
   let hintDev = 'keys', hintKey = '';
   const hintHtml = (d, h, rip) => {
-    const n = h.ammo ? `${h.ammo.max} ${h.ammo.kind === 'kunai' ? 'kunais' : 'virotes'}` : `${h.combo.length}x = combo`;
+    const n = h.pupped ? 'corvos; segure com 5 marionetes = Espetáculo' : h.ammo ? `${h.ammo.max} ${h.ammo.kind === 'kunai' ? 'kunais' : 'virotes'}` : `${h.combo.length}x = combo`; // O Titereiro dos Corvos
     const block = h.ability === 'riposte' ? rip : (!h.noShield || !!h.ability); // Rapieira: botão direito só com o Ripostar
-    const atk = h.caster ? 'magia' : h.ammo ? (h.ammo.kind === 'kunai' ? 'arremessar' : 'atirar') : 'atacar';
+    const atk = h.caster ? 'magia' : h.pupped ? 'mandar o bando' : h.ammo ? (h.ammo.kind === 'kunai' ? 'arremessar' : 'atirar') : 'atacar';
     const blk = h.ability === 'smoke' ? 'fumaça' : h.ability === 'parry' ? 'aparar' : h.ability === 'riposte' ? 'ripostar' : h.block && h.block.reflect ? 'barreira (rebate)' : 'bloquear';
     return d === 'pad'
       ? `<span><b>Analógico</b> andar</span><span><b>X</b> ${atk} (${n})</span><span><b>A</b> rolar</span>${block ? `<span><b>LB</b> ${blk}</span>` : ''}<span><b>Y</b> poção / usar</span><span><b>RT</b> ultimate</span><span><b>Analógico dir.</b> mirar</span><span><b>Start</b> pausa</span>`
@@ -663,7 +666,7 @@ async function start() {
   };
   const updateHint = (h) => {
     const rip = h.ability === 'riposte' && !!(player.stats.w && player.stats.w.rRiposte);
-    const k = `${hintDev}|${h.id}|${h.weaponId}|${rip}`;
+    const k = `${hintDev}|${h.id}|${h.weaponId}|${rip}|${!!h.pupped}`;
     if (k === hintKey) return;
     hintKey = k;
     hint.innerHTML = hintHtml(hintDev, h, rip);

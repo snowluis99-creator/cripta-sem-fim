@@ -64,6 +64,13 @@
 // com 13 almas o sino badala, a sala escurece e chega a Hora da Colheita. Decisões do dono: a Colheita mata todos os inimigos da
 // sala e chefes perdem 40% da vida máxima; dura o resto da partida; as outras bênçãos somam; rolamento = névoa que atravessa e corta.
 
+// Kunais — O Titereiro dos Corvos (pedido do dono, 30/11/2026): as kunais viram corvos de metal e o Ladino vira um titereiro
+// (máscara branca de teatro, capa de penas de metal, fios de aço nos dedos). Regras em pupkit.js (combat.pup), visual e tela em
+// puplook.js. O ataque manda o bando mergulhar; o corvo que acerta crava um fio; com fios suficientes o inimigo vira marionete e
+// luta do lado do Ladino. Com 5 marionetes, segurar o ataque começa o Grande Espetáculo. Decisões do dono: dura o resto da
+// partida; as marionetes seguem para a próxima sala; no Espetáculo o chefe perde 40% da vida máxima; as bênçãos das Kunais que
+// fazem sentido valem para os corvos (adaptadas).
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -153,6 +160,18 @@ export const L1 = {
     harvest: { boss: 0.4, dark: 0.45, strike: 1.15, hold: 1.0, daze: 1.3 }, // chefe perde 40% da vida máx.; escurece em 0,45 s, ceifa aos 1,15 s, clareia 1 s depois
     mist: { dist: 7.5, r: 1.5, dmg: 10, iframes: 0.3 }, // névoa (rolamento): distância, largura do corte e dano (× dano do Ladino, com bênçãos)
     intro: { wait: 0.35, merge: 1.1, rise: 0.8, after: 1.2, r: 12, push: 7, daze: 1.2 },
+  },
+  pup: {
+    crows: 3, dmg: 7, range: 18, cone: 55,  // corvos por ataque; dano de cada um (× bênçãos); até onde vão; ângulo de busca (graus, para cada lado)
+    speed: 26, minT: 0.22,              // voo do mergulho (por segundo) e tempo mínimo de voo
+    need: { minion: 1, warrior: 2, archer: 2, mage: 3, assassin: 3, other: 3 }, // fios para virar marionete
+    max: 8,                             // marionetes ao mesmo tempo
+    flock: 8,                           // corvos girando em volta do Ladino
+    boss: { slow: 0.45, every: 6, hold: 1.2 }, // chefe: fios deixam lento; a cada 6 fios fica preso 1,2 s
+    jump: 6,                            // marionete destruída: o fio pula para um inimigo até 6 m dali
+    flight: { dist: 7.5, r: 1.6, iframes: 0.35, hide: 0.24 }, // revoada (rolamento): distância, largura, invencível, some por um instante
+    show: { need: 5, hold: 0.45, close: 0.7, dance: 2.6, hop: 0.42, hopDmg: 24, lift: 0.75, top: 4.6, drop: 0.28, after: 1.3, boss: 0.4, zoom: 1.35 }, // Grande Espetáculo
+    intro: { wait: 0.35, swirl: 1.2, burst: 0.7, after: 1.2, r: 12, push: 7, daze: 1.2 },
   },
   yeti: {
     freeze: 4.4, bossFreeze: 0.25,      // todo ataque congela por 4,4 s (chefe: 1/4 = 1,1 s)
@@ -259,6 +278,9 @@ export function addLegendaryLote1(b, add) {
   const Rp = L1.reap;
   b('rogue.adagas', 'l1r1', 'O Ceifador', '☠', 'legendary', 1, () => `As duas adagas se fundem numa foice gigante de sombra e o Ladino vira a própria Morte até o fim da partida: manto negro esfarrapado, flutuando, com os olhos acesos. Cada golpe da foice corta um arco enorme pela sala (alcance quase 3 vezes maior e ${Rp.arc}° de abertura) e bate ${Math.round((Rp.dmg - 1) * 100)}% mais forte. Todo inimigo que morre solta uma alma que fica girando em volta dele. Com ${Rp.souls} almas, um sino badala, a sala escurece e chega a Hora da Colheita: todos os inimigos da sala morrem, e chefes perdem ${Math.round(Rp.harvest.boss * 100)}% da vida máxima. O rolamento vira névoa: ele se desfaz em fumaça negra, atravessa os inimigos e corta quem estiver no caminho. Suas outras bênçãos continuam valendo.`,
     (s) => add(s, 'reapForm', 1));
+  const Pp = L1.pup;
+  b('rogue.kunai', 'l1k1', 'O Titereiro dos Corvos', '🎭', 'legendary', 1, () => `As kunais viram corvos de metal e explodem em revoada; o Ladino volta como um titereiro, com máscara branca de teatro, capa de penas de metal e fios de aço nos dedos, até o fim da partida. O ataque manda o bando mergulhar na mira (${Pp.crows} corvos por vez): cada corvo que acerta crava um fio no inimigo. Com fios suficientes (esqueletinho 1, guerreiro e arqueiro 2, mago 3) o inimigo vira sua marionete e luta contra os amigos dele, e as marionetes seguem você de sala em sala (até ${Pp.max}). Marionete destruída: o fio pula para quem estiver perto. Chefes não viram marionete: os fios deixam o chefe lento e, a cada ${Pp.boss.every}, preso por um instante. O rolamento vira revoada: o Ladino se desfaz em corvos e reaparece à frente, cravando fios em quem estiver no caminho. Com ${Pp.show.need} marionetes, segure o ataque para o Grande Espetáculo: as cortinas descem, as marionetes dançam batendo em todos e, no fim, os corvos levantam todo mundo e soltam: ninguém sobrevive à queda (chefes perdem ${Math.round(Pp.show.boss * 100)}% da vida máxima). As bênçãos das Kunais que combinam passam para os corvos.`,
+    (s) => add(s, 'pupForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));

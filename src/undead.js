@@ -84,6 +84,7 @@ export function undeadHit(combat, u, o, dmg) {
   const mcMul = combat.mc && by ? combat.mc.undeadDmgMul(u) : 1; // Comandante / Recrutador (comuns)
   combat.bonusDamage(o, Math.max(1, Math.round(dmg * (1 + (w.undeadDmg || 0)) * mcMul)), dx / d, dz / d, 'dmg', by, !!u.bro); // Fúria dos Mortos // Venham, Irmãos: golpe de irmão não faz cambalear (senão 30 irmãos travam qualquer inimigo)
   if (combat.mc && by) combat.mc.afterUndeadHit(u, o); // Vampiros (comum)
+  if (u.pupMar && combat.pup) combat.pup.onMarHit(u, o); // Sanguessuga (Titereiro): cura o Ladino
   darkFeast(combat, u, o); // Banquete
   if (combat.log) combat.log({ type: 'undeadHit', enemy: o, dmg });
 }
@@ -113,6 +114,7 @@ export function undeadDied(combat, u) {
   for (const o of combat.enemies) if (o.provokedBy === u) o.provokedBy = null;
   if (u.yeti && combat.yeti) combat.yeti.onDeath(u); // Yeti: estoura em gelo
   if (u.skullKing && combat.skull) combat.skull.onDeath(u); // Rei Skullbone: explode em energia roxa
+  if (u.pupMar && combat.pup) combat.pup.onMarDeath(u); // Titereiro: os fios arrebentam (o fio pula para outro)
   if (combat.dark2) combat.dark2.onUndeadDeath(u); // Último Suspiro
   if (combat.mc && u.undead && u.undead.hero) combat.mc.onUndeadDeath(u); // Último Abraço (comum)
 }
@@ -145,7 +147,7 @@ export function undeadTick(combat, dt) {
       if (!u.alive) continue;
       const foe = combat.enemies.some((o) => !o.undead && o.alive);
       u.idleT = foe ? 0 : (u.idleT || 0) + dt;
-      if (u.idleT > IDLE_CRUMBLE && !u.vassal && !u.bro && !u.skullKing && !u.yeti && !darkKeeps(u)) { u.die(); undeadDied(combat, u); } // Vassalo: fica até o fim da sala
+      if (u.idleT > IDLE_CRUMBLE && !u.vassal && !u.bro && !u.skullKing && !u.yeti && !u.pupMar && !darkKeeps(u)) { u.die(); undeadDied(combat, u); } // Vassalo: fica até o fim da sala
       continue;
     }
     // Marca pulsando em cima da cabeça.
@@ -163,6 +165,7 @@ export function undeadLook(combat) {
     if (!u.undead || !u.alive || u.bro) continue; // Venham, Irmãos: cores próprias
     if (u.yeti && combat.yeti) { combat.yeti.look(u); if (!(u.flash > 0) && !(u.frozenT > 0)) setFlash(u.bodyMats, 0); continue; } // Yeti: cores próprias
     if (u.skullKing && combat.skull) { combat.skull.look(u); continue; } // Rei Skullbone: roxo
+    if (u.pupMar && combat.pup) { combat.pup.look(u); continue; } // Titereiro: marionete de porcelana, olhos vermelhos
     if (u.grimShade) { if (!(u.flash > 0)) setFlash(u.bodyMats, 0.35, 0.35, 0.05, 0.7); setFlash(u.eyes, 3, 1, 0.1, 0.15); continue; } // Exército das Sombras: sombra escura, olhos vermelhos
     if (u.grimConvert) { if (!(u.flash > 0)) setFlash(u.bodyMats, 0.5, 1, 0.8, 0.3); setFlash(u.eyes, 3, 1, 0.85, 0.3); if (u.grimHalo) u.grimHalo.halo.rotation.z += 0.03; continue; } // Conversão (Grimório): dourado com auréola
     if (u.vassal) { if (!(u.flash > 0)) setFlash(u.bodyMats, 0); setFlash(u.eyes, 2.4, 0.45, 0.75, 1); continue; } // Vassalo: capa e ombreiras (vassalgear.js), olhos azuis

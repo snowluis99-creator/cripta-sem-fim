@@ -259,9 +259,12 @@ function pickByTier(pool, rng) {
   const same = pool.filter((b) => b.rarity === tier);
   return same[Math.floor(rng() * same.length)];
 }
+// O Titereiro dos Corvos (lendária das Kunais): depois dela, só aparecem as bênçãos das Kunais que valem para os corvos.
+const PUP_OK = new Set(['w_kun1', 'w_kun2', 'w_kun5', 'w_kun6', 'w_kun8', 'w_kun14', 'w_kun24', 'w_kun25', 'w_kun28', 'w_rck4', 'w_rck7']);
+const pupSkip = (b, owned) => !!(owned.w_l1k1 && b.weapon === 'rogue.kunai' && b.id !== 'w_l1k1' && !PUP_OK.has(b.id));
 export function rollBlessings(owned, count = 3, minRarity = 'common', rng = Math.random, block = 'shield') {
   const min = ORDER.indexOf(minRarity);
-  const can = (b) => b.rarity !== 'risky' && !b.ult && (owned[b.id] || 0) < b.max && fits(b, block) && !blocked(b, owned);
+  const can = (b) => b.rarity !== 'risky' && !b.ult && (owned[b.id] || 0) < b.max && fits(b, block) && !blocked(b, owned) && !pupSkip(b, owned);
   let pool = BLESSINGS.filter((b) => can(b) && ORDER.indexOf(b.rarity) >= min);
   if (pool.length < count) pool = BLESSINGS.filter(can);
   const picks = [];

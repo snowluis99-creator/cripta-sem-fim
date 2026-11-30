@@ -300,6 +300,22 @@ export const SFX = {
   },
   soul: Object.assign((A, t, o) => { tone(A, t, 'sine', 620, 1240, 0.35, 0.07, o, 0.05); tone(A, t + 0.05, 'triangle', 930, 1860, 0.3, 0.035, o, 0.05); }, { max: 2 }), // alma saindo do corpo
   mist: (A, t, o) => { hiss(A, t, 'bandpass', 400, 1800, 1.2, 0.35, 0.5, o, 0.02); tone(A, t, 'sine', 160, 70, 0.35, 0.18, o, 0.02); }, // névoa (rolamento do Ceifador)
+  caw: Object.assign((A, t, o) => {  // O Titereiro dos Corvos: grasnado de corvo (CRAA-CRA)
+    for (const [d, f, len] of [[0, 820, 0.2], [0.24, 760, 0.15]]) {
+      const ctx = A.ctx, os = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      os.type = 'sawtooth'; os.frequency.setValueAtTime(f, t + d); os.frequency.exponentialRampToValueAtTime(f * 0.62, t + d + len);
+      fl.type = 'bandpass'; fl.frequency.value = 1500; fl.Q.value = 2.2;
+      env(g, t + d, 0.01, 0.22, len);
+      os.connect(fl); fl.connect(g); g.connect(o); os.start(t + d); os.stop(t + d + len + 0.05);
+      hiss(A, t + d, 'bandpass', 2200, 1400, 3, len, 0.18, o, 0.01);
+    }
+  }, { max: 2 }),
+  flock: Object.assign((A, t, o) => { for (let i = 0; i < 6; i++) hiss(A, t + i * 0.055, 'lowpass', 900, 260, 0.8, 0.09, 0.32, o, 0.01); }, { max: 2 }), // bando batendo as asas
+  peck: Object.assign((A, t, o) => { metal(A, t, 2600, 0.08, 0.16, o); hiss(A, t, 'highpass', 4000, 4000, 0.8, 0.05, 0.2, o); }, { max: 3 }), // bico de metal acertando
+  pluck: Object.assign((A, t, o) => { tone(A, t, 'triangle', 1320, 1300, 0.35, 0.16, o, 0.002); tone(A, t, 'sine', 2640, 2620, 0.2, 0.06, o, 0.002); }, { max: 3 }), // fio de aço esticando (plim)
+  snap: (A, t, o) => { tone(A, t, 'square', 1800, 300, 0.09, 0.14, o, 0.002); hiss(A, t, 'highpass', 3000, 1200, 1, 0.12, 0.3, o); }, // fios arrebentando
+  curtain: (A, t, o) => { hiss(A, t, 'lowpass', 1200, 300, 0.7, 0.8, 0.35, o, 0.15); tone(A, t + 0.1, 'sine', 110, 82, 0.6, 0.12, o, 0.05); }, // cortina de veludo
+  drumroll: (A, t, o) => { for (let i = 0; i < 26; i++) hiss(A, t + i * 0.1, 'bandpass', 260, 200, 1.4, 0.08, 0.22 + i * 0.012, o, 0.005); tone(A, t + 2.65, 'sine', 90, 50, 0.6, 0.5, o, 0.005); metal(A, t + 2.65, 520, 1.2, 0.18, o); }, // rufar de tambores do Espetáculo
   ringBell: (A, t, o) => {      // Gigante de Aço: sino de boxe (DING! DING!)
     for (const d of [0, 0.32]) { metal(A, t + d, 1180, 1.4, 0.32, o); metal(A, t + d, 1772, 0.9, 0.12, o); tone(A, t + d, 'sine', 2360, 2340, 0.6, 0.05, o, 0.002); }
   },
