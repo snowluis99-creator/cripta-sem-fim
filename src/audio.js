@@ -294,6 +294,12 @@ export const SFX = {
     hiss(A, t, 'lowpass', 1800, 300, 1, 1.4, 0.4, o, 0.05);
     [0, 4, 7, 12].forEach((s, i) => tone(A, t + 0.25 + i * 0.07, 'triangle', mtof(62 + s), mtof(62 + s), 0.9, 0.12, o, 0.02));
   },
+  deathBell: (A, t, o) => {     // O Ceifador: sino grave e lento da Hora da Colheita (DONG...)
+    metal(A, t, 131, 4.2, 0.55, o); metal(A, t + 0.004, 197, 3.2, 0.22, o); tone(A, t, 'sine', 65, 64, 4.5, 0.5, o, 0.006);
+    hiss(A, t, 'lowpass', 700, 90, 0.7, 1.6, 0.18, o);
+  },
+  soul: Object.assign((A, t, o) => { tone(A, t, 'sine', 620, 1240, 0.35, 0.07, o, 0.05); tone(A, t + 0.05, 'triangle', 930, 1860, 0.3, 0.035, o, 0.05); }, { max: 2 }), // alma saindo do corpo
+  mist: (A, t, o) => { hiss(A, t, 'bandpass', 400, 1800, 1.2, 0.35, 0.5, o, 0.02); tone(A, t, 'sine', 160, 70, 0.35, 0.18, o, 0.02); }, // névoa (rolamento do Ceifador)
   ringBell: (A, t, o) => {      // Gigante de Aço: sino de boxe (DING! DING!)
     for (const d of [0, 0.32]) { metal(A, t + d, 1180, 1.4, 0.32, o); metal(A, t + d, 1772, 0.9, 0.12, o); tone(A, t + d, 'sine', 2360, 2340, 0.6, 0.05, o, 0.002); }
   },

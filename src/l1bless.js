@@ -58,6 +58,12 @@
 // que explode a sala e deixa todos queimando. Decisões do dono: dura o resto da partida; as outras bênçãos valem; ~2× de tamanho;
 // rolamento = teleporte em chamas.
 
+// Duas Adagas — O Ceifador (pedido do dono, 29/11/2026): as adagas se fundem numa foice gigante de sombra e o Ladino vira a
+// Morte (manto negro esfarrapado, flutua, olhos acesos; visual bem diferente do chefe final). Regras em reapkit.js (combat.reap),
+// visual e tela em reaplook.js. Cada golpe corta um arco enorme; todo inimigo que morre solta uma alma que gira em volta dele;
+// com 13 almas o sino badala, a sala escurece e chega a Hora da Colheita. Decisões do dono: a Colheita mata todos os inimigos da
+// sala e chefes perdem 40% da vida máxima; dura o resto da partida; as outras bênçãos somam; rolamento = névoa que atravessa e corta.
+
 // Números (lidos pelo kit).
 export const L1 = {
   grim: {
@@ -139,6 +145,14 @@ export const L1 = {
     final: { dmg: 14, burn: 3, push: 9, spots: 14, speed: 0.75, hit: 0.42, end: 0.8 }, // 4º golpe: explosão na sala inteira
     blink: { dist: 7.5, iframes: 0.25, r: 2.6, push: 7 }, // teleporte em chamas: quem está perto da saída/chegada pega fogo
     intro: { wait: 0.35, spiral: 1.2, grow: 0.8, after: 1.2, r: 12, push: 7, daze: 1.2 },
+  },
+  reap: {
+    scale: 1.3, float: 0.5,             // tamanho (×) e quanto flutua acima do chão
+    range: 6.2, arc: 240, dmg: 1.5,     // foice: alcance (Adagas: 2,3), abertura do arco em graus (Adagas: 110) e dano dos golpes (×)
+    souls: 13,                          // almas para a Hora da Colheita
+    harvest: { boss: 0.4, dark: 0.45, strike: 1.15, hold: 1.0, daze: 1.3 }, // chefe perde 40% da vida máx.; escurece em 0,45 s, ceifa aos 1,15 s, clareia 1 s depois
+    mist: { dist: 7.5, r: 1.5, dmg: 10, iframes: 0.3 }, // névoa (rolamento): distância, largura do corte e dano (× dano do Ladino, com bênçãos)
+    intro: { wait: 0.35, merge: 1.1, rise: 0.8, after: 1.2, r: 12, push: 7, daze: 1.2 },
   },
   yeti: {
     freeze: 4.4, bossFreeze: 0.25,      // todo ataque congela por 4,4 s (chefe: 1/4 = 1,1 s)
@@ -242,6 +256,9 @@ export function addLegendaryLote1(b, add) {
   const Gn = L1.genie;
   b('mage.fogo', 'l1h1', 'Gênio de Fogo', '🔥', 'legendary', 1, () => `O Cajado de Fogo se desfaz em chamas e a Maga vira um Gênio de Fogo até o fim da partida: fica com o dobro do tamanho e flutua sobre um redemoinho de fogo. Todos os ataques de fogo alcançam ${Gn.range} vezes mais longe. Quem pega fogo queima até morrer: as queimaduras nunca apagam. O chão atingido pelos ataques fica em chamas por ${Gn.ground.life} s. O combo ganha um 4º golpe que explode a sala inteira e deixa todos os inimigos queimando. O rolamento vira um teleporte em chamas. Suas outras bênçãos continuam valendo.`,
     (s) => add(s, 'genieForm', 1));
+  const Rp = L1.reap;
+  b('rogue.adagas', 'l1r1', 'O Ceifador', '☠', 'legendary', 1, () => `As duas adagas se fundem numa foice gigante de sombra e o Ladino vira a própria Morte até o fim da partida: manto negro esfarrapado, flutuando, com os olhos acesos. Cada golpe da foice corta um arco enorme pela sala (alcance quase 3 vezes maior e ${Rp.arc}° de abertura) e bate ${Math.round((Rp.dmg - 1) * 100)}% mais forte. Todo inimigo que morre solta uma alma que fica girando em volta dele. Com ${Rp.souls} almas, um sino badala, a sala escurece e chega a Hora da Colheita: todos os inimigos da sala morrem, e chefes perdem ${Math.round(Rp.harvest.boss * 100)}% da vida máxima. O rolamento vira névoa: ele se desfaz em fumaça negra, atravessa os inimigos e corta quem estiver no caminho. Suas outras bênçãos continuam valendo.`,
+    (s) => add(s, 'reapForm', 1));
   const G = L1.giant;
   b('knight.manopla', 'l1g1', 'Gigante de Aço', '✊', 'legendary', 1, () => `O sino toca, um ringue de luz aparece e um robô boxeador gigante cai do céu para lutar do seu lado até o fim da partida. Ele copia na hora todos os seus golpes (${G.dmg} de dano por soco; o último soco do combo é um cruzado que arremessa o inimigo contra os outros, como num boliche), levanta a guarda quando você defende e esquiva quando você rola. Ele anda sozinho atrás dos inimigos, nesta ordem: magos, arqueiros, guardas, esqueletinhos e, por último, o chefe. Tem ${G.hp} de vida: se for nocauteado, fica ${G.ko} s no chão, vai levantando aos poucos e volta com a vida cheia. Suas bênçãos valem só nos seus golpes.`,
     (s) => add(s, 'giantForm', 1));

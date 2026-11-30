@@ -497,7 +497,10 @@ async function start() {
       const sb = BLESSINGS.find((x) => x.id === 'w_l1s1'); // Cajado das Trevas: Rei Skullbone
       const ib = BLESSINGS.find((x) => x.id === 'w_l1i1'); // Cajado de Gelo: Coração do Inverno (Yetis)
       const hb = BLESSINGS.find((x) => x.id === 'w_l1h1'); // Cajado de Fogo: Gênio de Fogo
-      if (player.heroId === 'mage' && player.weaponId === 'fogo') {
+      const rb = BLESSINGS.find((x) => x.id === 'w_l1r1'); // Duas Adagas: O Ceifador
+      if (player.heroId === 'rogue' && player.weaponId === 'adagas') {
+        if (!player.blessings.w_l1r1 && rb) { player.addBlessing(rb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('O Ceifador já recebido', 'small');
+      } else if (player.heroId === 'mage' && player.weaponId === 'fogo') {
         if (!player.blessings.w_l1h1 && hb) { player.addBlessing(hb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Gênio de Fogo já recebido', 'small');
       } else if (player.heroId === 'mage' && player.weaponId === 'gelo') {
         if (!player.blessings.w_l1i1 && ib) { player.addBlessing(ib); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Coração do Inverno já recebido', 'small');
@@ -516,7 +519,7 @@ async function start() {
       } else if (player.heroId === 'knight' && player.weaponId === 'machado') {
         if (!player.blessings.w_l1m1 && ob) { player.addBlessing(ob); hud.setBlessings(player.blessings, BLESSINGS, RARITY); } else hud.banner('Bênção de Odin já recebida', 'small');
       } else if (player.heroId === 'knight' && player.weaponId === 'espada' && !player.blessings.w_l1e1 && fb) { player.addBlessing(fb); hud.setBlessings(player.blessings, BLESSINGS, RARITY); }
-      else hud.banner(player.blessings.w_l1e1 ? 'Forma Final já usada nesta partida' : 'Só o Cavaleiro de Espada e Escudo, de Machado, de Mangual, de Lança ou de Manopla, ou a Maga de Cajado Arcano, Elétrico, das Trevas, de Gelo ou de Fogo', 'small');
+      else hud.banner(player.blessings.w_l1e1 ? 'Forma Final já usada nesta partida' : 'Só o Cavaleiro de Espada e Escudo, de Machado, de Mangual, de Lança ou de Manopla, ou a Maga de Cajado Arcano, Elétrico, das Trevas, de Gelo ou de Fogo, ou o Ladino de Duas Adagas', 'small');
     }
     // K = Rei Skullbone com 1 de vida na frente do herói (para ver a cena de morte).
     if (e.code === 'KeyK' && run.built) {

@@ -10,14 +10,14 @@ export const FIRE = 0xff6a1a, HOT = 0xffb84a, GOLDC = 0xffd76a, WHITE = 0xfff3d0
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const TINT = new THREE.Color(1.3, 0.52, 0.34), ONE = new THREE.Color(1, 1, 1); // pele de brasa (multiplica a textura)
 // ---------- Visual ----------
-function findBone(model, name) {
+export function findBone(model, name) {
   let b = null; const key = name.replace(/[^a-z]/gi, '').toLowerCase();
   model.traverse((o) => { if (!b && o.isBone && o.name.replace(/[^a-z]/gi, '').toLowerCase() === key) b = o; });
   return b;
 }
 // Segura um objeto no osso, posicionado em coordenadas do personagem (x lado, y altura, z frente) a partir do osso,
 // sem depender dos eixos do osso nem herdar a escala dele (igual ao Yeti).
-function holder(group, bone, x = 0, y = 0, z = 0) {
+export function holder(group, bone, x = 0, y = 0, z = 0) {
   const h = new THREE.Group();
   group.updateMatrixWorld(true);
   const bp = bone.getWorldPosition(new THREE.Vector3());

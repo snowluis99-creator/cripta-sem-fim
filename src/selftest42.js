@@ -38,7 +38,7 @@ export function* l1Tests(g, out, flags) {
   out('663) Lendária Forma Final (Espada e Escudo): o robô gigante');
   const b = WEAPON_BLESSINGS.find((x) => x.id === 'w_l1e1');
   const leg = BLESSINGS.filter((x) => x.rarity === 'legendary' && !x.id.startsWith('c_'));
-  out(`  existe ${ok(!!b)} | só da Espada e Escudo ${ok(b && b.weapon === 'knight.espada')} | lendária, máx. 1 ${ok(b && b.rarity === 'legendary' && b.max === 1)} | lendárias do solo: Forma Final, Bênção de Odin, Venham, Irmãos, Velocidade Rasga-Tempo, Gigante de Aço, Grimório Ancestral, Dragão do Trovão, Rei Skullbone, Coração do Inverno e Gênio de Fogo ${ok(leg.length === 10, leg.map((x) => x.name).join(', '))} | texto fala de ${M.hp} e ${M.dmg} ${ok(b && b.desc(1).includes(String(M.hp)) && b.desc(1).includes(String(M.dmg)))}`);
+  out(`  existe ${ok(!!b)} | só da Espada e Escudo ${ok(b && b.weapon === 'knight.espada')} | lendária, máx. 1 ${ok(b && b.rarity === 'legendary' && b.max === 1)} | lendárias do solo: Forma Final, Bênção de Odin, Venham, Irmãos, Velocidade Rasga-Tempo, Gigante de Aço, Grimório Ancestral, Dragão do Trovão, Rei Skullbone, Coração do Inverno, Gênio de Fogo e O Ceifador ${ok(leg.length === 11, leg.map((x) => x.name).join(', '))} | texto fala de ${M.hp} e ${M.dmg} ${ok(b && b.desc(1).includes(String(M.hp)) && b.desc(1).includes(String(M.dmg)))}`);
 
   // ---------- 664) Chegada ----------
   out('664) Pegou a bênção: o robô cai do céu, o Cavaleiro embarca e levanta');
