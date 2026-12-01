@@ -76,6 +76,7 @@ function combatNode(level, reward, used, rng, rooms = COMBAT_ROOMS, table = WAVE
 export function generateFloor(n = 1, rng = Math.random) {
   const f = n === 2 ? generateCrypt(rng) : n === 3 ? generateHall(rng) : generateDungeon(rng);
   for (const node of [f.first, ...f.steps.flat()]) node.floor = n;
+  setMoods(f, rng);
   f.n = n;
   return f;
 }
@@ -148,4 +149,18 @@ function generateDungeon(rng) {
   steps.push([{ kind: 'exit', reward: 'exit' }]);
   // Mistura a ordem das portas de cada passo (esquerda/direita).
   return { first, steps: steps.map((s) => shuffle(s, rng)) };
+}
+
+// Clima de algumas salas (v228, só visual): 1–2 passos do andar com sala "rachada" (mais escura, paredes
+// quebradas, fachos de sol fraquinhos) e 1–2 com sala "alagada" (poças grandes, gotas pingando nelas).
+// Todas as portas do mesmo passo recebem o mesmo clima, então o jogador sempre passa por elas.
+function setMoods(f, rng) {
+  const mid = [];
+  f.steps.forEach((step, i) => { if (step.every((nd) => !['boss', 'elite', 'exit', 'descend'].includes(nd.kind))) mid.push(i); });
+  for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
+  const max = Math.max(0, mid.length - 1); // pelo menos 1 sala do meio fica normal
+  const nC = Math.min(max, 1 + (rng() < 0.4 ? 1 : 0));
+  const nF = Math.min(max - nC, 1 + (rng() < 0.4 ? 1 : 0));
+  mid.slice(0, nC).forEach((i) => f.steps[i].forEach((nd) => { nd.mood = 'cracked'; }));
+  mid.slice(nC, nC + nF).forEach((i) => f.steps[i].forEach((nd) => { nd.mood = 'flooded'; }));
 }

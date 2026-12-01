@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { newPuddles } from '../materials.js';
 import { instance, dungeonPath } from '../assets.js';
 import { TILE } from './rooms.js';
-import { applyTorchQuality } from '../graphics.js';
+import { applyTorchQuality, gfxAtStart } from '../graphics.js';
 import { TOPPLE } from '../demolish.js';
 
 const TORCH_HEIGHT = 2.3;
@@ -80,9 +80,12 @@ function makeBars() {
 export function buildRoom(room, opts = {}) {
   const group = new THREE.Group();
   group.name = room.name;
-  newPuddles(); // Ultra: poças em outro lugar a cada sala (materials.js)
   const halfW = (room.width * TILE) / 2;
   const halfD = (room.depth * TILE) / 2;
+  const mood = opts.mood || null; // v228: 'cracked' (rachada, mais escura) / 'flooded' (alagada)
+  const pools = mood === 'flooded' ? makePools(room, halfW, halfD) : [];
+  if (mood === 'cracked') room = crackRoom(room);
+  newPuddles(pools); // Ultra: poças em outro lugar a cada sala (materials.js); alagada: poças grandes
   const usedDoors = opts.doors ?? room.doors; // segmentos da parede N que viram portas
   const nX = (i) => -halfW + TILE + i * TILE;
   const sideZ = (i) => -halfD + TILE + i * TILE;
@@ -176,6 +179,7 @@ export function buildRoom(room, opts = {}) {
     torches.push({ light, sprite: null, base: 0, seed: 0 });
   }
   applyTorchQuality(torches); // Gráficos Médio/Baixo: menos tochas acesas
+  if (mood === 'cracked') for (const tc of torches) tc.base *= 0.7; // sala rachada: mais escura
 
   // --- Paredes (colisão): cada parede tem 1 unidade de espessura ---
   const t = WALL_HALF_THICK;
@@ -222,7 +226,10 @@ export function buildRoom(room, opts = {}) {
   }
 
   const light = { dim: 1 }; // Blecaute (Cajado Elétrico): 0 = tochas apagadas
+  if (pools.length && !gfxAtStart.post) for (const pl of pools) group.add(poolDecal(pl)); // sem Ultra: poça simples
+  if (mood === 'cracked') addRubble(group, room, halfW, halfD, usedDoors);
   return {
+    mood, pools,
     room, group, halfW, halfD, colliders, doors, spikes, breakables, solids, torches, light,
     entrance: { x: entranceX, z: halfD - 2.2 },
     reward: new THREE.Vector3(room.reward?.[0] ?? 0, 0, room.reward?.[1] ?? 0),
@@ -295,4 +302,68 @@ function addTorch(group, x, z, rotY, color = 0xff8a3a) {
   group.add(light);
   sprite.userData.noLight = true; // a tocha já tem luz própria (livelight.js não usa)
   return { sprite, light, base: 28, seed: Math.random() * 100, home: light.position.clone() };
+}
+
+// ---------- Salas com clima (v228, só visual) ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+// Rachada: paredes trincadas/quebradas e mais pisos partidos (cópia da sala, o original não muda).
+function crackRoom(room) {
+  const r = { ...room, walls: {}, floorDetails: [...room.floorDetails] };
+  for (const side of ['N', 'W', 'E', 'S']) {
+    r.walls[side] = room.walls[side].map((p) => {
+      if (p !== 'wall') return p;
+      const k = Math.random();
+      return k < 0.3 ? 'wall_cracked' : k < 0.45 ? 'wall_broken' : p;
+    });
+  }
+  const busy = new Set([...room.floorDetails.map((d) => `${d[0]},${d[1]}`), ...(room.spikes || []).map((d) => `${d[0]},${d[1]}`), ...(room.bigDetails || []).map((d) => `${d[0]},${d[1]}`)]);
+  for (let tx = 0; tx < room.width; tx++) for (let tz = 0; tz < room.depth; tz++) {
+    if (!/^floor_tile/.test(room.floor) || busy.has(`${tx},${tz}`) || Math.random() > 0.22) continue; // chão de terra (Cripta): sem piso partido
+    r.floorDetails.push([tx, tz, Math.floor(Math.random() * 4), Math.random() < 0.5 ? 'floor_tile_small_broken_A' : 'floor_tile_small_broken_B']);
+  }
+  return r;
+}
+// Entulho encostado nas paredes (sem colisão, não bloqueia nada).
+function addRubble(group, room, halfW, halfD, doors) {
+  const n = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) {
+    const side = Math.random() < 0.5 ? (Math.random() < 0.5 ? 'W' : 'E') : 'N';
+    let x, z;
+    if (side === 'N') {
+      const slots = room.walls.N.map((_, k) => k).filter((k) => !doors.includes(k) && !doors.includes(k - 1) && !doors.includes(k + 1));
+      if (!slots.length) continue;
+      x = -halfW + TILE + slots[Math.floor(Math.random() * slots.length)] * TILE + rand(-0.8, 0.8); z = -halfD + 1.1;
+    } else { x = side === 'W' ? -halfW + 1.1 : halfW - 1.1; z = rand(-halfD + 2.5, halfD - 4); }
+    const o = place(group, 'rubble_half', x, 0, z, rand(0, Math.PI * 2));
+    o.scale.setScalar(rand(0.45, 0.7));
+  }
+}
+// Alagada: 3–5 poças grandes espalhadas, longe da entrada e das portas.
+function makePools(room, halfW, halfD) {
+  const out = [], n = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n * 8 && out.length < n; i++) {
+    const r = rand(1.3, 2.3);
+    const x = rand(-halfW + 1.5 + r * 0.5, halfW - 1.5 - r * 0.5), z = rand(-halfD + 2.5, halfD - 3.5);
+    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.6)) continue;
+    out.push({ x, z, r });
+  }
+  return out;
+}
+let poolTex = null;
+function poolDecal(pl) {
+  if (!poolTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), grd = g.createRadialGradient(64, 64, 20, 64, 64, 62);
+    grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.6, 'rgba(255,255,255,0.85)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.beginPath();
+    for (let a = 0; a <= 40; a++) { const t = (a / 40) * Math.PI * 2, rr = 50 + 10 * Math.sin(t * 3 + 1) + 5 * Math.sin(t * 7); g.lineTo(64 + Math.cos(t) * rr, 64 + Math.sin(t) * rr); }
+    g.fill();
+    poolTex = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(pl.r * 2.2, pl.r * 2.2), new THREE.MeshStandardMaterial({
+    color: 0x1c2733, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.32, alphaMap: poolTex, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6.28;
+  m.position.set(pl.x, 0.06, pl.z);
+  m.userData.shell = true; m.renderOrder = 1;
+  return m;
 }

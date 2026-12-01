@@ -191,7 +191,7 @@ export class Run {
     const options = this.nextOptions;
     const slots = this.chooseSlots(room, options.length);
     this.slots = slots;
-    const built = buildRoom(room, { doors: slots });
+    const built = buildRoom(room, { doors: slots, mood: node.mood }); // mood: sala rachada/alagada (só visual)
     this.built = built;
     this.scene.add(built.group);
     this.world.clear();

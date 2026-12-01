@@ -127,8 +127,12 @@ function makeRelief() {
 }
 
 // Poças mudam de lugar a cada sala.
-export const PUDDLE = { seed: { value: new THREE.Vector2(0, 0) } };
-export function newPuddles() { PUDDLE.seed.value.set(Math.random() * 500, Math.random() * 500); }
+export const PUDDLE = { seed: { value: new THREE.Vector2(0, 0) }, pools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) } };
+// pools: salas alagadas (v228) — poças grandes [x, z, raio]; raio 0 = sem poça.
+export function newPuddles(pools = []) {
+  PUDDLE.seed.value.set(Math.random() * 500, Math.random() * 500);
+  PUDDLE.pools.value.forEach((v, i) => { const p = pools[i]; if (p) v.set(p.x, p.z, p.r); else v.set(0, 0, 0); });
+}
 
 // ---------- ambiente para o reflexo ----------
 let env = null;
@@ -179,6 +183,7 @@ function patch(m, floor) {
     if (floor) {
       shader.uniforms.uRelief = { value: reliefTex };
       shader.uniforms.uSeed = PUDDLE.seed;
+      shader.uniforms.uPools = PUDDLE.pools;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vMWPos;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -197,6 +202,7 @@ function patch(m, floor) {
 const FLOOR_HEAD = `
 uniform sampler2D uRelief;
 uniform vec2 uSeed;
+uniform vec3 uPools[6];
 varying vec3 vMWPos;
 float pHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float pNoise(vec2 p) {
@@ -213,6 +219,11 @@ const FLOOR_BODY = `
   vec2 q = wp * ${f(P.scale)} + uSeed;
   float pn = pNoise( q ) * 0.65 + pNoise( q * 2.3 + 7.1 ) * 0.25 + pNoise( q * 6.0 + 3.3 ) * 0.1;
   puddleK = smoothstep( ${f(P.cover)}, ${f(P.cover + P.soft)}, pn ) * up;
+  for ( int i = 0; i < 6; i ++ ) { // salas alagadas: poças grandes de borda irregular
+    if ( uPools[i].z <= 0.0 ) continue;
+    float d = length( wp - uPools[i].xy ) / uPools[i].z + ( pn - 0.5 ) * 0.55;
+    puddleK = max( puddleK, smoothstep( 1.0, 0.9, d ) * up );
+  }
   vec4 rl = texture2D( uRelief, wp * 0.25 );
   vec2 g = rl.xy * 2.0 - 1.0;
   float k = ${f(MAT.bump)} * up * ( 1.0 - puddleK );

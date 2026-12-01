@@ -1,4 +1,8 @@
-// Clima da masmorra (01/12): o que acontece no ar de cada andar, além da neblina/poeira/faíscas (atmos.js).
+// Clima da masmorra (01/12; v228: só em algumas salas, bem mais sutil).
+// - Sala rachada (built.mood 'cracked'): um pouco mais escura e com fachos de sol quase invisíveis (sem cor,
+//   só um clareado fraquinho no formato do facho).
+// - Sala alagada ('flooded'): de vez em quando uma gotinha cai em cima de uma das poças grandes (anel bem fraco).
+// - Demais salas: nada disso (relâmpago distante do Reino das Sombras continua).
 // - Fachos de luz: luz fria entrando por frestas do teto, caindo em diagonal até o chão (mancha clara embaixo).
 //   Cor do andar (Masmorra luar azulado, Cripta verde pálido, Sombras violeta). Nuvens passando = facho respira.
 // - Goteiras (Masmorra e Cripta): gotas caem do teto em alguns pontos; no chão: anel d'água abrindo,
@@ -10,9 +14,14 @@ import { audio } from './audio.js';
 
 // Números de cada andar (fácil de ajustar).
 export const WEATHER = {
-  1: { beam: 0xaec4ff, beamA: 0.6, beams: 2, drip: 0xcfe2ff, drips: 3, flash: 0 },
-  2: { beam: 0x9effd0, beamA: 0.6, beams: 2, drip: 0xb6ffe0, drips: 4, flash: 0 },
-  3: { beam: 0xb09cff, beamA: 0.55, beams: 2, drip: 0, drips: 0, flash: 1 },
+  1: { beam: 0xfff2dc, beamA: 0.1, beams: 2, drip: 0xcfdcea, drips: 1, flash: 0 },
+  2: { beam: 0xfff2dc, beamA: 0.1, beams: 2, drip: 0xcfdcea, drips: 1, flash: 0 },
+  3: { beam: 0xfff2dc, beamA: 0.09, beams: 2, drip: 0xcfdcea, drips: 1, flash: 1 },
+};
+export const MOOD = {
+  dark: 0.5,           // sala rachada: luz do céu/lua × isto (tochas iguais)
+  dripEvery: [2.5, 6],   // sala alagada: segundos entre uma gota e outra (na sala toda)
+  ringA: 0.16, ringSize: 0.38, dropA: 0.35,
 };
 const BEAM_H = 9;
 const DROP_FROM = 6.2, GRAV = 22;
@@ -42,7 +51,7 @@ function makeBeam() {
         float edge = abs(dot(normalize(vN), normalize(vV)));
         edge = pow(edge, 1.2);                                    // miolo claro, borda some (parece volume)
         float a = 6.2832 * vU;
-        float streak = 0.65 + 0.2 * sin(a * 7.0 + uSeed + uTime * 0.25) + 0.15 * sin(a * 13.0 - uTime * 0.4 + vY * 3.0);
+        float streak = 0.85 + 0.1 * sin(a * 7.0 + uSeed + uTime * 0.25) + 0.05 * sin(a * 13.0 - uTime * 0.4 + vY * 3.0);
         float fade = smoothstep(1.0, 0.45, vY) * smoothstep(0.0, 0.06, vY);
         float k = uAlpha * edge * streak * fade;
         gl_FragColor = vec4(uColor * k, k);
@@ -71,7 +80,7 @@ function makeBeam() {
 
 // ---------- gota, anel e respingos ----------
 function makeDripPool(scene) {
-  const dropGeo = new THREE.SphereGeometry(0.045, 6, 4);
+  const dropGeo = new THREE.SphereGeometry(0.028, 6, 4);
   const ringGeo = new THREE.RingGeometry(0.88, 1, 32);
   ringGeo.rotateX(-Math.PI / 2);
   const add = (geo) => {
@@ -92,7 +101,7 @@ export function createWeather(scene, { hemi, moon }) {
   for (const b of beams) { b.visible = false; scene.add(b); }
   const P = makeDripPool(scene);
   const spots = [];
-  let place = 0, time = 0, flashT = 0, flashNext = 12, flash = 0, room = null;
+  let place = 0, time = 0, flashT = 0, flashNext = 12, flash = 0, room = null, dark = 1, dripT = 2;
   const col = new THREE.Color();
 
   const setRoom = (built, where) => {
@@ -105,7 +114,7 @@ export function createWeather(scene, { hemi, moon }) {
     if (!built || !W) return;
     const hw = built.halfW - 2.2, hd = built.halfD - 2.2;
     const rnd = (h) => (Math.random() * 2 - 1) * Math.max(0.5, h);
-    const n = Math.min(beams.length, W.beams + (built.halfW * built.halfD > 160 ? 1 : 0));
+    const n = built.mood === 'cracked' ? Math.min(beams.length, W.beams + (built.halfW * built.halfD > 160 ? 1 : 0)) : 0;
     const used = [];
     for (let i = 0; i < n; i++) {
       let x = 0, z = 0;
@@ -120,17 +129,18 @@ export function createWeather(scene, { hemi, moon }) {
       b.userData.phase = Math.random() * 10;
       b.visible = true;
     }
-    for (let i = 0; i < W.drips; i++) spots.push({ x: rnd(hw + 1), z: rnd(hd + 1), next: 0.5 + Math.random() * 3 });
+    if (built.mood === 'flooded') for (const pl of built.pools || []) spots.push({ x: pl.x, z: pl.z, r: pl.r });
+    dripT = 1 + Math.random() * 2;
   };
 
   const splash = (x, z, c) => {
     for (let k = 0; k < 2; k++) {
       const r = P.rings.find((o) => o.t === -1);
       if (!r) break;
-      r.t = -k * 0.16; r.max = 0.9 - k * 0.2; r.size = 0.7 - k * 0.25;
+      r.t = -k * 0.2; r.max = 1.1 - k * 0.2; r.size = MOOD.ringSize - k * 0.14;
       r.m.position.set(x, 0.09, z); r.m.material.color.copy(c);
     }
-    const nb = 3 + Math.floor(Math.random() * 3);
+    const nb = 0; // sem respingos (pedido do dono: quase imperceptível)
     for (let k = 0; k < nb; k++) {
       const s = P.bits.find((o) => o.t < 0);
       if (!s) break;
@@ -138,11 +148,12 @@ export function createWeather(scene, { hemi, moon }) {
       s.t = 0; s.p.set(x, 0.1, z); s.v.set(Math.cos(a) * sp, 1.6 + Math.random() * 1.2, Math.sin(a) * sp);
       s.m.material.color.copy(c); s.m.scale.setScalar(0.5 + Math.random() * 0.4);
     }
-    if (audio.play) audio.play('drip', x, z, { net: false });
+    if (audio.play) audio.play('drip', x, z, { net: false, v: 0.45 });
   };
 
   const api = {
-    WEATHER,
+    WEATHER, MOOD,
+    get dark() { return dark; },
     get flash() { return flash; },
     forceFlash() { flashNext = 0; }, // testes
     splash: (x, z) => splash(x, z, col.setHex(0xcfe2ff)), // testes
@@ -163,17 +174,22 @@ export function createWeather(scene, { hemi, moon }) {
         const a = W.beamA * breathe * dim * (1 + flash * 1.5);
         const bu = u.beam.material.uniforms;
         bu.uTime.value = time; bu.uAlpha.value = a; bu.uColor.value.setHex(W.beam);
-        u.spot.material.uniforms.uAlpha.value = a * 0.8;
+        u.spot.material.uniforms.uAlpha.value = a * 0.45;
       }
-      // Goteiras
-      if (W && W.drips && dt > 0) {
+      // Sala rachada: um pouco mais escura (atmos pintou céu/lua antes)
+      const goalDark = built && built.mood === 'cracked' ? MOOD.dark : 1;
+      dark += (goalDark - dark) * (1 - Math.exp(-Math.min(dt, 0.1) * 3));
+      if (dark < 0.999) { if (hemi) { hemi.color.multiplyScalar(dark); hemi.groundColor.multiplyScalar(dark); } if (moon) moon.color.multiplyScalar(dark); }
+      // Sala alagada: de vez em quando uma gota cai em cima de uma poça
+      if (W && spots.length && dt > 0) {
         col.setHex(W.drip);
-        for (const s of spots) {
-          s.next -= dt;
-          if (s.next > 0) continue;
-          s.next = 1.6 + Math.random() * 3.4;
+        dripT -= dt;
+        if (dripT <= 0) {
+          dripT = MOOD.dripEvery[0] + Math.random() * (MOOD.dripEvery[1] - MOOD.dripEvery[0]);
+          const pl = spots[Math.floor(Math.random() * spots.length)], a = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * pl.r * 0.55;
+          const s = { x: pl.x + Math.cos(a) * rr, z: pl.z + Math.sin(a) * rr };
           const d = P.drops.find((o) => !o.on);
-          if (d) { d.on = true; d.y = DROP_FROM; d.v = 0; d.spot = s; d.m.visible = true; d.m.material.color.copy(col); d.m.material.opacity = 0.9; }
+          if (d) { d.on = true; d.y = DROP_FROM; d.v = 0; d.spot = s; d.m.visible = true; d.m.material.color.copy(col); d.m.material.opacity = MOOD.dropA; }
         }
       }
       if (dt > 0) {
@@ -193,7 +209,7 @@ export function createWeather(scene, { hemi, moon }) {
           r.m.visible = true;
           const e = 1 - (1 - k) * (1 - k);
           r.m.scale.setScalar(0.04 + e * r.size);
-          r.m.material.opacity = 0.5 * (1 - k);
+          r.m.material.opacity = MOOD.ringA * (1 - k);
         }
         for (const s of P.bits) {
           if (s.t < 0) continue;

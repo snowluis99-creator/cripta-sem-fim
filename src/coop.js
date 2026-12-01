@@ -191,7 +191,7 @@ export class CoopHost {
     const run = this.run, [p1, p2] = this.combat.players;
     const s = {
       rv: run.roomVersion,
-      rm: run.built ? [run.node.room, run.slots, run.doorInfos, run.floorNum] : 0,
+      rm: run.built ? [run.node.room, run.slots, run.doorInfos, run.floorNum, run.node.mood || 0] : 0,
       do: run.doorsOpen ? 1 : 0,
       tv: run.inTavern ? 1 : 0,
       tvv: run.tavernVersion || 0,
