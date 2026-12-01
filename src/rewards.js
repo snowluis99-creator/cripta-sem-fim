@@ -19,6 +19,7 @@ function glow(color, size) {
     map: getGlowTexture(), color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
   }));
   s.scale.setScalar(size);
+  s.userData.noLight = true; // moedas e recompensas não acendem a luz viva (viravam bola de luz)
   return s;
 }
 

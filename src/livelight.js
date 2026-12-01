@@ -51,7 +51,9 @@ export function createLiveLight(scene) {
         if (skip) return;
         const m = o.material;
         if (!m || m.blending !== THREE.AdditiveBlending || m.opacity < 0.05) return;
+        o.updateWorldMatrix(true, false); // brilho criado neste quadro ainda está no centro da sala (matriz vazia)
         o.matrixWorld.decompose(_p, _q, _s);
+        if (Math.abs(_p.x) + Math.abs(_p.y) + Math.abs(_p.z) < 0.001) return; // ainda sem lugar
         const size = Math.max(Math.abs(_s.x), Math.abs(_s.y));
         if (size < LIVE.minSize || _p.y > LIVE.maxY) return;
         if (focus && Math.hypot(_p.x - focus.x, _p.z - focus.z) > LIVE.near) return;
