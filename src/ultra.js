@@ -16,6 +16,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { onResize, dynRes } from './graphics.js';
 import { FLASH } from './characters.js';
 import { createLiveLight } from './livelight.js';
+import { initMaterials } from './materials.js';
 
 // Números do visual (fácil de ajustar).
 export const ULTRA = {
@@ -128,6 +129,7 @@ export function createUltra(renderer, scene, camera, lights) {
   renderer.info.autoReset = false; // contador de desenhos (tecla I) soma a cena, não só o último passe
   if (lights.hemi) lights.hemi.intensity = ULTRA.ambient;
   if (lights.moon) lights.moon.intensity = ULTRA.moon;
+  initMaterials(renderer); // reflexo dos metais e poças (materials.js)
   FLASH.mul = ULTRA.flashMul; // piscar do dano igual ao do Alto (o brilho deixava muito forte)
 
   const size = () => {

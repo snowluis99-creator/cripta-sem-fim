@@ -32,6 +32,7 @@ import { flail2HoldCheck, flail2Press, flail2BlockPress, flail2StartDodge, flail
 import { boltPlayerTick, boltPress, boltHoldCheck, boltRollShot, boltRollSave, boltRollResume, boltOverride, boltKicks, boltAbility, boltHasAbility, boltStateTick, boltReset } from './boltkit.js';
 import { kcAtkMul, kcOnStart, kcDodge, kcRollWall, kcStateTick, kcInvuln } from './kckit.js';
 import { mcDodge, mcReset } from './mckit.js';
+import { castLegsTick } from './castlegs.js';
 import { r2MoveMul, r2RollMul, r2CastMove, r2DodgeCancel, r2Override, r2JabPress, r2StartDodge, r2StepTick, r2Combo } from './r2kit.js';
 import { e2AtkMul, e2MoveMul, e2Invuln, e2CanDodge, e2Reset, e2StateTick } from './e2kit.js';
 import { mechOn, mechInvuln, mechPlayerTick, mechReset } from './mechkit.js';
@@ -793,7 +794,7 @@ export class Player {
       this.move(this.vel.x / sp, this.vel.z / sp, sp * dt, world);
       this.vel.multiplyScalar(Math.exp(-10 * dt));
     }
-    if (this.state === 'dead') { this.anim.update(dt); return; }
+    if (this.state === 'dead') { if (this._castLegs) castLegsTick(this, dt, false, 0, 0); this.anim.update(dt); return; }
     this.dodgeCooldown -= dt;
     this.parryCd = Math.max(0, (this.parryCd || 0) - dt);
     const input = this.ctl;
@@ -816,7 +817,7 @@ export class Player {
     if (this.balista && balPlayerTick(this, dt, world, input, tmpMove, camera, moving)) { this.group.rotation.y = this.facing; return; }
     boltPlayerTick(this, dt, input, camera, world, moving); // Besta: barrinha da Recarga Perfeita, besta travada, Recuo, Mira de Atirador, torre
     // Esquiva tem prioridade sobre tudo (menos outra esquiva).
-    if (this.state === 'cine') { this.anim.update(dt); this.aimForward(); return; } // a cena controla o herói
+    if (this.state === 'cine') { if (this._castLegs) castLegsTick(this, dt, false, 0, 0); this.anim.update(dt); this.aimForward(); return; } // a cena controla o herói
     if (this.state !== 'cine') clawLionCheck(this, input, dt); // Investida do Leão (Garras): ataque + rolamento juntos
     // Jogador 2 pela rede: rolar apertado um pouco antes da hora (ainda rolando/recarregando aqui, que está
     // atrasado em relação à tela dele) fica guardado 0,25 s em vez de se perder.
@@ -1186,6 +1187,7 @@ export class Player {
     if (turnRate > 0) this.facing = lerpAngle(this.facing, targetFacing, 1 - Math.exp(-turnRate * dt));
     this.group.rotation.y = this.facing;
     world.resolveCircle(this.position, h.radius);
+    if (this._castLegs || (moving && this.state === 'attack')) castLegsTick(this, dt, moving && this.state === 'attack' && r2CastMove(this), tmpMove.x, tmpMove.z); // Conjuração Ágil: pernas correm atacando
     this.anim.update(dt);
     if (this.aimParts && this.aimParts.length) this.aimClaws(dt);
     this.aimForward();

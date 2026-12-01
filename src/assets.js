@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { gfxAtStart, simplifyMaterial } from './graphics.js';
+import { upgradeMesh } from './materials.js';
 
 const cache = new Map(); // caminho -> gltf
 
@@ -29,6 +30,7 @@ export async function loadAll(paths, onProgress = () => {}) {
     gltf.scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = false; o.receiveShadow = true;
+        if (gfxAtStart.post) upgradeMesh(o, p); // Ultra: metal/ouro com reflexo, relevo e poças no chão (materials.js)
         if (gfxAtStart.simple) o.material = Array.isArray(o.material) ? o.material.map(simplifyMaterial) : simplifyMaterial(o.material);
       }
     });

@@ -1,6 +1,7 @@
 // Transforma um template de sala (rooms.js) em peças 3D: piso, paredes, portas com grades, tochas,
 // decoração e obstáculos (com colisão calculada pela caixa do próprio modelo).
 import * as THREE from 'three';
+import { newPuddles } from '../materials.js';
 import { instance, dungeonPath } from '../assets.js';
 import { TILE } from './rooms.js';
 import { applyTorchQuality } from '../graphics.js';
@@ -79,6 +80,7 @@ function makeBars() {
 export function buildRoom(room, opts = {}) {
   const group = new THREE.Group();
   group.name = room.name;
+  newPuddles(); // Ultra: poças em outro lugar a cada sala (materials.js)
   const halfW = (room.width * TILE) / 2;
   const halfD = (room.depth * TILE) / 2;
   const usedDoors = opts.doors ?? room.doors; // segmentos da parede N que viram portas
