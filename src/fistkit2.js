@@ -558,7 +558,7 @@ export class FistKit {
     }
     const n = p.fistHits || 0, k = n % FIST.combo.every;
     el.style.opacity = n > 0 ? '1' : '0';
-    if (n > 0) el.innerHTML = `${n} <span style="font-size:15px">acertos</span><div style="margin:3px auto 0;width:120px;height:5px;background:#2a2015;border:1px solid #7a5a20"><div style="height:100%;width:${k * 10}%;background:#ffd36a"></div></div>`;
+    if (n > 0) el.innerHTML = `${n}<div style="margin:3px auto 0;width:120px;height:5px;background:#2a2015;border:1px solid #7a5a20"><div style="height:100%;width:${k * 10}%;background:#ffd36a"></div></div>`;
   }
   resetCombo(p) {
     if (!(p.fistHits > 0)) return;

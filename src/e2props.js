@@ -156,7 +156,7 @@ export const moonUi = {
     moon.classList.add('on');
     moon.classList.toggle('full', !!full);
     moon.querySelector('.m').style.bottom = `${Math.max(0, Math.min(1, k)) * 100}%`;
-    moon.querySelector('.n').textContent = full ? 'LUA CHEIA' : `${n}/${need}`;
+    moon.querySelector('.n').textContent = full ? '' : `${n}/${need}`;
   },
   hide() { if (moon) moon.classList.remove('on'); },
   get on() { return !!(moon && moon.classList.contains('on')); },

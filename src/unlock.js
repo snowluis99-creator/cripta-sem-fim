@@ -145,7 +145,7 @@ export class UnlockScene {
   get busy() { return this.active; }
 
   // Fala de um personagem da cena (texto flutuando em cima dele).
-  say(msg, pos) { if (this.text) this.text.add(msg, pos, 'say', 3.6); }
+  say(msg, pos) { if (this.text) this.text.add(msg, pos, 'say story', 3.6); }
 
   update(dt) {
     if (!this.active) return;

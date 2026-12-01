@@ -279,7 +279,7 @@ export class Run {
       p.revive();
       this.vfx.burst(p.position, 0x8ad8ff);
       this.combat.text.add('De volta!', p.position, 'heal', 3.2);
-      this.hud.banner(`Jogador ${p.id} voltou!`, 'small');
+      this.hud.banner(`Jogador ${p.id} voltou!`, 'small keep');
     }
   }
 
@@ -333,7 +333,7 @@ export class Run {
     darkRoomClear(this.combat, (u) => { u.die(); undeadDied(this.combat, u); }); // Dízimo / Rei dos Mortos (Cajado das Trevas)
     this.combat.bro.roomClear(); // Venham, Irmãos: comemoram
     this.combat.kit2.roomClear(); // Vassalo vai embora; Espada Amaldiçoada cobra o pedido
-    this.hud.banner('Sala limpa!', 'big');
+    this.hud.banner('Sala limpa!', 'small');
     audio.play('clear', null, null);
     this.hud.hideBoss();
     if (!this.rewardsGiven) this.giveRewards();
@@ -386,7 +386,7 @@ export class Run {
 
   addChest(p) {
     const r = this.spot(this.built.reward, p, 1.6);
-    const c = this.ownPickup('chest', r, { prompt: 'Abrir o baú', radius: 2.3 }, p);
+    const c = this.ownPickup('chest', r, { prompt: 'Abrir', radius: 2.3 }, p);
     this.world.addRect(r.x - 0.8, r.z - 0.65, r.x + 0.8, r.z + 0.65);
     c.rect = this.world.rects[this.world.rects.length - 1];
     this.chestRect = c.rect;
@@ -394,7 +394,7 @@ export class Run {
 
   addBed() {
     const bed = ROOMS.descanso.props.find((p) => p[0] === 'bed_floor');
-    this.addPickup(new Pickup('bed', new THREE.Vector3(bed[1], 0, bed[2]), { prompt: 'Descansar (vida cheia e escudo novo)', radius: 2.4 }));
+    this.addPickup(new Pickup('bed', new THREE.Vector3(bed[1], 0, bed[2]), { prompt: 'Descansar', radius: 2.4 }));
   }
 
   // O mercador fica na sala desde o começo (pode apanhar durante o combate e revidar).
@@ -559,7 +559,7 @@ export class Run {
     if (!sv || pl.weaponId === w.id) return;
     const owned = ownsWeapon(sv.ups, pl.heroId, w.id);
     if (!owned && sv.soul < WEAPON_PRICE) {
-      this.combat.text.add('Ouro de Alma insuficiente', p.pos, 'miss', 2.8);
+      this.combat.text.add('Ouro de Alma insuficiente', p.pos, 'miss', 2.8); if (this.hud.soulWarn) this.hud.soulWarn();
       if (pl.ux) pl.ux.goldWarn(); else this.hud.goldWarn();
       return;
     }
@@ -582,7 +582,7 @@ export class Run {
     if (!sv || this.unlock.active) return;
     const owned = ownsHero(sv.ups, h);
     if (!owned && sv.soul < HERO_PRICE) {
-      this.combat.text.add('Ouro de Alma insuficiente', p.pos, 'miss', 2.8);
+      this.combat.text.add('Ouro de Alma insuficiente', p.pos, 'miss', 2.8); if (this.hud.soulWarn) this.hud.soulWarn();
       if (pl.ux) pl.ux.goldWarn(); else this.hud.goldWarn();
       return;
     }
@@ -718,7 +718,7 @@ export class Run {
           if (!this.atDoor(pl, d)) continue;
           // Taverna no co-op: a descida só começa com os dois na porta.
           if (d.node.kind === 'descend' && this.coop && !this.players.every((o) => o.state === 'dead' || this.atDoor(o, d))) {
-            if (!(this.waitMsg > 0)) { this.waitMsg = 3; this.hud.banner('Esperando o parceiro na porta…', 'small'); }
+            if (!(this.waitMsg > 0)) { this.waitMsg = 3; this.hud.banner('Esperando o parceiro na porta…', 'small keep'); }
             continue;
           }
           if (d.declined && d.declined.has(pl)) continue; // disse "não": só pergunta de novo depois de sair da porta

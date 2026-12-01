@@ -87,13 +87,17 @@ export const FEEL = {
 };
 
 // Números de dano (HTML por cima do jogo: nítido e barato).
+const SHOW_NUM = /^[+\-−]?\(?\d+\)?!?$/;
 class FloatingText {
   constructor() {
     this.layer = document.getElementById('fxtext');
     this.items = [];
   }
 
+  // 01/12 interface limpa (pedido do dono): só números de dano/cura aparecem; palavras ("Atordoado!", "Pegou 2/5"...)
+  // ficam de fora. Exceção: falas das cenas de história (classe 'story').
   add(text, pos, cls, height = 2.4) {
+    if (!SHOW_NUM.test(String(text).trim()) && !/\bstory\b/.test(cls || '')) return;
     const el = document.createElement('div');
     el.className = `ft ${cls}`;
     el.textContent = text;

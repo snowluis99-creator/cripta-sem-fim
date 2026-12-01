@@ -216,7 +216,7 @@ async function start() {
     p.onDeath = (h) => {
       h.ux.shake(0.4);
       if (combat.alivePlayers.length === 0) deathTimer = 1.6;
-      else hud.banner(`Jogador ${h.id} caiu! A sala de descanso traz de volta`, 'small');
+      else hud.banner(`Jogador ${h.id} caiu!`, 'small keep');
     };
   };
   setupHero(player);
@@ -371,7 +371,7 @@ async function start() {
     scene.remove(p2.group);
     p2 = null;
     hud.setAlly(null);
-    hud.banner('O Jogador 2 saiu', 'small');
+    hud.banner('O Jogador 2 saiu', 'small keep');
   };
 
   // Co-op local (05/11): o Jogador 2 joga neste mesmo computador (controle dele ou setas + J K L U O P).
@@ -443,7 +443,7 @@ async function start() {
     if (spectator) { if (unLobby) { unLobby(); unLobby = null; } }
     hud.setWave('');
     menu.hide();
-    hud.banner(spectator ? 'Entrando para assistir…' : 'Conectando…', 'small');
+    hud.banner(spectator ? 'Entrando para assistir…' : 'Conectando…', 'small keep');
     setMode('client');
   };
 

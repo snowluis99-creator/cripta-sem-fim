@@ -196,6 +196,7 @@ export class Hud {
     this.$('.soul').classList.toggle('show', !!show);
     this.$('.sv').textContent = n;
   }
+  soulWarn() { const el = this.$('.soul'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
   goldWarn() {
     this.goldEl.classList.remove('shake');
     void this.goldEl.offsetWidth;
@@ -212,7 +213,7 @@ export class Hud {
   setMinimap(history, total, current, floorNum = 1) {
     this.mm = [history.slice(), total, current, floorNum]; // co-op: vai para o outro computador
     const ICON = { blessing: '✦', gold: '●', potion: '♥', ult: '★', treasure: '▣', merchant: '$', rest: '☾', elite: '☠', boss: '♛' };
-    if (!floorNum) { this.mapEl.innerHTML = '<span class="fl">Taverna</span>'; return; }
+    if (!floorNum) { this.mapEl.innerHTML = ''; return; } // 01/12: sem a plaquinha "Taverna"
     let html = `<span class="fl">A${floorNum}</span>`;
     for (let i = 0; i < total; i++) {
       const k = history[i];

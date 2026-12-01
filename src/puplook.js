@@ -279,7 +279,7 @@ export class PupUi {
     this.n = key; this.build(); if (!this.cnt) return;
     if (n == null) { this.cnt.style.display = 'none'; return; }
     this.cnt.style.display = 'block';
-    this.cnt.innerHTML = `🎭 Marionetes ${Math.min(n, need)} / ${need}` + (n >= need ? '<small>segure o ataque: Grande Espetáculo</small>' : '');
+    this.cnt.innerHTML = `🎭 ${Math.min(n, need)} / ${need}`;
     this.cnt.classList.toggle('full', n >= need);
   }
 }

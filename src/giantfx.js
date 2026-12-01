@@ -128,7 +128,7 @@ export class GiantUi {
     this.hp = hp;
     this.chip = k > this.chip || ko != null ? k : Math.max(k, this.chip - dt * 0.35);
     this.fill.style.width = `${k * 100}%`; this.chipEl.style.width = `${this.chip * 100}%`;
-    this.num.textContent = ko != null ? `NOCAUTE · levanta em ${Math.max(0, Math.ceil(ko))} s` : `${Math.max(0, Math.ceil(hp))} / ${max}`;
+    this.num.textContent = ko != null ? `${Math.max(0, Math.ceil(ko))} s` : `${Math.max(0, Math.ceil(hp))} / ${max}`;
     this.el.classList.toggle('ko', ko != null);
   }
   letterbox(on) { this.build(); if (this.cine) this.cine.classList.toggle('on', on); }

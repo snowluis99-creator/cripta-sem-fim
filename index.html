@@ -412,6 +412,17 @@
   #title .ti-fade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; }
   #title.leaving .ti-fade { opacity:1; transition:opacity .9s ease-in .5s; }
   #title.leaving .ti-name { opacity:0; }
+  /* 01/12 Interface limpa (pedido do dono): menos texto na tela. Os textos continuam no código (testes e co-op), só não aparecem. */
+  #hud .hp-text, #hud .shield .pips b, #hud .ammo .apips b, #hud .ammo .ast, #hud .smoke .stx,
+  #hud .ult .ut, #hud .ult .uk, #hud .potions .key, #hud .ally .at, #hud .wave { display:none !important; }
+  #hud .ult.full .ub { animation:lowhp .6s infinite alternate; }
+  #hud .smoke:not(.ready) .sic { opacity:.35; }
+  #hud .soul.shake { animation:shake .35s; }
+  #hud .banner.small:not(.keep), #hud .banner.ult { display:none !important; }
+  #ui .wl.npc, #ui .wl.door { display:none !important; }
+  #ui .choice .hint, #hud .dead .hint, #ui .win .hint { display:none !important; }
+  #hud .minimap:empty { display:none !important; }
+  .e2bt .lbl, .e2sn > div:first-child, .e1lev .t2, #mechbar .hint, #mechbar .name i, #giantbar .name i, #rexbar .name i, #sabfuel .txt, #balreload .txt { display:none !important; }
 </style>
 <script type="importmap">
 {

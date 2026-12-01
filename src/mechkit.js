@@ -109,7 +109,7 @@ class MechUi {
 @keyframes mechflash { 0% { opacity:.85; } 100% { opacity:0; } }`;
     document.head.appendChild(st);
     const bar = (this.el = document.createElement('div')); bar.id = 'mechbar';
-    bar.innerHTML = '<div class="top"><span class="name"><b>♜</b>Forma Final</span><span class="num"></span></div><div class="bar"><div class="chip"></div><div class="fill"></div></div><div class="hint">SOLTE O BLOQUEIO: PANCADA!</div>';
+    bar.innerHTML = '<div class="top"><span class="name"><b>♜</b><i>Forma Final</i></span><span class="num"></span></div><div class="bar"><div class="chip"></div><div class="fill"></div></div><div class="hint">SOLTE O BLOQUEIO: PANCADA!</div>';
     const cine = (this.cine = document.createElement('div')); cine.id = 'mechcine';
     cine.innerHTML = '<div class="dim"></div><div class="bars"></div><div class="flash"></div><div class="title"><div class="t1">Forma Final</div><div class="t2">LENDÁRIA</div></div>';
     document.body.appendChild(cine); document.body.appendChild(bar);

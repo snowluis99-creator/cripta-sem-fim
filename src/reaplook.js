@@ -211,7 +211,7 @@ export class ReapUi {
     this.n = n; this.build(); if (!this.cnt) return;
     if (n == null) { this.cnt.style.display = 'none'; return; }
     this.cnt.style.display = 'block';
-    this.cnt.textContent = `☠ Almas ${n} / ${max}`;
+    this.cnt.textContent = `☠ ${n} / ${max}`;
     this.cnt.classList.toggle('full', n >= max);
   }
 }
