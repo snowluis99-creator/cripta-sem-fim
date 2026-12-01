@@ -7,19 +7,22 @@
 import * as THREE from 'three';
 import { gfx } from './graphics.js';
 
+// 01/12: neblina de distância mais longe (a sala ficava escura demais no fundo).
 // Números de cada lugar (fácil de ajustar). fogFar = até onde se enxerga além do herói (menor = mais neblina).
 export const ATMOS = {
   0: { name: 'Taverna', fog: 0x120b06, fogNear: 4, fogFar: 70, sky: 0x8c7a66, ground: 0x2a1c10, moon: 0xffd2a0,
     mist: 0x7a5a3a, mistA: 0.0, dust: 0xffd9a0, dustA: 0.95, rise: 0.05, sparks: 1 },
-  1: { name: 'A Masmorra', fog: 0x0b0a0d, fogNear: 2, fogFar: 46, sky: 0x6f78a8, ground: 0x1a1210, moon: 0x9aa8ff,
+  1: { name: 'A Masmorra', fog: 0x0b0a0d, fogNear: 10, fogFar: 85, sky: 0x6f78a8, ground: 0x1a1210, moon: 0x9aa8ff,
     mist: 0x6e6676, mistA: 0.2, dust: 0xd8ccb4, dustA: 0.75, rise: 0.08, sparks: 1 },
-  2: { name: 'A Cripta', fog: 0x05120d, fogNear: 0, fogFar: 38, sky: 0x5d8f84, ground: 0x0e1a12, moon: 0x8affd0,
+  2: { name: 'A Cripta', fog: 0x05120d, fogNear: 8, fogFar: 70, sky: 0x5d8f84, ground: 0x0e1a12, moon: 0x8affd0,
     mist: 0x358a64, mistA: 0.27, dust: 0xa8f0c0, dustA: 0.85, rise: 0.12, sparks: 1 },
-  3: { name: 'O Reino das Sombras', fog: 0x07061a, fogNear: -2, fogFar: 34, sky: 0x6a5ad8, ground: 0x0c0820, moon: 0x9a8cff,
+  3: { name: 'O Reino das Sombras', fog: 0x07061a, fogNear: 6, fogFar: 62, sky: 0x6a5ad8, ground: 0x0c0820, moon: 0x9a8cff,
     mist: 0x3a2f98, mistA: 0.24, dust: 0xc0b0ff, dustA: 0.8, rise: -0.1, sparks: 1 }, // sombras: a "poeira" cai como cinza
 };
 const DUST_MAX = 260;
 const SPARK_MAX = 180;
+const DUST_USE = 0.3;  // 01/12: "bolinhas demais" — 260 → ~80 pontinhos de poeira
+const SPARK_RATE = 2.5; // brasas por segundo por tocha (era 7)
 const TORCHES = 6;
 
 const torchUniforms = () => ({
@@ -273,7 +276,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
         if (on) { tP[i].copy(t.at); tC[i].copy(t.color).multiplyScalar(1.6 * Math.min(1, t.tc.light.intensity / 28) * dim); } else { tP[i].set(0, -99, 0); tC[i].setRGB(0, 0, 0); }
       }
       const visible = !!built;
-      const nDust = Math.round(DUST_MAX * (low ? 0.35 : g.torches < 6 ? 0.7 : 1));
+      const nDust = Math.round(DUST_MAX * DUST_USE * (low ? 0.35 : g.torches < 6 ? 0.7 : 1));
       dust.visible = visible;
       dust.geometry.setDrawRange(0, nDust);
       dust.material.uniforms.uTime.value = time;
@@ -292,13 +295,13 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
       // Faíscas: brasas saindo das tochas acesas (Blecaute apaga).
       sparks.visible = visible;
       if (dt > 0) {
-        const rate = (low ? 3.5 : 7) * P.sparks;
+        const rate = (low ? SPARK_RATE / 2 : SPARK_RATE) * P.sparks;
         for (const t of lit) {
           if (!t.tc.light.visible || dim < 0.3) continue;
           t.acc += dt * rate * (0.6 + Math.random() * 0.8);
           while (t.acc >= 1) { t.acc -= 1; spawn(t, false); }
           t.pop -= dt;
-          if (t.pop <= 0) { t.pop = 2 + Math.random() * 4; const n = low ? 2 : 3 + Math.floor(Math.random() * 4); for (let j = 0; j < n; j++) spawn(t, true); } // estalo da tocha
+          if (t.pop <= 0) { t.pop = 4 + Math.random() * 6; const n = low ? 1 : 2 + Math.floor(Math.random() * 2); for (let j = 0; j < n; j++) spawn(t, true); } // estalo da tocha
         }
         const drag = Math.exp(-dt * 1.2);
         for (let i = 0; i < SPARK_MAX; i++) {

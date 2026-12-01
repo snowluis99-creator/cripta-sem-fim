@@ -12,16 +12,18 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { onResize } from './graphics.js';
+import { FLASH } from './characters.js';
 
 // Números do visual (fácil de ajustar).
 export const ULTRA = {
-  ambient: 0.24,      // luz do céu (Alto: 0.3) — mais escuro = tochas mandam
-  moon: 0.2,         // luz da lua (Alto: 0.25)
-  exposure: 1.0,
-  torchMul: 1.15,     // tochas um pouco mais fortes para compensar o escuro
-  bloom: { strength: 0.7, radius: 0.45, threshold: 0.82 },
-  ao: { radius: 0.9, distanceExponent: 1.6, thickness: 1.5, scale: 1.25, blend: 0.9 },
-  grade: { contrast: 1.12, saturation: 1.05, vignette: 0.42, cool: 0.06, warm: 0.05 },
+  ambient: 0.45,      // luz do céu (Alto: 0.3). 01/12: 0.24 deixava a sala escura demais
+  moon: 0.35,        // luz da lua (Alto: 0.25)
+  exposure: 1.25,
+  flashMul: 0.45,    // inimigo piscando ao levar dano (no Ultra o brilho espalhava o branco)
+  torchMul: 1.25,     // tochas um pouco mais fortes para compensar o escuro
+  bloom: { strength: 0.7, radius: 0.45, threshold: 0.88 },
+  ao: { radius: 0.9, distanceExponent: 1.6, thickness: 1.5, scale: 1.25, blend: 0.6 },
+  grade: { contrast: 1.12, saturation: 1.05, vignette: 0.26, cool: 0.06, warm: 0.05 },
 };
 
 // Contraste, cor e vinheta (depois da conversão para a tela).
@@ -59,19 +61,20 @@ const GradeShader = {
 // Marca quem faz/recebe sombra. Cenário fixo (piso, paredes, tochas) só recebe; efeitos transparentes nem isso.
 // Também junta os efeitos (brilhos, auras, placas transparentes) para escondê-los da passada dos cantos escuros:
 // lá eles virariam "caixas pretas" no chão.
-const fxList = [];
+// 01/12: a lista antes era feita a cada 0,2 s; efeitos que nasciam no meio (golpes, rolamento, mortes,
+// pulos, itens quebrando) apareciam como quadrados pretos por alguns quadros. Agora é conferido a cada quadro.
+const isFxMat = (m) => !m || !m.visible || m.transparent || m.blending === THREE.AdditiveBlending || m.depthWrite === false || !m.colorWrite || m.isMeshBasicMaterial || m.isShaderMaterial || m.isPointsMaterial || m.isSpriteMaterial;
+const isFx = (o) => o.isSprite || o.isPoints || o.isLine || (o.isMesh && [].concat(o.material).some(isFxMat));
+function hideFx(root, hid) {
+  root.traverseVisible((o) => { if (o !== root && isFx(o)) hid.push(o); });
+  for (const o of hid) o.visible = false;
+}
 function tagShadows(root) {
-  fxList.length = 0;
   root.traverse((o) => {
-    if (o.isSprite || o.isPoints || o.isLine) { fxList.push(o); return; }
     if (!o.isMesh) return;
-    const m0 = o.material;
-    if ([].concat(m0).some((m) => !m || m.transparent || m.blending === THREE.AdditiveBlending || m.depthWrite === false || !m.colorWrite)) fxList.push(o);
+    if (isFx(o)) { o.castShadow = false; o.receiveShadow = false; return; } // efeito (ou ficou transparente ao sumir): sem sombra
     if (o.userData.shTag) return;
     o.userData.shTag = true;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const fx = !o.visible || mats.some((m) => !m || !m.visible || !m.colorWrite || m.depthWrite === false || m.transparent || m.blending === THREE.AdditiveBlending || m.isMeshBasicMaterial || m.isShaderMaterial);
-    if (fx) return;
     o.receiveShadow = true;
     let p = o, shell = false;
     while (p) { if (p.userData.shell) { shell = true; break; } p = p.parent; }
@@ -86,6 +89,7 @@ export function createUltra(renderer, scene, camera, lights) {
   renderer.info.autoReset = false; // contador de desenhos (tecla I) soma a cena, não só o último passe
   if (lights.hemi) lights.hemi.intensity = ULTRA.ambient;
   if (lights.moon) lights.moon.intensity = ULTRA.moon;
+  FLASH.mul = ULTRA.flashMul; // piscar do dano igual ao do Alto (o brilho deixava muito forte)
 
   const size = () => {
     const pr = renderer.getPixelRatio();
@@ -108,7 +112,7 @@ export function createUltra(renderer, scene, camera, lights) {
     const aoRender = ao.render.bind(ao);
     ao.render = (...args) => { // esconde os efeitos só durante a passada dos cantos escuros
       const hid = [];
-      for (const o of fxList) if (o.visible) { o.visible = false; hid.push(o); }
+      hideFx(scene, hid);
       try { aoRender(...args); } finally { for (const o of hid) o.visible = true; }
     };
     composer.addPass(ao);

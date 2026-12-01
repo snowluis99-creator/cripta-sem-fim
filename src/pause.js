@@ -71,6 +71,12 @@ export class PauseMenu {
     this.from = 'pause'; // 'pause' (no jogo) ou 'menu' (aberto pelo menu principal)
 
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
+    // 01/12: o destaque da opção escolhida pelo controle não aparecia depois de usar o mouse
+    // (o navegador só mostra o contorno de foco quando acha que é teclado). Agora a opção com foco sempre brilha.
+    root.addEventListener('focusin', (e) => {
+      root.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel'));
+      if (e.target.matches('button, input')) e.target.classList.add('sel');
+    });
     root.addEventListener('click', (e) => {
       const t = e.target.closest('[data-t]');
       if (t) { settings.set(t.dataset.t, !settings[t.dataset.t]); return; }

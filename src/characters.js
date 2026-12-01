@@ -90,7 +90,9 @@ export function makeFlashable(model) {
 }
 
 // Pisca (0..1) numa cor; usa o brilho próprio (emissive) do material.
+export const FLASH = { mul: 1 }; // Ultra baixa (o brilho do Ultra deixava o piscar forte demais)
 export function setFlash(mats, v, r = 1, g = 1, b = 1) {
+  v *= FLASH.mul;
   for (const m of mats) {
     if (!m.emissive) continue;
     m.emissive.setRGB(r, g, b);
