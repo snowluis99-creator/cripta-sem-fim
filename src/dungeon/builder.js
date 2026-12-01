@@ -6,6 +6,7 @@ import { instance, dungeonPath } from '../assets.js';
 import { TILE } from './rooms.js';
 import { applyTorchQuality, gfxAtStart } from '../graphics.js';
 import { TOPPLE } from '../demolish.js';
+import { mergeStatic } from '../lighter.js';
 
 const TORCH_HEIGHT = 2.3;
 const WALL_HALF_THICK = 0.5;
@@ -95,6 +96,7 @@ export function buildRoom(room, opts = {}) {
   room.floorDetails.forEach(([tx, tz, q, piece]) => details.set(`${tx},${tz}`, { q, piece }));
   // Armadilhas de espinho (andar 2+): o piso da casa vira a placa com espinhos; os espinhos sobem e descem.
   const spikes = [];
+  const spikeTiles = []; // mudam (espinhos sobem): ficam fora dos pacotes do cenário
   const spikeAt = new Map((room.spikes || []).map(([tx, tz, phase]) => [`${tx},${tz}`, phase || 0]));
   const bigAt = new Map((room.bigDetails || []).map(([tx, tz, piece]) => [`${tx},${tz}`, piece])); // casa inteira trocada (grade de esgoto)
   for (let tx = 0; tx < room.width; tx++) {
@@ -103,6 +105,7 @@ export function buildRoom(room, opts = {}) {
       const cz = -halfD + TILE / 2 + tz * TILE;
       if (spikeAt.has(`${tx},${tz}`)) {
         const tile = place(group, 'floor_tile_big_spikes', cx, 0, cz);
+        spikeTiles.push(tile);
         const sp = tile.getObjectByName('spikes');
         spikes.push({ x: cx, z: cz, obj: sp, phase: spikeAt.get(`${tx},${tz}`), up: 0, hit: new Set() });
         continue;
@@ -228,6 +231,8 @@ export function buildRoom(room, opts = {}) {
   const light = { dim: 1 }; // Blecaute (Cajado Elétrico): 0 = tochas apagadas
   if (pools.length && !gfxAtStart.post) for (const pl of pools) group.add(poolDecal(pl)); // sem Ultra: poça simples
   if (mood === 'cracked') addRubble(group, room, halfW, halfD, usedDoors);
+  // v229 Ultra mais leve: piso, paredes do fundo/lados, tochas de parede e enfeites viram poucos pacotes de desenho.
+  mergeStatic(group, new Set([...front.map((f) => f.obj), ...spikeTiles]));
   return {
     mood, pools,
     room, group, halfW, halfD, colliders, doors, spikes, breakables, solids, torches, light,

@@ -17,6 +17,7 @@ import { onResize, dynRes } from './graphics.js';
 import { FLASH } from './characters.js';
 import { createLiveLight } from './livelight.js';
 import { initMaterials } from './materials.js';
+import { createShadowSched } from './lighter.js';
 
 // Números do visual (fácil de ajustar).
 export const ULTRA = {
@@ -31,6 +32,7 @@ export const ULTRA = {
   // (cores apagadas ganham cor, o laranja forte do chão acalma), menos tom laranja nas luzes.
   grade: { contrast: 1.24, saturation: 0.98, vibrance: 0.22, vignette: 0.26, cool: 0.05, warm: 0.025 },
   sharpen: 0.3,       // nitidez leve (limitada pelos vizinhos = sem halo); sobe se a resolução dinâmica baixar
+  aoScale: 0.5,       // v229 Ultra mais leve: cantos escuros calculados em meia resolução (são suaves; a diferença não aparece)
 };
 
 // Contraste, cor e vinheta (depois da conversão para a tela).
@@ -156,6 +158,9 @@ export function createUltra(renderer, scene, camera, lights) {
       hideFx(scene, hid);
       try { aoRender(...args); } finally { for (const o of hid) o.visible = true; }
     };
+    const aoSize = ao.setSize.bind(ao); // meia resolução (a mistura final continua na resolução cheia)
+    ao.setSize = (w, h) => aoSize(Math.max(1, Math.round(w * ULTRA.aoScale)), Math.max(1, Math.round(h * ULTRA.aoScale)));
+    ao.setSize(s0.w * s0.pr, s0.h * s0.pr);
     composer.addPass(ao);
   } catch (e) { ao = null; }
 
@@ -181,14 +186,16 @@ export function createUltra(renderer, scene, camera, lights) {
   resize();
   onResize.add(resize);
 
+  const shadows = createShadowSched(renderer, scene); // v229: sombras 1× por quadro; longe do movimento, quadros alternados
   const live = createLiveLight(scene); // Luz viva: magias e brilhos iluminam o chão (livelight.js)
   let tagAt = 0, lastNow = 0;
   return {
-    composer, bloom, ao, grade, finish, live, target: null,
+    composer, bloom, ao, grade, finish, live, shadows, target: null,
     render(now) {
       if (now - tagAt > 0.2) { tagAt = now; tagShadows(scene); } // coisas novas na cena
       live.update(Math.min(0.1, Math.max(0, now - lastNow)), this.target, now); lastNow = now;
       renderer.info.reset();
+      shadows.plan();
       composer.render();
     },
   };
