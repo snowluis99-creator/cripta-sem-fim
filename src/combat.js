@@ -624,7 +624,8 @@ export class Combat {
     this.wolf.onHit(p, e, step, died); // A Fera da Lua de Sangue: sangue enche a lua; frenesi cura
     if (step.heavy && st.burnDps > 0 && !died) { e.burn = 3; e.burnDps = st.burnDps; e.burnTick = 0.5; e.burnBy = p; }
     if (guardBreak && !opts.spell && !opts.noStagger) this.text.add('Guarda quebrada!', e.position, 'block', 3.3);
-    if (!opts.spell) this.vfx.sparks(chest, step.heavy ? 0xffb050 : 0xffffff, step.heavy ? 10 : 6);
+    if (!opts.spell) this.vfx.sparks(chest, step.heavy ? 0xffb050 : 0xffffff, step.heavy ? 6 : 3);
+    if (!opts.spell) this.vfx.cfx.hit(chest, nx, nz, { heavy: !!step.heavy, crit: crit2, kill: died }); // faíscas riscadas + lascas de osso
     if (this.log) this.log({ type: 'hit', enemy: e, dmg, died, spell: !!opts.spell });
     if (opts.ranged) this.endCounter(p, 1); // kunai/virote: o bônus do próximo golpe vale para este acerto
     if (died) this.killed(e, nx, nz, p);

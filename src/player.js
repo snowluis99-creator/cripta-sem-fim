@@ -1,5 +1,6 @@
 // Herói controlado pelo jogador: andar, mirar, combo, esquiva e bloqueio.
 import * as THREE from 'three';
+import { SwingTrail } from './combatfx.js';
 import { input } from './input.js';
 import { Animator } from './animation.js';
 import { makeCharacter, attachWeapon, makeFlashable, setFlash } from './characters.js';
@@ -766,6 +767,7 @@ export class Player {
     this.pulseGold();
     this.updateWall(dt);
     if (this.weapon) tickWeaponFx(this.weapon, dt);
+    (this.trail || (this.trail = new SwingTrail())).update(this, dt); // rastro da arma no golpe
   }
 
   updateBody(dt, camera, world) {

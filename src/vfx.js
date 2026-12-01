@@ -1,5 +1,6 @@
 // Efeitos visuais simples e baratos: onda de choque, faíscas, poeira, clarão.
 import * as THREE from 'three';
+import { CombatFx } from './combatfx.js';
 
 function softCircleTexture(inner, outer) {
   const c = document.createElement('canvas');
@@ -53,6 +54,7 @@ export class Vfx {
     this.flash = new THREE.PointLight(0xffa040, 0, 9, 1.6);
     scene.add(this.flash);
     this.flashTime = 0;
+    this.cfx = new CombatFx(scene, this); // rastro/lascas/faíscas riscadas/morte (combatfx.js)
   }
 
   add(obj, life, tick) {
@@ -100,6 +102,7 @@ export class Vfx {
       o.scale.setScalar(1.5 + 2.5 * k);
       o.material.opacity = 1 - k;
     });
+    this.flash.color.setHex(0xffa040);
     this.flash.position.set(pos.x, 1.5, pos.z);
     this.flashTime = 0.18;
   }
@@ -356,11 +359,13 @@ export class Vfx {
 
   // Remove tudo (troca de sala).
   clear() {
+    this.cfx.clear();
     for (const it of this.items) { this.scene.remove(it.obj); disposeObj(it.obj); }
     this.items.length = 0;
   }
 
   update(dt) {
+    this.cfx.update(dt);
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       it.age += dt;
