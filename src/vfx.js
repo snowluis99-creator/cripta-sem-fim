@@ -16,6 +16,24 @@ function softCircleTexture(inner, outer) {
   return t;
 }
 
+// Labareda em textura (cinza, a cor vem do material): gota macia, mais forte embaixo e afinando para cima.
+function flameTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 96;
+  const g = c.getContext('2d');
+  g.translate(32, 62); g.scale(1, 1.6);
+  const grad = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(235,235,235,0.85)');
+  grad.addColorStop(0.7, 'rgba(200,200,200,0.35)');
+  grad.addColorStop(1, 'rgba(160,160,160,0)');
+  g.fillStyle = grad;
+  g.fillRect(-32, -40, 64, 60);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // Anel desenhado em textura (borda clara, centro vazio).
 function ringTexture() {
   const c = document.createElement('canvas');
@@ -48,6 +66,7 @@ export class Vfx {
     this.sparkTex = softCircleTexture('rgba(255,240,190,1)', 'rgba(255,120,20,0)');
     this.dustTex = softCircleTexture('rgba(200,180,160,0.7)', 'rgba(120,100,90,0)');
     this.ringTex = ringTexture();
+    this.flameTex = flameTexture();
     this.iceTex = softCircleTexture('rgba(150,220,255,0.9)', 'rgba(60,140,255,0)');
     this.ringGeo = new THREE.PlaneGeometry(1, 1);
     // Uma luz reaproveitada para os clarões (não cria luzes novas durante o jogo).
@@ -70,7 +89,7 @@ export class Vfx {
   }
 
   // Golpe pesado: onda de choque no chão + faíscas + clarão.
-  heavyImpact(pos, scale = 1) {
+  heavyImpact(pos, scale = 1, soft = false) { // soft: sem o clarão grande e a luz (fogo da Maga)
     const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({
       map: this.ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
@@ -78,10 +97,11 @@ export class Vfx {
     ring.position.set(pos.x, 0.25, pos.z); // um pouco acima do piso (os pisos têm relevo)
     this.add(ring, 0.35, (o, k) => {
       o.scale.setScalar((0.6 + 4.2 * (1 - (1 - k) ** 3)) * scale);
-      o.material.opacity = 1 - k;
+      o.material.opacity = (soft ? 0.45 : 1) * (1 - k);
     });
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < (soft ? 8 : 14); i++) {
       const s = this.sprite(this.sparkTex);
+      if (soft) s.material.color.setHex(0xffb050);
       const a = Math.random() * Math.PI * 2;
       const sp = 4 + Math.random() * 6;
       const vel = new THREE.Vector3(Math.cos(a) * sp, 3 + Math.random() * 5, Math.sin(a) * sp);
@@ -95,6 +115,7 @@ export class Vfx {
         o.material.opacity = 1 - k;
       });
     }
+    if (soft) return;
     // Clarão no ponto do impacto (brilho grande que some rápido).
     const burst = this.sprite(this.sparkTex);
     burst.position.set(pos.x, 0.8, pos.z);
@@ -300,7 +321,7 @@ export class Vfx {
   }
 
   // Raio reto de magia (Grimório): feixe brilhante de a até b que afina e some.
-  beamLine(a, b, color = 0x4dff9a, width = 0.8) {
+  beamLine(a, b, color = 0x4dff9a, width = 0.8, op = 1, core = 0xffffff) {
     const len = a.distanceTo(b);
     const mid = a.clone().add(b).multiplyScalar(0.5);
     const mk = (w, c, op) => {
@@ -310,30 +331,53 @@ export class Vfx {
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
       return m;
     };
-    this.add(mk(width * 0.5, color, 0.55), 0.32, (o, k) => { o.material.opacity = 0.55 * (1 - k); o.scale.set(1 + k, 1, 1 + k); });
-    this.add(mk(width * 0.16, 0xffffff, 1), 0.22, (o, k) => { o.material.opacity = 1 - k; o.scale.set(1 - k * 0.8, 1, 1 - k * 0.8); });
+    this.add(mk(width * 0.5, color, 0.55 * op), 0.32, (o, k) => { o.material.opacity = 0.55 * op * (1 - k); o.scale.set(1 + k, 1, 1 + k); });
+    this.add(mk(width * 0.16, core, op), 0.22, (o, k) => { o.material.opacity = op * (1 - k); o.scale.set(1 - k * 0.8, 1, 1 - k * 0.8); });
+    if (op < 1) return; // versão suave (fogo da Maga): sem os clarões das faíscas, que acendiam o chão inteiro
     for (let i = 0; i < 8; i++) this.sparks(a.clone().lerp(b, Math.random()), color, 1);
     this.sparks(b, color, 6);
   }
 
   // Sopro de fogo em cone (Cajado de Fogo): chamas saindo do herói na direção do ângulo.
+  // Labaredas com mistura normal (não somam brilho, então nunca estouram a tela) + poucas faíscas que brilham.
   flameCone(pos, angle, range, half, color = 0xff7a2a, big = false, accent = 0xffd060) {
-    const n = big ? 26 : 16;
-    for (let i = 0; i < n; i++) {
-      const s = this.sprite(this.sparkTex);
+    const n = big ? 14 : 9, sparks = big ? 6 : 4;
+    const deep = new THREE.Color(color).multiplyScalar(0.75);
+    for (let i = 0; i < n + sparks; i++) {
+      const spark = i >= n;
+      const s = spark ? this.sprite(this.sparkTex) : this.sprite(this.flameTex, false);
       const a = angle + (Math.random() * 2 - 1) * half;
-      const sp = range * (2.4 + Math.random() * 1.2);
-      const vel = new THREE.Vector3(Math.sin(a) * sp, 0.6 + Math.random() * 1.2, Math.cos(a) * sp);
-      s.material.color.setHex(Math.random() < 0.35 ? accent : color);
+      const sp = range * (2.2 + Math.random() * 1.3);
+      const vel = new THREE.Vector3(Math.sin(a) * sp, 0.8 + Math.random() * 1.4, Math.cos(a) * sp);
+      if (spark) s.material.color.setHex(accent);
+      else if (Math.random() < 0.3) s.material.color.setHex(accent);
+      else s.material.color.copy(Math.random() < 0.5 ? deep : new THREE.Color(color));
       s.position.set(pos.x + Math.sin(angle) * 0.6, pos.y, pos.z + Math.cos(angle) * 0.6);
-      const size = (big ? 1.1 : 0.8) + Math.random() * 0.5;
-      this.add(s, 0.3 + Math.random() * 0.12, (o, k, dt) => {
+      const size = spark ? 0.25 + Math.random() * 0.15 : (big ? 0.85 : 0.65) + Math.random() * 0.35;
+      const op = spark ? 0.7 : 0.8, rot = (Math.random() - 0.5) * 0.6;
+      s.material.rotation = rot;
+      this.add(s, (spark ? 0.35 : 0.28) + Math.random() * 0.12, (o, k, dt) => {
         o.position.addScaledVector(vel, dt);
         vel.multiplyScalar(1 - 2.5 * dt);
-        o.scale.setScalar(size * (0.5 + k * 1.6));
-        o.material.opacity = (1 - k) * 0.95;
+        o.scale.set(size * (0.6 + k * 0.9), size * (0.8 + k * 1.4), 1);
+        o.material.opacity = (1 - k * k) * op;
       });
     }
+  }
+
+  // Uma labareda pequena que sobe do chão (fogo no chão: rastro, lava, poça).
+  flameLick(x, z, r, color = 0xff7a2a, accent = 0xffc050) {
+    const s = this.sprite(this.flameTex, false);
+    s.material.color.setHex(Math.random() < 0.35 ? accent : color);
+    const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r * 0.85;
+    s.position.set(x + Math.sin(a) * rr, 0.25, z + Math.cos(a) * rr);
+    const vy = 0.9 + Math.random() * 0.8, size = 0.35 + Math.random() * 0.3;
+    s.material.rotation = (Math.random() - 0.5) * 0.4;
+    this.add(s, 0.45 + Math.random() * 0.2, (o, k, dt) => {
+      o.position.y += vy * dt;
+      o.scale.set(size * (1 - k * 0.4), size * (1.3 + k * 0.6), 1);
+      o.material.opacity = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.85;
+    });
   }
 
   // Leque (cone) brilhante no chão: mostra a área do cone do Grimório.
@@ -348,13 +392,13 @@ export class Vfx {
   }
 
   // Anel colorido que se abre no chão (explosão de magia).
-  ring(pos, color, radius = 2) {
+  ring(pos, color, radius = 2, op = 1) {
     const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({
       map: this.ringTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(pos.x, 0.3, pos.z);
-    this.add(ring, 0.4, (o, k) => { o.scale.setScalar(radius * 2.2 * (0.3 + 0.7 * (1 - (1 - k) ** 2))); o.material.opacity = 1 - k; });
+    this.add(ring, 0.4, (o, k) => { o.scale.setScalar(radius * 2.2 * (0.3 + 0.7 * (1 - (1 - k) ** 2))); o.material.opacity = op * (1 - k); });
   }
 
   // Remove tudo (troca de sala).

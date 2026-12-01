@@ -8,7 +8,7 @@ import { getGlowTexture } from './dungeon/builder.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const ORANGE = 0xff7a2a, LAVA = 0xff4a10;
-const patchGeo = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
+const patchGeo = new THREE.PlaneGeometry(2.4, 2.4).rotateX(-Math.PI / 2); // brilho macio (textura redonda), sem borda dura
 const crackGeo = new THREE.BoxGeometry(1, 0.02, 0.1).translate(0.5, 0, 0);
 
 export function glow(color, size, opacity = 1, additive = true) {
@@ -118,27 +118,33 @@ export class FireProps {
 
   // ---------- Fogo no chão (Rastro de Chamas, lava do Vulcão, poça do barril) ----------
   patch(x, z, r, life, kind, by, hurt) {
-    const m = new THREE.Mesh(patchGeo, new THREE.MeshBasicMaterial({ color: kind === 'lava' ? LAVA : ORANGE, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const m = new THREE.Mesh(patchGeo, new THREE.MeshBasicMaterial({ map: getGlowTexture(), color: kind === 'lava' ? LAVA : ORANGE, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.position.set(x, 0.06 + Math.random() * 0.01, z); m.scale.setScalar(r);
     this.add(m);
     const pt = { x, z, r, life, age: 0, kind, by, hurt, tick: 0.15, m, fx: 0 };
     this.patches.push(pt);
     return pt;
   }
+  // Labareda pequena subindo da poça (mistura normal: muitas juntas não estouram a tela).
+  embers(f) {
+    this.c.vfx.flameLick(f.x, f.z, f.r, f.kind === 'lava' ? LAVA : ORANGE);
+  }
   inFire(x, z, pad = 0) {
     if (this.patches.some((f) => Math.hypot(x - f.x, z - f.z) < f.r + pad)) return true;
     return (this.c.fireFields || []).some((f) => Math.hypot(x - f.x, z - f.z) < f.r + pad); // Inferno
   }
   updatePatches(dt) {
+    let budget = 16; // no máximo 16 labaredas de chamas novos por quadro, some quantas poças houver
     for (const f of [...this.patches]) {
       f.age += dt; f.tick -= dt; f.fx -= dt;
       const left = f.life - f.age;
-      f.m.material.opacity = Math.min(1, f.age * 6, left * 2) * (0.38 + 0.12 * Math.sin(f.age * 17 + f.x));
+      // Brilho do chão mais fraco quando há outras poças por perto (o aditivo empilhado estourava a tela).
+      if (f.crowd === undefined || f.fx <= 0) f.crowd = this.patches.filter((o) => o !== f && Math.hypot(o.x - f.x, o.z - f.z) < (o.r + f.r) * 0.7).length;
+      f.m.material.opacity = Math.min(1, f.age * 6, left * 2) * (0.3 + 0.08 * Math.sin(f.age * 17 + f.x)) / (1 + f.crowd * 0.7);
       if (left <= 0) { this.patches.splice(this.patches.indexOf(f), 1); this.drop(f.m); continue; }
       if (f.fx <= 0) {
-        f.fx = 0.12 / Math.max(0.5, f.r);
-        const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * f.r;
-        this.c.vfx.flameCone(v3(f.x + Math.sin(a) * rr, 0.2, f.z + Math.cos(a) * rr), 0, 0.2, Math.PI, f.kind === 'lava' ? LAVA : ORANGE, false);
+        f.fx = (0.1 + Math.random() * 0.06) * (1 + f.crowd * 0.25) / Math.max(0.5, f.r);
+        if (budget-- > 0) this.embers(f);
       }
       if (f.tick > 0 || !f.hurt) continue;
       f.tick = 0.5;

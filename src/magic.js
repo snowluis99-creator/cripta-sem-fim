@@ -73,9 +73,10 @@ export function castSpell(combat, p, step) {
       // Cajado de Fogo: conjuração de fogo em linha reta (chama estreita + rastro no chão).
       if (gm > 1) c = { ...c, width: c.width * combat.genie.widthMul(p) };
       const far = fireLineLen(p, o.x, o.z, fx, fz); // Liberação Ardente: até a primeira parede
-      if (far) { len = far; combat.vfx.beamLine(new THREE.Vector3(o.x, 1.1, o.z), new THREE.Vector3(o.x + fx * len, 1.1, o.z + fz * len), 0xff5a1a, c.width * 1.1); }
+      if (far) { len = far; combat.vfx.beamLine(new THREE.Vector3(o.x, 1.1, o.z), new THREE.Vector3(o.x + fx * len, 1.1, o.z + fz * len), 0xff5a1a, c.width * 1.1, 0.3, 0xff9040); }
       combat.vfx.flameCone(new THREE.Vector3(p.position.x, 1.1, p.position.z), o.a, (far ? Math.min(len, 6) : len) + 0.9, THREE.MathUtils.degToRad(11), c.color, false);
-      combat.vfx.beamLine(new THREE.Vector3(o.x, 0.5, o.z), new THREE.Vector3(o.x + fx * len, 0.5, o.z + fz * len), 0xffb04a, c.width * 0.8);
+      combat.vfx.beamLine(new THREE.Vector3(o.x, 0.5, o.z), new THREE.Vector3(o.x + fx * len, 0.5, o.z + fz * len), 0xff7a2a, c.width * 0.8, 0.3, 0xff9040);
+      for (let i = 1; i <= 5; i++) combat.vfx.flameLick(o.x + fx * len * (i / 5.5), o.z + fz * len * (i / 5.5), c.width * 0.4, c.color);
       combat.props.hitLine(o.x, o.z, o.x + fx * len, o.z + fz * len, c.width, p);
       audio.play('swingHeavy', o.x, o.z);
       let hits = 0;
@@ -137,8 +138,8 @@ export function castSpell(combat, p, step) {
     const at = new THREE.Vector3(p.position.x, 0, p.position.z);
     combat.vfx.flameCone(new THREE.Vector3(p.position.x, 1.0, p.position.z), o.a, radius * 0.75, Math.PI, c.color, true);
     combat.vfx.flameCone(new THREE.Vector3(p.position.x, 0.6, p.position.z), o.a + Math.PI, radius * 0.6, Math.PI, 0xff7a2a, true);
-    combat.vfx.ring(at, c.color, radius);
-    combat.vfx.heavyImpact(at, radius / 2.3);
+    combat.vfx.ring(at, c.color, radius, 0.5);
+    combat.vfx.heavyImpact(at, radius / 2.3, true);
     combat.props.hitCircle(p.position.x, p.position.z, radius, p);
     audio.play('boom', o.x, o.z);
     if (st.w && st.w.fireField) addFireField(combat, p, p.position.x, p.position.z, radius * 0.8); // Inferno
