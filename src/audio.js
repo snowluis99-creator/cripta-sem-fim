@@ -166,6 +166,15 @@ function metal(A, t, base, dur, peak, out) {
 
 // ---------- Efeitos ----------
 export const SFX = {
+  drip: (A, t, o) => {          // goteira (clima): "plic" baixinho de gota na poça
+    const f = 900 + Math.random() * 500;
+    tone(A, t, 'sine', f, f * 2.1, 0.06, 0.07, o, 0.002);
+    tone(A, t + 0.05, 'sine', f * 1.5, f * 2.6, 0.05, 0.025, o, 0.002);
+  },
+  thunder: (A, t, o) => {       // trovão distante (Reino das Sombras)
+    hiss(A, t, 'lowpass', 320, 60, 0.6, 2.2, 0.32, o, 0.25);
+    hiss(A, t + 0.15, 'lowpass', 160, 50, 0.8, 1.6, 0.25, o, 0.1);
+  },
   swing: (A, t, o) => hiss(A, t, 'bandpass', 900, 2600, 1.4, 0.16, 0.5, o, 0.03),
   swingHeavy: (A, t, o) => { hiss(A, t, 'bandpass', 500, 1800, 1.2, 0.28, 0.7, o, 0.05); tone(A, t, 'sine', 160, 70, 0.25, 0.25, o, 0.04); },
   bladeSing: (A, t, o) => {     // Lâmina Cantante: a rapieira vibra (metal que canta)

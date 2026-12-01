@@ -747,7 +747,42 @@ function makeSkeletons(center) {
   return g;
 }
 
-export async function buildTitleScene() {
+// Ultra (materials.js): a armadura do cavaleiro e a espada viram metal, que reflete o "ambiente".
+// O ambiente da masmorra é de outra tela (outro renderer) e aqui não vale: o metal ficava preto.
+// A capa ganha o seu próprio ambiente de dia (céu azul em cima, grama embaixo, sol), só nos metais.
+function dayMetals(scene, renderer) {
+  if (!renderer) return;
+  let env = null;
+  const swap = (m) => {
+    if (!m || !m.userData || !m.userData.matUp || !m.metalnessMap) return m;
+    if (!env) {
+      const sc = new THREE.Scene();
+      sc.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `varying vec3 vP; void main(){ float y = normalize(vP).y;
+          vec3 sky = mix(vec3(0.75, 0.82, 0.92), vec3(0.42, 0.6, 0.95), smoothstep(0.0, 0.8, y));
+          vec3 gnd = mix(vec3(0.42, 0.45, 0.4), vec3(0.16, 0.26, 0.1), smoothstep(0.0, -0.5, y));
+          gl_FragColor = vec4(y > 0.0 ? sky : gnd, 1.0); }`,
+      })));
+      const sun = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 5.4, 4.4) }));
+      sun.position.set(-5, 5.5, 2); sc.add(sun);
+      const pm = new THREE.PMREMGenerator(renderer);
+      env = pm.fromScene(sc, 0.02).texture;
+      pm.dispose();
+    }
+    const c = m.clone(); // clone do materials.js refaz o remendo; o jogo continua com o material dele
+    c.envMap = env;
+    c.envMapIntensity = 1.35; // de dia: aço claro como antes (o céu é bem mais claro que a masmorra)
+    return c;
+  };
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+  });
+}
+
+export async function buildTitleScene(renderer) {
   await loadAll(TITLE_MODELS);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xb8cbe0, 60, 300);
@@ -802,6 +837,8 @@ export async function buildTitleScene() {
   // na frente da cripta (lado de quem olha), onde a névoa é mais rala
   const skC = crypt.position.clone().add(V(CAM_POS.x - crypt.position.x, 0, CAM_POS.z - crypt.position.z).setLength(48));
   const skels = makeSkeletons(skC); scene.add(skels);
+
+  dayMetals(scene, renderer);
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 1400);
   const _inv = new THREE.Quaternion(), _wl = new THREE.Vector3();

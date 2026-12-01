@@ -50,7 +50,7 @@ export class Title {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.view = await buildTitleScene();
+    this.view = await buildTitleScene(this.renderer);
     this.resize();
   }
 

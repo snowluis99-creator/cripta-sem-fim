@@ -6,6 +6,7 @@
 // Tudo é só visual (não muda o jogo). Gráficos Baixo: sem neblina rasteira e menos poeira/faíscas.
 import * as THREE from 'three';
 import { gfx } from './graphics.js';
+import { createWeather } from './weather.js';
 
 // 01/12: neblina de distância mais longe (a sala ficava escura demais no fundo).
 // Números de cada lugar (fácil de ajustar). fogFar = até onde se enxerga além do herói (menor = mais neblina).
@@ -186,6 +187,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
   const mists = [makeMist(0.28, 0.11, 0.05, 1), makeMist(0.85, 0.07, 0.035, 0.55), makeMist(1.7, 0.05, 0.025, 0.3)]; // 3ª = véu bem leve na altura do peito
   const sparks = makeSparks();
   scene.add(dust, sparks, ...mists);
+  const weather = createWeather(scene, { hemi, moon }); // clima: fachos de luz, goteiras, relâmpagos (weather.js)
 
   // Estado atual (vai até o alvo do andar aos poucos).
   const cur = {
@@ -239,7 +241,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
   };
 
   const api = {
-    dust, mists, sparks, cur, ATMOS,
+    dust, mists, sparks, cur, ATMOS, weather,
     get place() { return place; },
     get sparkCount() { let n = 0; for (let i = 0; i < SPARK_MAX; i++) if (S.life[i] > 0) n++; return n; },
     // dt = tempo real do quadro (0 = pausado). built = sala atual; where = 0 Taverna, 1–3 andares.
@@ -328,6 +330,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
         const a = sparks.geometry.attributes;
         a.position.needsUpdate = true; a.aCol.needsUpdate = true; a.aSA.needsUpdate = true;
       }
+      weather.update(dt, built, place, dim);
     },
     clear: true, // sala sem luta (main.js liga: limpa, Taverna, descanso) → a névoa se dissipa
     get haze() { return haze; },

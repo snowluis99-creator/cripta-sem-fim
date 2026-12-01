@@ -1,4 +1,5 @@
 // Herói controlado pelo jogador: andar, mirar, combo, esquiva e bloqueio.
+import { capeFix } from './capefix.js';
 import * as THREE from 'three';
 import { SwingTrail } from './combatfx.js';
 import { input } from './input.js';
@@ -156,6 +157,7 @@ export class Player {
     this.ux = null;            // avisos só para a tela deste jogador (vinheta, tremida, sem ouro...)
     this.bodyMats = makeFlashable(model).mats; // para piscar em vermelho ao apanhar
     brighten(model, this.hero.brighten);
+    capeFix(model); // calcanhar não atravessa a capa (capefix.js)
     this.glow = 0;
     this.attachArms();
     hero = this.hero;
@@ -244,6 +246,7 @@ export class Player {
     if (this.cape) tintCape(model, this.cape);
     this.bodyMats = makeFlashable(model).mats;
     brighten(model, this.hero.brighten);
+    capeFix(model); // calcanhar não atravessa a capa (capefix.js)
     this.glow = 0;
     this.attachArms();
     this.anim = new Animator(model);
