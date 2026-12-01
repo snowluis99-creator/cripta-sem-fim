@@ -9,15 +9,16 @@ import { gfx } from './graphics.js';
 
 // 01/12: neblina de distância mais longe (a sala ficava escura demais no fundo).
 // Números de cada lugar (fácil de ajustar). fogFar = até onde se enxerga além do herói (menor = mais neblina).
+const GHOST = 0x3dff8a; // 01/12: bolinhas em verde sobrenatural (pedido do dono), em todos os andares
 export const ATMOS = {
   0: { name: 'Taverna', fog: 0x120b06, fogNear: 4, fogFar: 70, sky: 0x8c7a66, ground: 0x2a1c10, moon: 0xffd2a0,
-    mist: 0x7a5a3a, mistA: 0.0, dust: 0xffd9a0, dustA: 0.95, rise: 0.05, sparks: 1 },
+    mist: 0x7a5a3a, mistA: 0.0, dust: GHOST, dustA: 0.95, rise: 0.05, sparks: 1 },
   1: { name: 'A Masmorra', fog: 0x0b0a0d, fogNear: 10, fogFar: 85, sky: 0x6f78a8, ground: 0x1a1210, moon: 0x9aa8ff,
-    mist: 0x6e6676, mistA: 0.2, dust: 0xd8ccb4, dustA: 0.75, rise: 0.08, sparks: 1 },
+    mist: 0x6e6676, mistA: 0.2, dust: GHOST, dustA: 0.75, rise: 0.08, sparks: 1 },
   2: { name: 'A Cripta', fog: 0x05120d, fogNear: 8, fogFar: 70, sky: 0x5d8f84, ground: 0x0e1a12, moon: 0x8affd0,
-    mist: 0x358a64, mistA: 0.27, dust: 0xa8f0c0, dustA: 0.85, rise: 0.12, sparks: 1 },
+    mist: 0x358a64, mistA: 0.27, dust: GHOST, dustA: 0.85, rise: 0.12, sparks: 1 },
   3: { name: 'O Reino das Sombras', fog: 0x07061a, fogNear: 6, fogFar: 62, sky: 0x6a5ad8, ground: 0x0c0820, moon: 0x9a8cff,
-    mist: 0x3a2f98, mistA: 0.24, dust: 0xc0b0ff, dustA: 0.8, rise: -0.1, sparks: 1 }, // sombras: a "poeira" cai como cinza
+    mist: 0x3a2f98, mistA: 0.24, dust: GHOST, dustA: 0.8, rise: -0.1, sparks: 1 }, // sombras: a "poeira" cai como cinza
 };
 const DUST_MAX = 260;
 const SPARK_MAX = 180;
@@ -69,7 +70,7 @@ function makeDust() {
         p.x += sin(t * 0.45 + aSeed.x * 6.283) * 0.7;
         p.z += cos(t * 0.35 + aSeed.x * 4.1) * 0.7;
         p.y += sin(t * 0.9 + aSeed.x * 9.0) * 0.15;
-        vLit = uColor * 0.5 + torchLight(p, 0.14) * uColor * 1.4;
+        vLit = uColor * 0.85 + torchLight(p, 0.14) * uColor * 1.1; // brilho próprio (verde sobrenatural)
         float tw = 0.55 + 0.45 * sin(uTime * 1.7 * aSeed.y + aSeed.x * 40.0);
         vA = uAlpha * aSeed.w * tw * smoothstep(0.0, 0.08, h) * smoothstep(1.0, 0.85, h);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);

@@ -7,7 +7,7 @@ export const RARITY = {
   common: { name: 'Comum', color: '#e9e4d8', weight: 70, price: 200 },
   rare: { name: 'Rara', color: '#5fb0ff', weight: 21, price: 300 },
   epic: { name: 'Épica', color: '#c27bff', weight: 8, price: 500 },
-  legendary: { name: 'Lendária', color: '#ffc24a', weight: 1, price: 1200 },
+  legendary: { name: 'Lendária', color: '#ffc24a', weight: 0.001, price: 1200 }, // 01/12: 0,001% por carta (pedido do dono)
   // Arriscada: sempre a 4ª carta (borda vermelha). Muito forte, mas com uma contrapartida. Não é vendida.
   risky: { name: 'Arriscada', color: '#ff4a4a', weight: 0, price: 0 },
   // Da sala "Bênção da Ultimate": melhoram a ultimate. Só saem lá (não vendem nem aparecem nas outras escolhas).
@@ -291,11 +291,12 @@ export function ensureEpic(picks, owned, rng = Math.random, block = 'shield') {
   return picks;
 }
 
-// Mercador: uma bênção de cada raridade (comum, rara, épica, lendária). Pula a raridade que não tiver mais nenhuma disponível.
+// Mercador: uma bênção de cada raridade (comum, rara, épica; lendária não). Pula a raridade que não tiver mais nenhuma disponível.
 export function rollShop(owned, rng = Math.random, block = 'shield') {
   const can = (b) => (owned[b.id] || 0) < b.max && fits(b, block) && !blocked(b, owned);
   const out = [];
   for (const r of ORDER) {
+    if (r === 'legendary') continue; // 01/12: o mercador não vende mais lendária (pedido do dono)
     const pool = BLESSINGS.filter((b) => b.rarity === r && can(b));
     if (pool.length) out.push(pool[Math.floor(rng() * pool.length)]);
   }
