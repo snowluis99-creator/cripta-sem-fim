@@ -3,7 +3,8 @@
 // - Cantos e encostos escurecidos (oclusão de ambiente, GTAO).
 // - Brilho (bloom) em tudo que é muito claro: fogo das tochas, magias, olhos, lâminas, ouro.
 // - Acabamento: contraste em curva, vibração, sombras puxando para o azul, luzes para o laranja, vinheta,
-//   bordas lisas (MSAA 4× + FXAA), nitidez leve e pontilhado contra faixas nos escuros (01/12).
+//   bordas lisas (MSAA 4×), nitidez leve e pontilhado contra faixas nos escuros (01/12).
+// 01/12 (v222): FXAA tirado — deixava tudo embaçado; nitidez sobe quando a resolução dinâmica baixa.
 // Só liga quando o jogo abre no Ultra (gfxAtStart.post); nos outros níveis nada daqui roda.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -12,8 +13,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { onResize } from './graphics.js';
+import { onResize, dynRes } from './graphics.js';
 import { FLASH } from './characters.js';
 
 // Números do visual (fácil de ajustar).
@@ -28,7 +28,7 @@ export const ULTRA = {
   // 01/12 Acabamento: contraste em curva (não esmaga o preto nem estoura o claro), vibração no lugar de saturação
   // (cores apagadas ganham cor, o laranja forte do chão acalma), menos tom laranja nas luzes.
   grade: { contrast: 1.24, saturation: 0.98, vibrance: 0.22, vignette: 0.26, cool: 0.05, warm: 0.025 },
-  sharpen: 0.32,      // nitidez depois da suavização de bordas (FXAA) — devolve o recorte dos contornos
+  sharpen: 0.3,       // nitidez leve (limitada pelos vizinhos = sem halo); sobe se a resolução dinâmica baixar
 };
 
 // Contraste, cor e vinheta (depois da conversão para a tela).
@@ -162,9 +162,6 @@ export function createUltra(renderer, scene, camera, lights) {
   const grade = new ShaderPass(GradeShader);
   for (const k of ['contrast', 'saturation', 'vibrance', 'vignette', 'cool', 'warm']) grade.uniforms[k].value = ULTRA.grade[k];
   composer.addPass(grade);
-  // 01/12 Acabamento: bordas lisas também onde as 4 amostras não chegam (contorno dos cantos escuros, brilhos, sombras finas)
-  const fxaa = new ShaderPass(FXAAShader);
-  composer.addPass(fxaa);
   const finish = new ShaderPass(FinishShader);
   finish.uniforms.sharpen.value = ULTRA.sharpen;
   composer.addPass(finish);
@@ -175,15 +172,15 @@ export function createUltra(renderer, scene, camera, lights) {
     composer.setSize(s.w, s.h);
     grade.uniforms.aspect.value = s.w / s.h;
     const px = 1 / Math.max(1, s.w * s.pr), py = 1 / Math.max(1, s.h * s.pr);
-    fxaa.uniforms.resolution.value.set(px, py);
     finish.uniforms.texel.value.set(px, py);
+    finish.uniforms.sharpen.value = ULTRA.sharpen * (1 + (1 - dynRes.scale) * 2.5); // resolução menor = mais nitidez
   };
   resize();
   onResize.add(resize);
 
   let tagAt = 0;
   return {
-    composer, bloom, ao, grade, fxaa, finish,
+    composer, bloom, ao, grade, finish,
     render(now) {
       if (now - tagAt > 0.2) { tagAt = now; tagShadows(scene); } // coisas novas na cena
       renderer.info.reset();

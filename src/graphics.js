@@ -41,7 +41,8 @@ export const dynRes = {
     const avg = this.acc / this.n; this.acc = 0; this.n = 0;
     if (this.cool > 0) return;
     let next = this.scale;
-    if (avg > 1 / 50) { next = Math.max(this.min, this.scale * 0.85); this.fast = 0; } // lento: −15%
+    const min = settings.gfx === 'ultra' ? 0.8 : this.min; // 01/12: no Ultra baixar até 60% deixava a imagem embaçada
+    if (avg > 1 / 50) { next = Math.max(min, this.scale * 0.85); this.fast = 0; } // lento: −15%
     else if (avg < 1 / 57) { if (++this.fast >= 4 && this.scale < 1) { next = Math.min(1, this.scale * 1.1); this.fast = 0; } } // 4 s com folga: +10%
     else this.fast = 0;
     if (next !== this.scale) { this.scale = next; this.cool = 1.5; if (this.apply) this.apply(); }
