@@ -7,7 +7,7 @@ export const RARITY = {
   common: { name: 'Comum', color: '#e9e4d8', weight: 70, price: 200 },
   rare: { name: 'Rara', color: '#5fb0ff', weight: 21, price: 300 },
   epic: { name: 'Épica', color: '#c27bff', weight: 8, price: 500 },
-  legendary: { name: 'Lendária', color: '#ffc24a', weight: 0.001, price: 1200 }, // 01/12: 0,001% por carta (pedido do dono)
+  legendary: { name: 'Lendária', color: '#ffc24a', weight: 0, price: 1200 }, // 01/12: chance fixa de 0,001% por carta (LEGEND_CHANCE, em pickByTier)
   // Arriscada: sempre a 4ª carta (borda vermelha). Muito forte, mas com uma contrapartida. Não é vendida.
   risky: { name: 'Arriscada', color: '#ff4a4a', weight: 0, price: 0 },
   // Da sala "Bênção da Ultimate": melhoram a ultimate. Só saem lá (não vendem nem aparecem nas outras escolhas).
@@ -251,8 +251,15 @@ const fits = (b, block) => {
 };
 // Sorteio por raridade (pedido do dono, 12/11): primeiro sorteia a raridade pela chance dela (70/21/8/1%),
 // só entre as raridades que ainda têm bênção disponível; depois uma bênção qualquer daquela raridade.
+// Lendária (01/12, pedido do dono): chance FIXA de 0,001% por carta em qualquer lugar (sala comum, rara ou chefe);
+// se não sair, sorteia entre as outras raridades pelos pesos delas.
+const LEGEND_CHANCE = 0.00001;
 function pickByTier(pool, rng) {
-  const tiers = ORDER.filter((t) => pool.some((b) => b.rarity === t));
+  let tiers = ORDER.filter((t) => pool.some((b) => b.rarity === t));
+  if (tiers.includes('legendary') && tiers.length > 1) {
+    if (rng() < LEGEND_CHANCE) tiers = ['legendary'];
+    else tiers = tiers.filter((t) => t !== 'legendary');
+  }
   const total = tiers.reduce((a, t) => a + RARITY[t].weight, 0);
   let r = rng() * total, tier = tiers[tiers.length - 1];
   for (const t of tiers) { r -= RARITY[t].weight; if (r <= 0) { tier = t; break; } }
