@@ -95,7 +95,7 @@ export function applyTorchQuality(torches) {
       const on = i < SHADOW_TORCHES;
       t.light.castShadow = on;
       if (on) {
-        t.light.shadow.mapSize.set(512, 512);
+        t.light.shadow.mapSize.set(1024, 1024); // 01/12 Acabamento: 512 deixava a borda da sombra em degraus
         t.light.shadow.bias = -0.004;
         t.light.shadow.normalBias = 0.03;
         t.light.shadow.camera.near = 0.3;

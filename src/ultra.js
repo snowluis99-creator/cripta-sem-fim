@@ -2,7 +2,8 @@
 // - Sombras de verdade das tochas (4 por sala, graphics.js) em heróis, inimigos e objetos.
 // - Cantos e encostos escurecidos (oclusão de ambiente, GTAO).
 // - Brilho (bloom) em tudo que é muito claro: fogo das tochas, magias, olhos, lâminas, ouro.
-// - Acabamento: contraste, sombras puxando para o azul, luzes para o laranja, vinheta nas bordas e bordas lisas.
+// - Acabamento: contraste em curva, vibração, sombras puxando para o azul, luzes para o laranja, vinheta,
+//   bordas lisas (MSAA 4× + FXAA), nitidez leve e pontilhado contra faixas nos escuros (01/12).
 // Só liga quando o jogo abre no Ultra (gfxAtStart.post); nos outros níveis nada daqui roda.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -11,6 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { onResize } from './graphics.js';
 import { FLASH } from './characters.js';
 
@@ -23,14 +25,17 @@ export const ULTRA = {
   torchMul: 1.25,     // tochas um pouco mais fortes para compensar o escuro
   bloom: { strength: 0.7, radius: 0.45, threshold: 0.88 },
   ao: { radius: 0.9, distanceExponent: 1.6, thickness: 1.5, scale: 1.25, blend: 0.6 },
-  grade: { contrast: 1.12, saturation: 1.05, vignette: 0.26, cool: 0.06, warm: 0.05 },
+  // 01/12 Acabamento: contraste em curva (não esmaga o preto nem estoura o claro), vibração no lugar de saturação
+  // (cores apagadas ganham cor, o laranja forte do chão acalma), menos tom laranja nas luzes.
+  grade: { contrast: 1.24, saturation: 0.98, vibrance: 0.22, vignette: 0.26, cool: 0.05, warm: 0.025 },
+  sharpen: 0.32,      // nitidez depois da suavização de bordas (FXAA) — devolve o recorte dos contornos
 };
 
 // Contraste, cor e vinheta (depois da conversão para a tela).
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    contrast: { value: 1 }, saturation: { value: 1 }, vignette: { value: 0 }, cool: { value: 0 }, warm: { value: 0 },
+    contrast: { value: 1 }, saturation: { value: 1 }, vibrance: { value: 0 }, vignette: { value: 0 }, cool: { value: 0 }, warm: { value: 0 },
     aspect: { value: 1 },
   },
   vertexShader: /* glsl */`
@@ -38,23 +43,56 @@ const GradeShader = {
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float contrast, saturation, vignette, cool, warm, aspect;
+    uniform float contrast, saturation, vibrance, vignette, cool, warm, aspect;
     varying vec2 vUv;
+    vec3 shoulder(vec3 x) { // claro demais entra devagar no branco (sem estourar)
+      vec3 o = x - 0.8;
+      return mix(x, 0.8 + 0.2 * (1.0 - exp(-max(o, 0.0) / 0.2)), step(0.8, x));
+    }
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       vec3 col = c.rgb;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = mix(vec3(l), col, saturation);
-      col = (col - 0.5) * contrast + 0.5;
+      // vibração: cor fraca ganha, cor já forte (laranja da tocha) quase não muda
+      float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b));
+      float sat = (mx - mn) / (mx + 1e-4);                     // saturação relativa (não depende do brilho)
+      float vib = vibrance * (0.5 - sat) * smoothstep(0.04, 0.25, l); // escuros não ganham cor (ficavam roxos)
+      col = mix(vec3(l), col, saturation + vib);
+      // contraste em curva: em volta do meio-tom, sem passar do preto
+      col = 0.42 * pow(max(col, 0.0) / 0.42, vec3(contrast));
+      col = shoulder(col);
       // sombras frias, luzes quentes
       float lw = smoothstep(0.0, 1.0, l);
-      col += vec3(-0.6, 0.1, 1.0) * cool * (1.0 - lw) * 0.25;
+      col += vec3(-0.45, 0.12, 0.7) * cool * (1.0 - lw) * 0.25;
       col += vec3(1.0, 0.45, -0.3) * warm * lw * 0.25;
       // vinheta oval
       vec2 d = (vUv - 0.5) * vec2(aspect, 1.0);
       float v = smoothstep(0.35, 1.05, length(d) * 1.25);
       col *= 1.0 - v * vignette;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+    }`,
+};
+
+// Último toque: nitidez leve (sem halo: limitada pelos vizinhos) + pontilhado invisível que tira as "faixas" nos escuros.
+const FinishShader = {
+  uniforms: { tDiffuse: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, sharpen: { value: 0 } },
+  vertexShader: GradeShader.vertexShader,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform vec2 texel;
+    uniform float sharpen;
+    varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, texel.y)).rgb;
+      vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, texel.y)).rgb;
+      vec3 e = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb;
+      vec3 w = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb;
+      vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
+      vec3 col = clamp(c + (4.0 * c - n - s - e - w) * sharpen * 0.25, lo, hi);
+      float r = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      col += (r - 0.5) / 255.0;
+      gl_FragColor = vec4(col, 1.0);
     }`,
 };
 
@@ -122,21 +160,30 @@ export function createUltra(renderer, scene, camera, lights) {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader);
-  for (const k of ['contrast', 'saturation', 'vignette', 'cool', 'warm']) grade.uniforms[k].value = ULTRA.grade[k];
+  for (const k of ['contrast', 'saturation', 'vibrance', 'vignette', 'cool', 'warm']) grade.uniforms[k].value = ULTRA.grade[k];
   composer.addPass(grade);
+  // 01/12 Acabamento: bordas lisas também onde as 4 amostras não chegam (contorno dos cantos escuros, brilhos, sombras finas)
+  const fxaa = new ShaderPass(FXAAShader);
+  composer.addPass(fxaa);
+  const finish = new ShaderPass(FinishShader);
+  finish.uniforms.sharpen.value = ULTRA.sharpen;
+  composer.addPass(finish);
 
   const resize = () => {
     const s = size();
     composer.setPixelRatio(s.pr);
     composer.setSize(s.w, s.h);
     grade.uniforms.aspect.value = s.w / s.h;
+    const px = 1 / Math.max(1, s.w * s.pr), py = 1 / Math.max(1, s.h * s.pr);
+    fxaa.uniforms.resolution.value.set(px, py);
+    finish.uniforms.texel.value.set(px, py);
   };
   resize();
   onResize.add(resize);
 
   let tagAt = 0;
   return {
-    composer, bloom, ao, grade,
+    composer, bloom, ao, grade, fxaa, finish,
     render(now) {
       if (now - tagAt > 0.2) { tagAt = now; tagShadows(scene); } // coisas novas na cena
       renderer.info.reset();
