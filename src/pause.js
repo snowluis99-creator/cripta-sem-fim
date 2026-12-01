@@ -4,7 +4,7 @@ import { settings } from './settings.js';
 import { GFX, GFX_LEVELS, gfxAtStart } from './graphics.js';
 
 const SLIDERS = [['master', 'Volume geral'], ['music', 'Música'], ['sfx', 'Efeitos e vozes']];
-const TOGGLES = [['shake', 'Tremida da câmera'], ['hints', 'Dicas de controle na tela']];
+const TOGGLES = [['shake', 'Tremida da câmera']]; // 01/12: opção da barra de comandos removida
 
 const KEYS = [
   ['WASD / setas', 'andar'], ['Mouse', 'mirar'], ['Clique', 'atacar (combo)'], ['Espaço', 'rolar'],

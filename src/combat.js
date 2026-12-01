@@ -88,6 +88,8 @@ export const FEEL = {
 
 // Números de dano (HTML por cima do jogo: nítido e barato).
 const SHOW_NUM = /^[+\-−]?\(?\d+\)?!?$/;
+// 01/12 (2º pedido): palavras de estado/efeito voltam (Atordoado!, Queimando!...).
+const STATUS = /^(Atordoad[oa]|Marcad[oa]|Desequilibrad[oa]|Queimando|Pres[oa]|Sangrando|Sangramento ×\d+|Derrubad[oa]|Desarmad[oa]|Envenenad[oa]|Paralisad[oa]|Congelad[oa]( ×\d+)?|Congelou|Cego|Molhad[oa]|Imune|Algemad[oa]|Agarrad[oa]|Abalad[oa]|Amedrontad[oa]s?|Medo|Pavor|Exposto|Enterrad[oa]|Pregad[oa]|Espetad[oa]|Domad[oa]|Convertid[oa]|Apaixonad[oa]|Encolheu|Interrompid[oa]|Frio ×\d+|Ancorad[oa]|Silenciad[oa]|Lentid[aã]o|Lento|Cegado|Na parede|Derreteu)!?$/;
 class FloatingText {
   constructor() {
     this.layer = document.getElementById('fxtext');
@@ -97,7 +99,8 @@ class FloatingText {
   // 01/12 interface limpa (pedido do dono): só números de dano/cura aparecem; palavras ("Atordoado!", "Pegou 2/5"...)
   // ficam de fora. Exceção: falas das cenas de história (classe 'story').
   add(text, pos, cls, height = 2.4) {
-    if (!SHOW_NUM.test(String(text).trim()) && !/\bstory\b/.test(cls || '')) return;
+    const t = String(text).trim();
+    if (!SHOW_NUM.test(t) && !STATUS.test(t) && !/\bstory\b/.test(cls || '')) return;
     const el = document.createElement('div');
     el.className = `ft ${cls}`;
     el.textContent = text;

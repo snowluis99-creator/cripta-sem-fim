@@ -413,8 +413,9 @@
   #title.leaving .ti-fade { opacity:1; transition:opacity .9s ease-in .5s; }
   #title.leaving .ti-name { opacity:0; }
   /* 01/12 Interface limpa (pedido do dono): menos texto na tela. Os textos continuam no código (testes e co-op), só não aparecem. */
-  #hud .hp-text, #hud .shield .pips b, #hud .ammo .apips b, #hud .ammo .ast, #hud .smoke .stx,
-  #hud .ult .ut, #hud .ult .uk, #hud .potions .key, #hud .ally .at, #hud .wave { display:none !important; }
+  #controls { display:none !important; } /* 01/12: barra de comandos removida (fica em Pausa → Controles) */
+  #hud .shield .pips b, #hud .ammo .apips b, #hud .ammo .ast, #hud .smoke .stx,
+  #hud .ult .ut, #hud .ult .uk, #hud .potions .key, #hud .ally .at { display:none !important; }
   #hud .ult.full .ub { animation:lowhp .6s infinite alternate; }
   #hud .smoke:not(.ready) .sic { opacity:.35; }
   #hud .soul.shake { animation:shake .35s; }
