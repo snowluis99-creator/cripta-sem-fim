@@ -16,9 +16,9 @@ import { FLASH } from './characters.js';
 
 // Números do visual (fácil de ajustar).
 export const ULTRA = {
-  ambient: 0.45,      // luz do céu (Alto: 0.3). 01/12: 0.24 deixava a sala escura demais
-  moon: 0.35,        // luz da lua (Alto: 0.25)
-  exposure: 1.25,
+  ambient: 0.41,      // luz do céu (Alto: 0.3). 01/12: 0.24 escuro demais; 0.45 claro demais
+  moon: 0.32,        // luz da lua (Alto: 0.25)
+  exposure: 1.14,    // 01/12: 1.25 ficou claro demais (escurecer só um pouco)
   flashMul: 0.45,    // inimigo piscando ao levar dano (no Ultra o brilho espalhava o branco)
   torchMul: 1.25,     // tochas um pouco mais fortes para compensar o escuro
   bloom: { strength: 0.7, radius: 0.45, threshold: 0.88 },

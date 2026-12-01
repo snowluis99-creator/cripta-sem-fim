@@ -27,13 +27,26 @@ const GOLD_REWARD = [600, 600]; // sala do ouro
 const FADE = 0.35;
 export const PLAYER_COLORS = { 1: 0xffa040, 2: 0x4aa0ff };
 
+// 01/12 (pedido do dono): os brilhos dos ícones das portas estavam com cores fortes demais.
+// Puxa a cor para o cinza (menos saturada) e deixa o brilho mais fraco; o modelo (moedas, poção…) fica igual.
+const SOFT = { gray: 0.55, dim: 0.6 };
+const tmpCol = new THREE.Color();
+function softIcon(icon) {
+  icon.traverse((o) => {
+    if (!o.isSprite) return;
+    const c = o.material.color, l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+    c.lerp(tmpCol.setRGB(l, l, l), SOFT.gray).multiplyScalar(SOFT.dim);
+  });
+  return icon;
+}
+
 // Ícones e nomes em cima das portas. infos[i] = { key, text, sp } (ou null). Usado também pelo Jogador 2.
 export function decorateDoors(scene, ui, built, infos) {
   const icons = [];
   built.doors.forEach((d, i) => {
     const info = infos[i];
     if (!info) return;
-    const icon = iconFor(info.key);
+    const icon = softIcon(iconFor(info.key));
     icon.position.set(d.x, 5.2, d.z + 1.2);
     scene.add(icon);
     icons.push(icon);
@@ -160,6 +173,7 @@ export class Run {
     this.clearRoom();
     this.node = node;
     this.doorsOpen = false;
+    this.cleared = !node.waves; // névoa da sala (atmos.js): some quando a luta acaba
     this.timers = [];
     this.roomVersion++;
     if (node.kind !== 'tavern') this.history.push(node.kind === 'combat' ? node.reward : node.kind);
@@ -313,6 +327,7 @@ export class Run {
 
   roomCleared() {
     const n = this.node, at = this.built.reward;
+    this.cleared = true;
     if (this.npc && this.npc.ally) this.npc.leave(); // luta acabou: o mercador contratado vai embora
     if (n.kind === 'boss' && this.floorNum >= 3) { this.victory(); return; } // o Ceifador: fim da partida
     darkRoomClear(this.combat, (u) => { u.die(); undeadDied(this.combat, u); }); // Dízimo / Rei dos Mortos (Cajado das Trevas)

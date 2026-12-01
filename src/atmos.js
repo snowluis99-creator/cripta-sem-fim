@@ -21,8 +21,10 @@ export const ATMOS = {
 };
 const DUST_MAX = 260;
 const SPARK_MAX = 180;
-const DUST_USE = 0.3;  // 01/12: "bolinhas demais" — 260 → ~80 pontinhos de poeira
-const SPARK_RATE = 2.5; // brasas por segundo por tocha (era 7)
+const DUST_USE = 0.12; // 01/12: "bolinhas demais" — 260 → ~80 → ~30 pontinhos de poeira (2ª vez)
+const SPARK_RATE = 1.2; // brasas por segundo por tocha (era 7, depois 2,5)
+// Névoa da luta (01/12, pedido do dono): bem fraquinha enquanto a sala tem inimigos; some devagar quando a sala é limpa.
+const HAZE = { fight: 1, clear: 0.15, inT: 2.5, outT: 0.45 }; // multiplicador da neblina rasteira; velocidade de entrar/sair
 const TORCHES = 6;
 
 const torchUniforms = () => ({
@@ -180,7 +182,7 @@ function makeSparks() {
 
 export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
   const dust = makeDust();
-  const mists = [makeMist(0.28, 0.11, 0.05, 1), makeMist(0.85, 0.07, 0.035, 0.55)];
+  const mists = [makeMist(0.28, 0.11, 0.05, 1), makeMist(0.85, 0.07, 0.035, 0.55), makeMist(1.7, 0.05, 0.025, 0.3)]; // 3ª = véu bem leve na altura do peito
   const sparks = makeSparks();
   scene.add(dust, sparks, ...mists);
 
@@ -191,7 +193,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
     fogNear: ATMOS[1].fogNear, fogFar: ATMOS[1].fogFar, mistA: ATMOS[1].mistA, dustA: ATMOS[1].dustA, rise: ATMOS[1].rise,
   };
   const tmpC = new THREE.Color();
-  let lastBuilt = null, place = 1, time = 0;
+  let lastBuilt = null, place = 1, time = 0, haze = 1;
   const lit = []; // tochas acesas desta sala: { tc, at: Vector3, out: Vector3, color, acc }
   // Faíscas
   const S = { n: 0, pos: sparks.geometry.attributes.position.array, col: sparks.geometry.attributes.aCol.array, sa: sparks.geometry.attributes.aSA.array,
@@ -241,7 +243,8 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
     get sparkCount() { let n = 0; for (let i = 0; i < SPARK_MAX; i++) if (S.life[i] > 0) n++; return n; },
     // dt = tempo real do quadro (0 = pausado). built = sala atual; where = 0 Taverna, 1–3 andares.
     update(dt, built, where) {
-      if (built !== lastBuilt) { const first = !lastBuilt; setRoom(built); if (first) dt = Math.max(dt, 10); }
+      if (built !== lastBuilt) { const first = !lastBuilt; setRoom(built); haze = api.clear ? HAZE.clear : HAZE.fight; if (first) dt = Math.max(dt, 10); }
+      { const goal = api.clear ? HAZE.clear : HAZE.fight; haze += (goal - haze) * (1 - Math.exp(-Math.min(dt, 0.1) * (api.clear ? HAZE.outT : HAZE.inT))); }
       place = ATMOS[where] ? where : 1;
       const P = ATMOS[place];
       const g = gfx();
@@ -287,7 +290,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
         const u = m.material.uniforms;
         u.uTime.value = time;
         u.uColor.value.copy(cur.mist);
-        u.uAlpha.value = cur.mistA * m.userData.alphaMul;
+        u.uAlpha.value = cur.mistA * m.userData.alphaMul * haze;
         for (let i = 0; i < TORCHES; i++) { u.tPos.value[i].copy(tP[i]); u.tCol.value[i].copy(tC[i]); }
         m.visible = visible && !low && u.uAlpha.value > 0.01;
       }
@@ -301,7 +304,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
           t.acc += dt * rate * (0.6 + Math.random() * 0.8);
           while (t.acc >= 1) { t.acc -= 1; spawn(t, false); }
           t.pop -= dt;
-          if (t.pop <= 0) { t.pop = 4 + Math.random() * 6; const n = low ? 1 : 2 + Math.floor(Math.random() * 2); for (let j = 0; j < n; j++) spawn(t, true); } // estalo da tocha
+          if (t.pop <= 0) { t.pop = 6 + Math.random() * 8; const n = low ? 1 : 1 + Math.floor(Math.random() * 2); for (let j = 0; j < n; j++) spawn(t, true); } // estalo da tocha
         }
         const drag = Math.exp(-dt * 1.2);
         for (let i = 0; i < SPARK_MAX; i++) {
@@ -325,6 +328,8 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
         a.position.needsUpdate = true; a.aCol.needsUpdate = true; a.aSA.needsUpdate = true;
       }
     },
+    clear: true, // sala sem luta (main.js liga: limpa, Taverna, descanso) → a névoa se dissipa
+    get haze() { return haze; },
     target: null, // ponto que a câmera olha (main.js liga em cam.target)
   };
   return api;

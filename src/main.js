@@ -48,6 +48,7 @@ import { RogueKit, ROGUE_MODELS, ammoInfo } from './rogue.js';
 import { gfxAtStart, bindRenderer, dynRes } from './graphics.js';
 import { createUltra } from './ultra.js';
 import { createAtmosphere } from './atmos.js';
+import { createWarmup } from './warmup.js';
 
 // Modo de teste: tecla I dentro do jogo (ou ?debug=1 local).
 let DEBUG = new URLSearchParams(location.search).has('debug') || location.hash.startsWith('#debug');
@@ -86,6 +87,8 @@ async function start() {
   const atmos = createAtmosphere(scene, { hemi, moon, camera: cam.camera, renderer }); // neblina e cor de cada andar, poeira, faíscas
   atmos.target = cam.target;
   state.atmos = atmos; // testes
+  const warm = createWarmup(renderer); // coisas novas aparecem sem travar (montagem do desenho em segundo plano)
+  state.warm = warm; // testes
   // Som: liga no primeiro clique/tecla (regra do navegador). Botão ♫ no canto troca: tudo / sem música / mudo.
   audio.boot();
   const music = new Music();
@@ -750,9 +753,10 @@ async function start() {
     { // Atmosfera: lugar atual (Taverna ou andar) e sala; pausado sozinho = parado.
       const src = mode === 'client' && client ? client.replica : run;
       const frozen = pause.visible && (mode === 'solo' || mode === 'local') && !selfTest.running;
+      atmos.clear = src.inTavern || (mode === 'client' && client ? ![...client.replica.enemies.values()].some((e) => e.code !== 1 && e.code !== 2) : run.cleared !== false);
       atmos.update(frozen ? 0 : realDt, src.built, src.inTavern ? 0 : (src.floorNum || 1));
     }
-    if (!bgFrame && !document.hidden && !document.body.classList.contains('mscene') && !title.visible) { if (ultra) ultra.render(performance.now() / 1000); else renderer.render(scene, cam.camera); } // menu aberto: a cena da cripta cobre tudo
+    if (!bgFrame && !document.hidden && !document.body.classList.contains('mscene') && !title.visible) { warm.check(scene, cam.camera); if (ultra) ultra.render(performance.now() / 1000); else renderer.render(scene, cam.camera); } // menu aberto: a cena da cripta cobre tudo
     state.frames++;
     if (DEBUG) {
       fpsAcc += realDt; if (!bgFrame) fpsFrames++;
