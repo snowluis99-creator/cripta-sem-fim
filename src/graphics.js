@@ -88,6 +88,9 @@ export function applyTorchQuality(torches) {
   for (const t of torches) {
     t.light.visible = keep.has(t);
     t.boost = (g.torches >= torches.length ? 1 : g.boost) * (gfxAtStart.post ? 1.15 : 1); // Ultra: tochas um pouco mais fortes no escuro
+    // 01/12: perto da tocha o herói estourava de brilho (luz caindo muito rápido com a distância).
+    // Ultra: a luz cai mais devagar e é mais fraca na fonte — longe fica quase igual, perto fica bem mais suave.
+    if (gfxAtStart.post && t.sprite) { t.light.decay = TORCH_DECAY; t.boost *= TORCH_SOFT; }
   }
   // Ultra: as SHADOW_TORCHES primeiras luzes fazem sombra (sempre a mesma quantidade = sem recompilar).
   if (gfxAtStart.post) {
@@ -106,6 +109,7 @@ export function applyTorchQuality(torches) {
   }
 }
 export const SHADOW_TORCHES = 4;
+export const TORCH_DECAY = 1.0, TORCH_SOFT = 0.3; // Ultra: queda da luz das tochas (era 1,8) e força na fonte
 
 // Renderizador: liga a resolução à configuração.
 export const onResize = new Set(); // pós-processamento do Ultra acompanha o tamanho
