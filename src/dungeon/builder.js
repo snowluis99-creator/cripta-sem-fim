@@ -252,9 +252,16 @@ export function buildRoom(room, opts = {}) {
     update(t, dt) {
       for (const tc of torches) {
         if (!tc.sprite) continue;
-        const f = Math.sin(t * 9 + tc.seed) * 0.5 + Math.sin(t * 23 + tc.seed * 2) * 0.3;
-        if (!tc.borrowed) tc.light.intensity = tc.base * (tc.boost || 1) * (1 + f * 0.12) * light.dim; // emprestada: luz da Maga no Blecaute
-        tc.sprite.scale.setScalar((1.15 + f * 0.12) * Math.max(0.02, light.dim));
+        const f = Math.sin(t * 9 + tc.seed) * 0.5 + Math.sin(t * 23 + tc.seed * 2) * 0.3 + Math.sin(t * 3.7 + tc.seed * 3) * 0.3;
+        const gust = -0.22 * Math.max(0, Math.sin(t * 0.83 + tc.seed)) ** 10; // de vez em quando a chama abaixa (corrente de ar)
+        if (!tc.borrowed) tc.light.intensity = tc.base * (tc.boost || 1) * (1 + f * 0.14 + gust) * light.dim; // emprestada: luz da Maga no Blecaute
+        tc.sprite.scale.setScalar((1.15 + f * 0.13 + gust * 0.8) * Math.max(0.02, light.dim));
+        // Luz viva (01/12): tocha que faz sombra balança um pouco = sombras dançando
+        if (tc.home && tc.light.castShadow && !tc.borrowed) {
+          const sx = Math.sin(t * 7.3 + tc.seed * 1.7) * 0.6 + Math.sin(t * 17 + tc.seed) * 0.4;
+          const sz = Math.sin(t * 6.1 + tc.seed * 2.3) * 0.6 + Math.sin(t * 13 + tc.seed * 0.5) * 0.4;
+          tc.light.position.set(tc.home.x + sx * 0.07, tc.home.y + f * 0.05, tc.home.z + sz * 0.07);
+        }
       }
       // Grades das portas descendo/subindo.
       for (const d of doors) {
@@ -284,5 +291,6 @@ function addTorch(group, x, z, rotY, color = 0xff8a3a) {
   const out = new THREE.Vector3(0, 0, 0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
   light.position.set(fx + out.x, fy, fz + out.z);
   group.add(light);
-  return { sprite, light, base: 28, seed: Math.random() * 100 };
+  sprite.userData.noLight = true; // a tocha já tem luz própria (livelight.js não usa)
+  return { sprite, light, base: 28, seed: Math.random() * 100, home: light.position.clone() };
 }

@@ -15,6 +15,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { onResize, dynRes } from './graphics.js';
 import { FLASH } from './characters.js';
+import { createLiveLight } from './livelight.js';
 
 // Números do visual (fácil de ajustar).
 export const ULTRA = {
@@ -178,11 +179,13 @@ export function createUltra(renderer, scene, camera, lights) {
   resize();
   onResize.add(resize);
 
-  let tagAt = 0;
+  const live = createLiveLight(scene); // Luz viva: magias e brilhos iluminam o chão (livelight.js)
+  let tagAt = 0, lastNow = 0;
   return {
-    composer, bloom, ao, grade, finish,
+    composer, bloom, ao, grade, finish, live, target: null,
     render(now) {
       if (now - tagAt > 0.2) { tagAt = now; tagShadows(scene); } // coisas novas na cena
+      live.update(Math.min(0.1, Math.max(0, now - lastNow)), this.target, now); lastNow = now;
       renderer.info.reset();
       composer.render();
     },

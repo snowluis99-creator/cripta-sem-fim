@@ -84,6 +84,7 @@ async function start() {
   const cam = createCamera();
   const ultra = gfxAtStart.post ? createUltra(renderer, scene, cam.camera, { hemi, moon }) : null; // Gráficos Ultra
   state.ultra = ultra; // testes
+  if (ultra) ultra.target = cam.target; // Luz viva: brilhos perto do herói primeiro
   const atmos = createAtmosphere(scene, { hemi, moon, camera: cam.camera, renderer }); // neblina e cor de cada andar, poeira, faíscas
   atmos.target = cam.target;
   state.atmos = atmos; // testes
