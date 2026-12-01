@@ -148,5 +148,5 @@ export class Title {
   }
 
   // Controle: A entra na cripta
-  nav(pressed) { if (this.visible && !this.busy && pressed('PadA')) this.enter(); }
+  nav(pressed) { if (this.visible && !this.busy && (pressed('PadA') || pressed('PadStart'))) this.enter(); }
 }

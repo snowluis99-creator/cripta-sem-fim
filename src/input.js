@@ -45,8 +45,11 @@ export function initInput(canvas) {
 // Lê os controles (chamar uma vez por quadro, antes de atualizar o jogo).
 // Co-op local (05/11): cada controle tem um dono. P1 = controle de índice slots.p1 (-1 = nenhum: só teclado/mouse),
 // P2 = slots.p2. Os botões do P1 viram "PadX", os do P2 "P2PadX"; os de qualquer controle também "AnyPadX" (menus).
-const PAD_NAMES = { 0: 'PadA', 1: 'PadB', 2: 'PadX', 3: 'PadY', 4: 'PadLB', 5: 'PadRB', 6: 'PadLT', 7: 'PadRT', 8: 'PadBack', 9: 'PadStart', 12: 'PadUp', 13: 'PadDown', 14: 'PadLeft', 15: 'PadRight' };
-const blankPad = () => ({ side: 0, connected: false, lx: 0, lz: 0, rx: 0, rz: 0, buttons: [], prev: [] });
+const PAD_NAMES = { 0: 'PadA', 1: 'PadB', 2: 'PadX', 3: 'PadY', 4: 'PadLB', 5: 'PadRB', 6: 'PadLT', 7: 'PadRT', 8: 'PadBack', 9: 'PadStart' };
+// Direções dos menus (direcional ou analógico esquerdo). Segurar repete: 1ª vez na hora, depois de 0,38 s a cada 0,12 s.
+const DIRS = [['PadUp', 12, (st) => st.lz < -0.6], ['PadDown', 13, (st) => st.lz > 0.6], ['PadLeft', 14, (st) => st.lx < -0.6], ['PadRight', 15, (st) => st.lx > 0.6]];
+const REPEAT_FIRST = 0.38, REPEAT_EVERY = 0.12;
+const blankPad = () => ({ side: 0, connected: false, lx: 0, lz: 0, rx: 0, rz: 0, buttons: [], prev: [], rep: [0, 0, 0, 0], held: [false, false, false, false], at: 0 });
 const pads = new Map();          // índice do controle -> estado
 const pad2 = blankPad();          // controle do Jogador 2 (co-op local)
 let local = false;                // co-op local ligado
@@ -64,10 +67,15 @@ function edges(st, prefix, out) {
     if (b) active = true;
     if (b && !st.prev[i] && PAD_NAMES[i]) out.push(PAD_NAMES[i]);
   });
-  // Analógico empurrado para os lados/cima/baixo conta como "apertou" (para navegar nos menus).
-  const side = st.lx < -0.6 ? -1 : st.lx > 0.6 ? 1 : 0;
-  if (side !== st.side) { if (side < 0) out.push('PadLeft'); if (side > 0) out.push('PadRight'); }
-  st.side = side;
+  // Direcional e analógico empurrado para os lados/cima/baixo contam como "apertou" (navegar nos menus); segurar repete.
+  const now = performance.now() / 1000, dt = st.at ? Math.min(0.1, now - st.at) : 0;
+  st.at = now;
+  DIRS.forEach(([name, btn, stickOn], i) => {
+    const on = !!st.buttons[btn] || stickOn(st);
+    if (on && !st.held[i]) { out.push(name); st.rep[i] = REPEAT_FIRST; }
+    else if (on) { st.rep[i] -= dt; if (st.rep[i] <= 0) { out.push(name); st.rep[i] = REPEAT_EVERY; } }
+    st.held[i] = on;
+  });
   return active;
 }
 function pollPad() {
@@ -157,7 +165,10 @@ export const input = {
     return ray.ray.intersectPlane(groundPlane, out);
   },
   // Solta tudo (abrir a pausa: o herói não sai andando sozinho).
-  clear() { down.clear(); pressed.clear(); mouse.left = mouse.right = false; },
+  clear() { down.clear(); pressed.clear(); mouse.left = mouse.right = false; this.holdDirs(); },
+  // Menu abriu com o analógico/direcional já empurrado (o herói estava andando): não fica pulando de opção;
+  // só conta de novo depois de soltar e empurrar outra vez.
+  holdDirs() { for (const st of pads.values()) st.held.forEach((h, i) => { if (h) st.rep[i] = Infinity; }); },
   // Chamar no fim de cada quadro.
   endFrame() { pressed.clear(); },
 };

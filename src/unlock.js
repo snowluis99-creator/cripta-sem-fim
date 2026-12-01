@@ -336,7 +336,7 @@ export class UnlockScene {
           </svg>
           <h2>${name} desbloquead${o}</h2>
           <p class="usub">Agora ${ele} pode descer à Cripta. Escolha-${o} na mesa da Taverna.</p>
-          <p class="uhint">Clique ou aperte E para continuar</p>
+          <p class="uhint">Clique, E ou A no controle para continuar</p>
         </div>
       </div>`;
     document.body.appendChild(el);

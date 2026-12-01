@@ -2,6 +2,8 @@
 // Visual: cena noturna da cripta com esqueletos (menuscene.js) e opções à esquerda com a espada apontando.
 import { menuScene } from './menuscene.js';
 
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // mesmas letras do código da sala (net.js)
+
 const SWORD = `<svg viewBox="0 0 96 44"><defs>
   <linearGradient id="msbl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7ff"/><stop offset=".5" stop-color="#b9c2d4"/><stop offset="1" stop-color="#7d8698"/></linearGradient>
   <linearGradient id="msgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#b8801f"/></linearGradient></defs>
@@ -41,6 +43,7 @@ export class Menu {
           <div class="rooms"></div>
           <p class="small">Ou digite o código:</p>
           <div class="row"><input maxlength="8" placeholder="ABCD" autocomplete="off" spellcheck="false"><button type="button" data-a="go">Entrar</button><button type="button" class="watch" data-a="gowatch">👁 Assistir</button></div>
+          <p class="small padcode" hidden>Controle: <b>↑↓</b> troca a letra · <b>←→</b> anda · <b>A</b> entra · <b>X</b> assiste · <b>B</b> sai</p>
           <button type="button" class="ghost" data-a="back">Voltar</button>
         </section>
         <section data-s="msg">
@@ -87,6 +90,7 @@ export class Menu {
     this.root.classList.remove('hide');
     this.root.querySelectorAll('section').forEach((s) => { s.hidden = s.dataset.s !== screen; });
     this.screen = screen;
+    if (this.codeEdit) this.endCode();
     menuScene.start();
     if (screen === 'join') setTimeout(() => this.$('input').focus(), 50);
     else requestAnimationFrame(() => { const it = this.items(); if (it[0]) it[0].focus({ preventScroll: true }); });
@@ -98,7 +102,7 @@ export class Menu {
   enter(go) { menuScene.spiral(() => { this.hide(); go(); }); }
   get busy() { return menuScene.busy; }
 
-  items() { const sec = this.root.querySelector(`section[data-s="${this.screen}"]`); return sec ? [...sec.querySelectorAll('button:not(:disabled)')] : []; }
+  items() { const sec = this.root.querySelector(`section[data-s="${this.screen}"]`); return sec ? [...sec.querySelectorAll('button:not(:disabled), input')] : []; }
   move(d) {
     const it = this.items(); if (!it.length) return;
     let i = it.indexOf(document.activeElement);
@@ -113,12 +117,47 @@ export class Menu {
   }
   // Controle: direcional cima/baixo, A escolhe, B volta
   nav(pressed) {
-    if (!this.visible || this.busy) return;
+    if (!this.visible || this.busy) { this.codeEdit = null; return; }
+    if (this.codeEdit) { this.codeNav(pressed); return; }
     if (pressed('PadDown')) this.move(1);
     if (pressed('PadUp')) this.move(-1);
-    if (pressed('PadA') && document.activeElement && document.activeElement.tagName === 'BUTTON' && this.root.contains(document.activeElement)) document.activeElement.click();
+    const el = document.activeElement && this.root.contains(document.activeElement) ? document.activeElement : null;
+    if (pressed('PadA') && el && el.tagName === 'BUTTON') el.click();
+    else if (pressed('PadA') && el && el.tagName === 'INPUT') this.startCode();
     if (pressed('PadB')) this.fire(this.screen === 'main' ? 'field' : this.screen === 'msg' ? 'msgok' : 'back');
   }
+
+  // Código da sala pelo controle: 4 letras; cima/baixo troca a letra, esquerda/direita anda, A entra, X assiste, B sai.
+  startCode() {
+    const inp = this.$('input');
+    const v = inp.value.toUpperCase().split('').filter((c) => CODE_CHARS.includes(c)).join('').slice(0, 4);
+    inp.value = v.padEnd(4, 'A');
+    this.codeEdit = { pos: Math.min(v.length, 3) };
+    this.$('.padcode').hidden = false;
+    menuScene.sfx.tick();
+    this.codeSel();
+  }
+  codeSel() {
+    const inp = this.$('input');
+    inp.focus({ preventScroll: true });
+    try { inp.setSelectionRange(this.codeEdit.pos, this.codeEdit.pos + 1); } catch (e) { /* nada */ }
+  }
+  endCode() { this.codeEdit = null; this.$('.padcode').hidden = true; }
+  codeNav(pressed) {
+    const inp = this.$('input'), ce = this.codeEdit;
+    if (this.screen !== 'join') { this.endCode(); return; }
+    const chars = inp.value.padEnd(4, 'A').slice(0, 4).split('');
+    const turn = (d) => { const i = CODE_CHARS.indexOf(chars[ce.pos]); chars[ce.pos] = CODE_CHARS[(Math.max(0, i) + d + CODE_CHARS.length) % CODE_CHARS.length]; inp.value = chars.join(''); menuScene.sfx.tick(); };
+    if (pressed('PadUp')) turn(1);
+    if (pressed('PadDown')) turn(-1);
+    if (pressed('PadLeft')) { ce.pos = Math.max(0, ce.pos - 1); menuScene.sfx.tick(); }
+    if (pressed('PadRight')) { ce.pos = Math.min(3, ce.pos + 1); menuScene.sfx.tick(); }
+    if (pressed('PadA')) { this.endCode(); menuScene.sfx.confirm(); this.fire('join', inp.value); return; }
+    if (pressed('PadX')) { this.endCode(); menuScene.sfx.confirm(); this.fire('watch', inp.value); return; }
+    if (pressed('PadB')) { this.endCode(); this.codeSelDone(); return; }
+    this.codeSel();
+  }
+  codeSelDone() { const inp = this.$('input'); inp.focus({ preventScroll: true }); try { inp.setSelectionRange(4, 4); } catch (e) { /* nada */ } }
 
   setCoop(available, note = '') {
     this.root.querySelectorAll('[data-a="host"], [data-a="join"]').forEach((b) => { b.disabled = !available; });

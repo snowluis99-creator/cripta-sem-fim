@@ -121,6 +121,7 @@ export class Ui {
     this.highlight(0);
     this.choiceEl.classList.remove('confirm');
     this.choiceEl.classList.add('show');
+    input.holdDirs(); // analógico já empurrado não fica pulando de carta
     this.navCooldown = 0.25; // evita escolher sem querer com o clique/tecla que abriu o menu
   }
 
@@ -147,6 +148,7 @@ export class Ui {
     this.choiceEl.classList.toggle('p2', who === 2);
     this.highlight(0);
     this.choiceEl.classList.add('show', 'confirm');
+    input.holdDirs(); // analógico já empurrado não fica pulando de carta
     this.navCooldown = 0.25;
   }
 
@@ -206,8 +208,8 @@ export class Ui {
       return;
     }
     for (let i = 0; i < n; i++) if (input.wasPressed(`Digit${i + 1}`) || input.wasPressed(`Numpad${i + 1}`)) { this.pick(i); return; }
-    const left = input.wasPressed('ArrowLeft') || input.wasPressed('KeyA') || input.wasPressed('PadLeft');
-    const right = input.wasPressed('ArrowRight') || input.wasPressed('KeyD') || input.wasPressed('PadRight');
+    const left = input.wasPressed('ArrowLeft') || input.wasPressed('KeyA') || input.wasPressed('PadLeft') || input.wasPressed('PadUp');
+    const right = input.wasPressed('ArrowRight') || input.wasPressed('KeyD') || input.wasPressed('PadRight') || input.wasPressed('PadDown');
     if (left) this.highlight((this.choice.index + n - 1) % n);
     if (right) this.highlight((this.choice.index + 1) % n);
     if (this.choice.confirm && (input.wasPressed('Escape') || input.wasPressed('PadB'))) { this.navCooldown = 0; this.pick(1); return; }

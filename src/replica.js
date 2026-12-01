@@ -144,6 +144,7 @@ export class Replica {
     this.clear();
     this.rv = s.rv;
     const [roomId, slots, infos] = s.rm;
+    this.floorNum = s.rm[3] || 1; // atmosfera do andar
     const room = coopRoom(roomId); // co-op: sala um pouco maior (igual ao anfitrião)
     if (!room) return;
     const built = buildRoom(room, { doors: slots });

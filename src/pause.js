@@ -16,6 +16,7 @@ const P2KEYS = [
 const PAD = [
   ['Analógico esq.', 'andar'], ['Analógico dir.', 'mirar'], ['X / RB', 'atacar (combo)'], ['A', 'rolar'],
   ['LB / LT', 'bloquear'], ['Y', 'poção / usar'], ['RT', 'ultimate'], ['Start', 'pausa'],
+  ['Direcional / analógico', 'menus: escolher'], ['A / B', 'menus: confirmar / voltar'],
 ];
 
 export class PauseMenu {
@@ -196,6 +197,7 @@ export class PauseMenu {
       el.value = v;
     }
     if (el && el.dataset.g && (pressed('PadLeft') || pressed('PadRight'))) this.cycleGfx(pressed('PadRight') ? 1 : -1);
+    if (el && el.dataset.t && (pressed('PadLeft') || pressed('PadRight'))) settings.set(el.dataset.t, !settings[el.dataset.t]);
     if (pressed('PadA') && el && el.tagName === 'BUTTON') el.click();
     if (pressed('PadB')) this.back();
   }
