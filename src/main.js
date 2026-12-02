@@ -144,6 +144,7 @@ async function start() {
   const waves = new WaveManager({ combat, vfx, hud, player, world });
   const ui = new Ui();
   const run = new Run({ scene, player, combat, waves, world, vfx, debris, hud, ui, cam });
+  run.warm = warm; // transição: espera o desenho das coisas novas ficar pronto
   const team = new Teamwork({ scene, combat, run, hud, vfx, cam, world }); // jogadas em dupla (co-op)
   const ult = new Ultimates({ combat, vfx, hud, run, cam, flash: (c, t) => team.flash(c, t) }); // ultimate (R / RT)
   combat.ult = ult; // cenas que congelam o jogo (Vassalo)
@@ -757,7 +758,7 @@ async function start() {
       atmos.clear = src.inTavern || (mode === 'client' && client ? ![...client.replica.enemies.values()].some((e) => e.code !== 1 && e.code !== 2) : run.cleared !== false);
       atmos.update(frozen ? 0 : realDt, src.built, src.inTavern ? 0 : (src.floorNum || 1));
     }
-    if (!bgFrame && !document.hidden && !document.body.classList.contains('mscene') && !title.visible) { warm.check(scene, cam.camera); if (ultra) ultra.render(performance.now() / 1000); else renderer.render(scene, cam.camera); } // menu aberto: a cena da cripta cobre tudo
+    if (!bgFrame && !document.hidden && !document.body.classList.contains('mscene') && !title.visible) { warm.check(scene, cam.camera, ultra ? ultra.composer.readBuffer : null); if (ultra) ultra.render(performance.now() / 1000); else renderer.render(scene, cam.camera); } // menu aberto: a cena da cripta cobre tudo
     state.frames++;
     if (DEBUG) {
       fpsAcc += realDt; if (!bgFrame) fpsFrames++;

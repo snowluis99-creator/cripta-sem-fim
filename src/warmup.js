@@ -4,13 +4,14 @@
 // escondidos (só eles, por alguns quadros) e pede para montar em segundo plano; quando fica pronto, mostra.
 // Usa a camada 0 da câmera para esconder (não mexe em .visible, que o jogo usa).
 export function createWarmup(renderer) {
-  const seen = new Set();       // "jeitos" de desenhar já montados
-  const known = new WeakSet();   // materiais já conferidos (não segura memória)
+  let seen = new Set();       // "jeitos" de desenhar já montados
+  let known = new WeakSet();   // materiais já conferidos (não segura memória)
   const gl = renderer.getContext();
   const parallel = !!(gl && gl.getExtension && gl.getExtension('KHR_parallel_shader_compile'));
   const MAX_WAIT = 1200; // ms: mostra de qualquer jeito depois disso
   let batches = [];      // { list: [obj, mask], until, done }
   const fresh = [];
+  let lightKey = '';
   // "Jeito" de desenhar: o que muda o shader (tipo, texturas, sombra, esqueleto…). Materiais iguais nesse jeito
   // reaproveitam o mesmo shader e não travam.
   const sig = (o, m) => {
@@ -27,7 +28,11 @@ export function createWarmup(renderer) {
   const api = {
     enabled: parallel, // sem montagem em segundo plano não adianta esconder (a espera seria a mesma)
     hidden: 0,
-    check(scene, camera) {
+    lightChanges: 0,
+    // target: onde a cena é desenhada de verdade (Ultra = a tela intermediária dos efeitos). O desenho montado
+    // precisa ser o mesmo jeito (cores lineares, sem tom final); antes montava o da tela direta e, ao mostrar,
+    // o jogo montava de novo na hora = a travada ao entrar nas salas (02/12, v234).
+    check(scene, camera, target = null) {
       const now = performance.now();
       // Lotes prontos (ou que demoraram demais): mostra os objetos de volta.
       if (batches.length) {
@@ -39,6 +44,16 @@ export function createWarmup(renderer) {
         });
       }
       if (!api.enabled) return;
+      // Quantas luzes (e sombras) a cena tem também muda o desenho: saindo da Taverna para a 1ª sala, tudo
+      // precisava ser montado de novo. Mudou = trata tudo como novo (02/12, v234).
+      let pl = 0, ps = 0, sl = 0, ss = 0, dl = 0, ds = 0, hl = 0;
+      scene.traverseVisible((o) => {
+        if (!o.isLight || !o.layers.test(camera.layers)) return;
+        if (o.isPointLight) { pl++; if (o.castShadow) ps++; } else if (o.isSpotLight) { sl++; if (o.castShadow) ss++; }
+        else if (o.isDirectionalLight) { dl++; if (o.castShadow) ds++; } else if (o.isHemisphereLight) hl++;
+      });
+      const lk = `${pl},${ps},${sl},${ss},${dl},${ds},${hl}`;
+      if (lk !== lightKey) { if (lightKey) { seen = new Set(); known = new WeakSet(); } lightKey = lk; api.lightChanges++; api.lightKey = lk; }
       fresh.length = 0;
       scene.traverseVisible((o) => {
         if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || o.layers.mask === 0) return;
@@ -56,7 +71,11 @@ export function createWarmup(renderer) {
       api.hidden += b.list.length;
       batches.push(b);
       proxy.children = b.list.map(([o]) => o); // monta só os novos (as luzes vêm da cena)
-      try { renderer.compileAsync(proxy, camera, scene).then(() => { b.done = true; }, () => { b.done = true; }); } catch (e) { b.done = true; }
+      const prevRT = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(target);
+        renderer.compileAsync(proxy, camera, scene).then(() => { b.done = true; }, () => { b.done = true; });
+      } catch (e) { b.done = true; } finally { renderer.setRenderTarget(prevRT); }
     },
   };
   return api;

@@ -795,12 +795,18 @@ export class Run {
       tr.swapped = true;
       this.step++;
       this.doorsOpen = false;
-      if (tr.node.kind === 'exit') { this.nextFloor(); this.ui.fade(false); return; }
-      if (tr.node.kind === 'descend') { this.beginDescent(); this.ui.fade(false); return; }
-      this.enter(tr.node, true);
-      this.ui.fade(false);
+      if (tr.node.kind === 'exit') this.nextFloor();
+      else if (tr.node.kind === 'descend') this.beginDescent();
+      else this.enter(tr.node, true);
+      tr.swapAt = tr.t;
     }
-    if (tr.swapped && tr.t >= FADE + 0.25) {
+    // Tela escura um pouquinho mais enquanto a placa de vídeo monta o desenho das coisas novas da sala
+    // (warmup.js; no máximo 1,2 s): a sala aparece pronta, sem travada (02/12, v234).
+    if (tr.swapped && tr.shownAt == null) {
+      const w = tr.t - tr.swapAt;
+      if (w > 0.06 && (!(this.warm && this.warm.hidden > 0) || w > 1.2)) { tr.shownAt = tr.t; this.ui.fade(false); }
+    }
+    if (tr.shownAt != null && tr.t >= tr.shownAt + 0.25) {
       this.transition = null;
       for (const p of this.players) p.frozen = false;
     }
