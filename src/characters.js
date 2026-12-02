@@ -15,6 +15,7 @@ export function attachWeapon(model, boneName, weapon) {
   const w = buildWeapon(weapon);
   if (weapon.scale) w.scale.setScalar(weapon.scale);
   w.rotation.set(...weapon.rot.map((d) => THREE.MathUtils.degToRad(d)));
+  if (weapon.pos) { w.position.set(...weapon.pos); w.userData.basePos = weapon.pos; } // escudo afastado do antebraço (v235)
   bone.add(w);
   return w;
 }

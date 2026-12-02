@@ -2,13 +2,16 @@
 // Cada herói começa com uma arma e pode comprar mais na Taverna (WEAPONS). Nenhuma é melhor que a outra:
 // cada uma muda o jeito de jogar (combo, alcance, área, velocidade, com ou sem escudo).
 
+// Escudo do Cavaleiro um pouco para fora da mão: antes o antebraço atravessava e aparecia por cima (v235).
+export const SHIELD_POS = [0, 0, 0.13];
+
 export const HEROES = {
   knight: {
     name: 'Cavaleiro',
     model: 'heroes/Knight.glb',
     weapons: {
       right: { model: 'weapons/heroes/sword_1handed.gltf', rot: [0, 0, 0] },
-      left: { model: 'weapons/heroes/shield_badge_color.gltf', rot: [0, 0, 0] },
+      left: { model: 'weapons/heroes/shield_badge_color.gltf', rot: [0, 0, 0], pos: SHIELD_POS },
     },
     radius: 0.6,          // tamanho do corpo para colisão
     maxHp: 100,
@@ -160,7 +163,7 @@ export const WEAPONS = {
       set: {
         weapons: {
           right: { flail: true, rot: [0, 0, 0], tip: 1.6 },
-          left: { model: 'weapons/heroes/shield_badge_color.gltf', rot: [0, 0, 0] },
+          left: { model: 'weapons/heroes/shield_badge_color.gltf', rot: [0, 0, 0], pos: SHIELD_POS },
         },
         combo: [
           { clip: 'Melee_1H_Attack_Slice_Horizontal', speed: 1.0, hit: 0.26, end: 0.66, window: 0.34, lunge: 0.2, damage: 7 },
@@ -190,7 +193,7 @@ export const WEAPONS = {
       set: {
         weapons: {
           right: { model: 'weapons/extra/fistweapon_A.gltf', rot: [0, 0, 0], tip: 0.3, scale: 1.5, gold: true },
-          left: { model: 'weapons/heroes/shield_round.gltf', rot: [0, 0, 0], scale: 0.72 },
+          left: { model: 'weapons/heroes/shield_round.gltf', rot: [0, 0, 0], scale: 0.72, pos: SHIELD_POS },
         },
         combo: [
           { clip: 'Melee_Unarmed_Attack_Punch_A', speed: 1.9, hit: 0.38, end: 0.6, window: 0.44, lunge: 0.25, damage: 8 },

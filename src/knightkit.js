@@ -87,6 +87,8 @@ function swapHands(p, on) {
   // Espada na esquerda: lâmina para cima (a mão esquerda é espelhada).
   p.weapon.rotation.set(0, on ? Math.PI : 0, 0);
   p.shieldMesh.rotation.set(0, on ? Math.PI : 0, 0);
+  const bp = p.shieldMesh.userData.basePos; // escudo afastado do antebraço: do outro lado na mão direita
+  if (bp) p.shieldMesh.position.set(on ? -bp[0] : bp[0], bp[1], on ? -bp[2] : bp[2]);
   k.swapMesh = on ? p.weapon : null;
 }
 

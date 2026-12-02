@@ -21,6 +21,7 @@ import { WEAPON_PRICE, ownsWeapon, equippedWeapon, ownKey, eqKey, WEAPONS, HEROE
 import { UnlockScene } from './unlock.js';
 import { darkRoomClear, darkCarryOut, darkCarryIn } from './darkkit.js';
 import { undeadDied } from './undead.js';
+import { makeEnemyDummies } from './prewarm.js';
 
 const PRICES = { potion: 150 };
 const GOLD_REWARD = [600, 600]; // sala do ouro
@@ -799,12 +800,24 @@ export class Run {
       else if (tr.node.kind === 'descend') this.beginDescent();
       else this.enter(tr.node, true);
       tr.swapAt = tr.t;
+      // 1ª sala da partida: monta o desenho de todos os inimigos agora, com a tela escura (prewarm.js)
+      if (this.warm && this.warm.enabled && !this.prewarmed && !this.inTavern) {
+        this.prewarmed = true;
+        tr.dummies = makeEnemyDummies();
+        this.scene.add(tr.dummies);
+      }
     }
     // Tela escura um pouquinho mais enquanto a placa de vídeo monta o desenho das coisas novas da sala
     // (warmup.js; no máximo 1,2 s): a sala aparece pronta, sem travada (02/12, v234).
     if (tr.swapped && tr.shownAt == null) {
       const w = tr.t - tr.swapAt;
-      if (w > 0.06 && (!(this.warm && this.warm.hidden > 0) || w > 1.2)) { tr.shownAt = tr.t; this.ui.fade(false); }
+      tr.calm = this.warm && this.warm.hidden > 0 ? 0 : (tr.calm || 0) + 1; // quadros seguidos sem nada esperando
+      const ready = tr.dummies ? w > 0.35 && tr.calm >= 4 : w > 0.06 && tr.calm >= 1;
+      if (ready || w > (tr.dummies ? 2 : 1.2)) {
+        tr.shownAt = tr.t;
+        if (tr.dummies) { this.scene.remove(tr.dummies); tr.dummies = null; }
+        this.ui.fade(false);
+      }
     }
     if (tr.shownAt != null && tr.t >= tr.shownAt + 0.25) {
       this.transition = null;
