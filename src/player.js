@@ -9,6 +9,7 @@ import { baseStats } from './blessings.js';
 import { audio } from './audio.js';
 import { initShield, updateShield, shieldMax, shieldVisual } from './shield.js';
 import { heroWith, HEROES } from './heroes.js';
+import { skinHero, onSwordBlessing } from './swordskins.js';
 import { applyWeaponMods } from './weaponbless.js';
 import { instance } from './assets.js';
 import { tickWeaponFx } from './weaponfx.js';
@@ -194,6 +195,7 @@ export class Player {
   attachArms() {
     const ws = this.hero.weapons;
     this.weapon = ws.right ? attachWeapon(this.model, 'handslot.r', ws.right) : null;
+    this.weaponModel = ws.right ? ws.right.model : null;
     this.glowMats = [];
     if (this.weapon) {
       // Material próprio da arma (para brilhar sem afetar outras peças).
@@ -238,7 +240,7 @@ export class Player {
     eleReset(this);
     fireReset(this); rogueReset(this); kunaiReset(this); clawReset(this); rapReset(this); rap2Reset(this); flail2Reset(this); boltReset(this);
     this.heroId = heroId;
-    this.hero = applyWeaponMods(heroWith(heroId, wid), this.stats.w);
+    this.hero = skinHero(this, applyWeaponMods(heroWith(heroId, wid), this.stats.w));
     const model = instance(this.hero.model);
     model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     this.group.add(model);
@@ -306,7 +308,7 @@ export class Player {
     eleReset(this);
     fireReset(this); rogueReset(this); kunaiReset(this); clawReset(this); rapReset(this); rap2Reset(this); flail2Reset(this); boltReset(this);
     for (const m of [this.weapon, this.shieldMesh, this.offhand]) if (m && m.parent) m.parent.remove(m);
-    this.hero = applyWeaponMods(heroWith(this.heroId, wid), this.stats.w);
+    this.hero = skinHero(this, applyWeaponMods(heroWith(this.heroId, wid), this.stats.w));
     this.glow = 0;
     this.attachArms();
     initShield(this, this.shieldMesh);
@@ -377,6 +379,7 @@ export class Player {
   addBlessing(b) {
     this.blessings[b.id] = (this.blessings[b.id] || 0) + 1;
     b.apply(this.stats, this);
+    onSwordBlessing(this, b); // bênção que traz espada nova: já troca (swordskins.js)
     if (b.weapon) this.rebuildHero(); // bênção exclusiva da arma: muda os dados dos golpes
     if (this.hp > this.maxHp) this.hp = this.maxHp; // bênção arriscada pode tirar vida máxima
     this.syncWeaponSize();
@@ -384,7 +387,7 @@ export class Player {
 
   // Refaz os dados do herói (mesma arma) com as bênçãos da arma. Não troca modelos.
   rebuildHero() {
-    this.hero = applyWeaponMods(heroWith(this.heroId, this.hero.weaponId), this.stats.w);
+    this.hero = skinHero(this, applyWeaponMods(heroWith(this.heroId, this.hero.weaponId), this.stats.w));
     applyKit(this); // Espada e Escudo: combo conforme o que está na mão (knightkit.js)
     applyAxe(this); // Machado: Arremesso Mortal (4º golpe)
     applyLance(this); // Lança: golpe forte que arremessa / Âncora; socos sem a lança
@@ -396,6 +399,42 @@ export class Player {
     applySabre(this); // O Espadachim das Estrelas: lâmina de energia (todos os golpes críticos)
     applyPup(this); // O Titereiro dos Corvos: corvos no lugar das kunais
     if (this.combo >= this.hero.combo.length) this.combo = 0;
+    this.refreshSword(); // espada das bênçãos (swordskins.js): troca o modelo se mudou
+  }
+
+  // Pausa: escolhe outra espada liberada (id de SWORD_SKINS).
+  setSwordSkin(id) {
+    this.swordSkin = id;
+    this.hero = skinHero(this, { ...this.hero, weapons: heroWith(this.heroId, this.hero.weaponId).weapons });
+    this.refreshSword();
+  }
+
+  // Troca só a malha da espada na mão (mantém mão, visibilidade, Mãos Trocadas e tamanho da Lâmina Longa).
+  refreshSword() {
+    const right = this.hero.weapons && this.hero.weapons.right;
+    const old = this.weapon;
+    if (!right || !old || !old.parent || right.model === this.weaponModel || right.flail) return;
+    let w;
+    try { w = attachWeapon(this.model, 'handslot.r', right); } catch (e) { return; }
+    old.parent.add(w);
+    w.position.copy(old.position); w.rotation.copy(old.rotation);
+    w.visible = old.visible;
+    old.parent.remove(old);
+    this.weapon = w;
+    this.weaponModel = right.model;
+    this.glowMats = [];
+    w.traverse((o) => {
+      if (o.isMesh && !o.userData.fxPart) {
+        const base = o.material.userData.glowBase;
+        o.material = o.material.clone();
+        o.material.userData.glowBase = base;
+        this.glowMats.push(o.material);
+      }
+    });
+    if (this.kit && this.kit.swapMesh === old) this.kit.swapMesh = w;
+    if (this.aimParts) this.aimParts = this.aimParts.filter((a) => a.o !== old);
+    this.syncWeaponSize(this.weaponMul || this.stats.rangeMul);
+    const g = this.glow || 0; this.glow = -1; this.setGlow(g);
   }
 
   // Lâmina Longa: a espada cresce junto com o alcance do golpe. A lâmina aponta para +Y no modelo;

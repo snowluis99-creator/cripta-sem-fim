@@ -24,6 +24,7 @@ import { createSelfTest } from './selftest.js';
 import { Ui } from './ui.js';
 import { Run, PLAYER_COLORS } from './run.js';
 import { REWARD_MODELS, ownerRing } from './rewards.js';
+import { SWORD_MODELS } from './swordskins.js';
 import { MERCHANT_MODELS } from './merchant.js';
 import { PROJECTILE_MODELS } from './projectiles.js';
 import { Menu } from './menu.js';
@@ -115,7 +116,7 @@ async function start() {
   loading.message('Carregando a masmorra…');
   const models = [
     ...Object.values(ROOMS).flatMap(piecesForRoom),
-    ...REWARD_MODELS, ...MERCHANT_MODELS,
+    ...REWARD_MODELS, ...MERCHANT_MODELS, ...SWORD_MODELS,
     ...allHeroModels(),
     ...Object.values(ENEMIES).flatMap(modelsForEnemy),
     ...DEBRIS_MODELS, ...PROJECTILE_MODELS, ...TAVERN_MODELS, ...ROGUE_MODELS,

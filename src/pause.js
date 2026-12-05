@@ -198,6 +198,7 @@ export class PauseMenu {
   nav(pressed) {
     // Lista de bênçãos (direita): ↑↓ escolhe, ← (ou B) volta para as opções.
     const bl = this.root.classList.contains('withview') ? this.view.buttons() : [];
+    if (this.root.classList.contains('withview') && (pressed('PadLB') || pressed('PadRB'))) this.view.cycleSword(pressed('PadRB') ? 1 : -1); // troca a espada
     const bi = bl.indexOf(document.activeElement);
     if (bi >= 0) {
       if (pressed('PadDown')) bl[(bi + 1) % bl.length].focus();

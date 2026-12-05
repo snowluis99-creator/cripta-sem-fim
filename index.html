@@ -198,6 +198,13 @@
     background:radial-gradient(ellipse at 50% 70%, rgba(255,170,80,.16), rgba(0,0,0,0) 65%); border-radius:10px; }
   #pause .pv-hero canvas:active { cursor:grabbing; }
   #pause .pv-tip { margin:2px 0 0; font-size:12px; color:var(--muted); font-style:italic; }
+  #pause .pv-sword:not([hidden]) { display:flex; align-items:center; gap:8px; margin-top:8px; width:100%; }
+  #pause .pv-sword > div { flex:1; text-align:center; line-height:1.2; }
+  #pause .pv-sword small { display:block; color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+  #pause .pv-sword small b { color:var(--ember); font-weight:normal; font-family:ui-monospace, Consolas, monospace; letter-spacing:0; }
+  #pause .pv-sword span { color:#ffe2a8; font-size:15px; }
+  #pause .pv-sword button { flex:none; width:34px; height:34px; padding:0; font-size:13px; background:rgba(10,8,6,.6); color:#ffe2a8; border:1px solid #5a4630; box-shadow:none; }
+  #pause .pv-sword button:hover, #pause .pv-sword button:focus { border-color:#ffbe6e; background:rgba(255,190,110,.15); }
   #pause.withview .pv-bless:not([hidden]) { display:flex; flex-direction:column; flex:none; width:min(320px, 28vw); max-height:min(560px, 86vh);
     background:rgba(10,8,6,.6); border:1px solid #3a2f22; border-radius:8px; padding:10px 12px; text-align:left; }
   #pause .pv-bless h3 { margin:0 0 6px; font-weight:normal; color:#ffe2a8; font-size:15px; letter-spacing:.12em; text-transform:uppercase; }

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { getGltf } from './assets.js';
 import { findBone } from './characters.js';
+import { vassalSword } from './swordskins.js';
 
 const STEEL = new THREE.MeshStandardMaterial({ color: 0xd2dae4, metalness: 0.15, roughness: 0.4, emissive: 0x2a3440, emissiveIntensity: 0.6 }); // sem mapa de reflexo: metal alto fica preto
 const TRIM = new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 0.2, roughness: 0.35, emissive: 0x6a4200, emissiveIntensity: 0.6 });
@@ -82,5 +83,6 @@ export function addVassalGear(e) {
   e.model.traverse((o) => { if (o.isMesh && /Cloak|Cape/.test(o.name) && o.name !== 'Vassal_Cape') { o.visible = false; hidden.push(o); } });
   const cape = addCape(e.model);
   const pads = addPauldrons(e);
-  e.vassalGear = { cape, pads, hidden };
+  const sword = vassalSword(e, hidden); // espada de cavaleiro no lugar da lâmina/machado (05/12)
+  e.vassalGear = { cape, pads, hidden, sword };
 }

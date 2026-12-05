@@ -5,12 +5,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Animator } from './animation.js';
 import { BLESSINGS, RARITY } from './blessings.js';
 import { input } from './input.js';
+import { swordsOf } from './swordskins.js';
 
 export class PauseView {
   constructor(root) {
     const hero = document.createElement('div');
     hero.className = 'pv-hero';
-    hero.innerHTML = '<canvas></canvas><p class="pv-tip">Arraste ou use o analógico direito para girar</p>';
+    hero.innerHTML = '<canvas></canvas><p class="pv-tip">Arraste ou use o analógico direito para girar</p>'
+      + '<div class="pv-sword" hidden><button type="button" data-sw="-1" title="Espada anterior (LB)">◀</button>'
+      + '<div><small>Espada <b>LB/RB</b></small><span></span></div><button type="button" data-sw="1" title="Próxima espada (RB)">▶</button></div>';
     const bless = document.createElement('div');
     bless.className = 'pv-bless';
     bless.innerHTML = '<h3>Bênçãos</h3><div class="pv-list"></div><div class="pv-desc"></div>';
@@ -18,6 +21,8 @@ export class PauseView {
     root.appendChild(bless);
     this.heroEl = hero; this.blessEl = bless;
     this.canvas = hero.querySelector('canvas');
+    this.swordEl = hero.querySelector('.pv-sword');
+    this.swordEl.addEventListener('click', (e) => { const b = e.target.closest('[data-sw]'); if (b) this.cycleSword(+b.dataset.sw); });
     this.listEl = bless.querySelector('.pv-list');
     this.descEl = bless.querySelector('.pv-desc');
     this.yaw = 0; this.spin = 0; this.drag = null; this.loop = false;
@@ -86,6 +91,7 @@ export class PauseView {
     this.heroEl.hidden = this.blessEl.hidden = !player;
     if (!player) { this.hide(); return; }
     this.fillBlessings(player);
+    this.fillSword(player);
     try { this.makeHero(player); } catch (e) { console.error(e); this.heroEl.hidden = true; return; }
     if (!this.loop) { this.loop = true; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); }
   }
@@ -153,6 +159,28 @@ export class PauseView {
     this.descEl.innerHTML = `<div class="pv-dn"><i>${b.icon}</i> ${b.name}</div>`
       + `<div class="pv-dr">${r.name}${n > 1 ? ` · nível ${n}` : ''}</div><div class="pv-dd">${txt}</div>`
       + (b.risk ? `<div class="pv-risk">⚠ ${b.risk}</div>` : '');
+  }
+
+  // Espadas das bênçãos (swordskins.js): mostra a escolhida; com 2+ liberadas dá para alternar.
+  fillSword(pl) {
+    const list = swordsOf(pl);
+    this.swordEl.hidden = list.length < 2;
+    if (list.length < 2) return;
+    const cur = list.find((s) => s.id === (pl.swordSkin || 'base')) || list[0];
+    const i = list.indexOf(cur);
+    this.swordEl.querySelector('span').textContent = `${cur.name} (${i + 1}/${list.length})`;
+  }
+
+  cycleSword(d) {
+    const pl = this.player, list = swordsOf(pl);
+    if (!pl || list.length < 2 || typeof pl.setSwordSkin !== 'function') return false;
+    const i = Math.max(0, list.findIndex((s) => s.id === (pl.swordSkin || 'base')));
+    pl.setSwordSkin(list[(i + d + list.length) % list.length].id);
+    this.fillSword(pl);
+    const yaw = this.yaw;
+    try { this.makeHero(pl); } catch (e) { console.error(e); }
+    this.yaw = yaw;
+    return true;
   }
 
   buttons() { return [...this.listEl.querySelectorAll('button')]; }
