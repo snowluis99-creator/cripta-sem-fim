@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { instance } from './assets.js';
 import { getGlowTexture } from './dungeon/builder.js';
 import { makeFlail, updateFlail } from './flail.js';
-import { buildWeapon } from './characters.js';
+import { buildWeapon, attachWeapon } from './characters.js';
+import { getClip } from './animation.js';
 import { tickWeaponFx } from './weaponfx.js';
 
 export const REWARD_MODELS = [
@@ -86,6 +87,22 @@ function flaskModel(scale = 1) {
   return g;
 }
 
+// 05/12 (pedido do dono): ícone da sala do mercador = o próprio mercador em miniatura (capuz + besta),
+// parado na pose de descanso (Idle_B congelada). Antes eram barras de ouro.
+function merchantFigure(scale = 0.5) {
+  const m = instance('heroes/Rogue_Hooded.glb');
+  m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  attachWeapon(m, 'handslot.r', { model: 'weapons/heroes/crossbow_2handed.gltf', rot: [0, 0, 0] });
+  try {
+    const mixer = new THREE.AnimationMixer(m);
+    mixer.clipAction(getClip('Idle_B')).play();
+    mixer.update(0.3);
+  } catch (e) { /* sem a animação: fica na pose padrão */ }
+  m.scale.setScalar(scale);
+  m.position.y = -1.3 * scale; // centro do corpo na altura do ícone
+  return m;
+}
+
 function model(path, scale = 1) {
   const o = instance(path);
   o.scale.setScalar(scale);
@@ -101,7 +118,7 @@ export function iconFor(kind) {
     case 'ult': g.add(orb(0xff9a2a, 1.0), glow(0xffe08a, 1.0)); break; // Bênção da Ultimate: orbe laranja maior
     case 'potion': g.add(flaskModel(1.1), glow(0xe2384b, 1.6)); break;
     case 'treasure': g.add(model('dungeon/chest_gold.gltf', 0.55), glow(0xffd36a, 2)); break;
-    case 'merchant': g.add(model('props/loot/Gold_Bars_Stack_Small.gltf', 0.8), glow(0x7dff8a, 1.8)); break;
+    case 'merchant': g.add(merchantFigure(0.8), glow(0x7dff8a, 1.8)); break;
     case 'rest': g.add(model('weapons/heroes/mug_full.gltf', 1.5), glow(0x8ad8ff, 1.6)); break;
     case 'elite': g.add(model('props/crypt/skull.gltf', 0.75), glow(0xff3030, 2.2)); break;
     case 'exit': g.add(model('dungeon/keyring.gltf', 1.1), glow(0xffffff, 1.8)); break;
