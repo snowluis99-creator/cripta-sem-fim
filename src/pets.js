@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PET_SPECIES, petPool, STAGE_SCALE } from './petmodels.js';
 import { mergeRig } from './petparts.js';
-import { preloadPetModels, hasPetModel, buildPetGlb, animateGlb, glbGaitSpeed } from './petglb.js';
+import { preloadPetModels, requestPetModel, hasPetModel, buildPetGlb, animateGlb, glbGaitSpeed, glbCfg } from './petglb.js';
 import { audio } from './audio.js';
 import { makeBlobShadow } from './characters.js';
 
@@ -95,7 +95,7 @@ const BEHAVIOR = {
     powers: [
       { name: 'Sopro de Fogo', desc: 'sopra fogo em cone (queima)', cd: 6, use: (P, pet) => P.breath(pet) },
       { name: 'Sopro Ardente', desc: 'o sopro fica maior e mais forte', passive: 'breath2' },
-      { name: 'Chuva de Fogo', desc: 'voa alto e chove fogo na sala', cd: 14, use: (P, pet) => P.meteors(pet) },
+      { name: 'Chuva de Fogo', desc: 'ruge e chove fogo na sala', cd: 14, use: (P, pet) => P.meteors(pet) },
     ] },
   pantera: { mode: 'melee', speed: 11, rate: 0.9, dmg: 1.0, blink: true, backstab: true, sound: 'saberSwing',
     powers: [
@@ -161,6 +161,7 @@ class Pet {
 
   build() {
     if (this.rig) this.group.remove(this.rig.root);
+    requestPetModel(this.id); // baixa o modelo de artista só agora (na 1ª vez o pet aparece com o modelo antigo por um instante)
     if (hasPetModel(this.id)) this.rig = buildPetGlb(this.id, this.stage, this.ghost, this.sp.color); // modelo de artista (petglb.js)
     else this.rig = mergeRig(this.sp.build(this.stage)); // junta as pecinhas (bem menos desenhos)
     if (this.ghost && !this.rig.glb) {
@@ -211,6 +212,7 @@ export class Pets {
     this.shots = []; this.zones = []; this.dots = []; this.marked.clear();
   }
 
+  preloadFor(owner) { preloadPetModels(petPool(owner.weaponId)); }
   // O ovo chocou: sorteia entre os 4 possíveis para a arma do dono.
   hatch(owner, pos) {
     if (this.main(owner)) return this.main(owner);
@@ -594,7 +596,7 @@ export class Pets {
     return true;
   }
   meteors(pet) { // dragonete: chuva de fogo
-    this.say(pet, 'Chuva de Fogo!');
+    this.say(pet, 'Chuva de Fogo!'); pet.atkT = 0.6; pet.atkKind = 'howl';
     audio.play('fireRoar', pet.position.x, pet.position.z);
     const list = this.foes();
     for (let i = 0; i < 10; i++) {
@@ -867,7 +869,7 @@ export class Pets {
       if (bh.mode === 'ranged') {
         const keep = 6.5;
         if (d > 10) { moveX = dx / d; moveZ = dz / d; }
-        else if (d < keep - 2 && !p.rig.fly) { moveX = -dx / d; moveZ = -dz / d; speed *= 0.7; }
+        else if (d < keep - 2 && !p.rig.fly && !p.rig.glb) { moveX = -dx / d; moveZ = -dz / d; speed *= 0.7; }
         p.facing += wrap(want - p.facing) * Math.min(1, dt * 10);
         if (d <= 11 && p.cd <= 0) { p.cd = bh.rate; this.fire(p, e); p.atkT = 0.3; p.atkKind = 'shoot'; }
       } else if (p.rig.glb && !p.dash) {
@@ -876,12 +878,13 @@ export class Pets {
         p.facing += wrap(want - p.facing) * Math.min(1, dt * (p.pounce ? 3 : 8));
         if (!p.pounce && p.atkT <= 0) {
           const facingOk = Math.abs(wrap(want - p.facing)) < 0.5;
-          if (d <= reach + 2.8 * Math.max(0.7, p.scale) && p.cd <= 0 && facingOk) {
+          const noLeap = glbCfg(p.id) && glbCfg(p.id).noLeap; // golem/escorpião: não saltam, golpeiam de perto
+          if (d <= reach + (noLeap ? 0.4 : 2.8 * Math.max(0.7, p.scale)) && p.cd <= 0 && facingOk) {
             p.cd = bh.rate * 1.15;
-            const far = d > reach + 0.4;
+            const far = d > reach + 0.4 && !noLeap;
             const go = Math.max(0.15, d - reach * 0.75);
             p.pounce = { a: want, dist: go, t: 0, dur: far ? 0.36 : 0.3, lift: far ? Math.min(0.9, 0.25 + go * 0.18) * Math.max(0.7, p.scale) : 0.05, k: 0 };
-            p.atkT = far ? 0.45 : 0.75; p.atkKind = far ? 'leap' : 'claw';
+            p.atkT = far ? 0.45 : 0.75; p.atkKind = far ? 'leap' : bh.heavy && glbCfg(p.id).heavy && p.hits % 3 === 2 ? 'slam' : 'claw';
             p.pending = { e, at: far ? 0.33 : 0.25 };
           } else if (d > reach * 0.85) { moveX = dx / d; moveZ = dz / d; if (d < reach + 3) speed = 1.1 * Math.max(0.6, p.scale); } // perto: anda à espreita (animação de espreita)
         }

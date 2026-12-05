@@ -42,7 +42,7 @@ export const PET_SPECIES = {
     crown: s >= 3 ? 0xffd36a : null, legArmor: s >= 3 ? 0xd8b050 : null,
     tail: { type: 'thin', len: 0.9, r: 0.06, color: 0xc8a060, tip: 0x8a6a40 }, aura: s >= 3 ? 0xffd36a : null,
   }) },
-  javali: { name: 'Javali de Guerra', weapon: 'machado', color: 0xff8a4a, build: (s) => quad({
+  javali: { name: 'Touro de Guerra', weapon: 'machado', color: 0xff8a4a, build: (s) => quad({
     len: 1.45, h: 0.82, w: 0.55, legL: at(s, 0.4, 0.48, 0.52, 0.56), legR: 0.11, head: at(s, 0.42, 0.42, 0.44, 0.46), snout: 0.85, snoutW: 0.62, neck: 0.15, chest: 1.2,
     color: at(s, 0x6a4a34, 0x5a3c2a, 0x4a3022, 0x3a241a), belly: 0x7a5a40, ears: 'small', eyes: at(s, 0xffa040, 0xff6020, 0xff4010, 0xff3010), brow: true,
     tusks: { color: at(s, 0xf2ead6, 0xe8dcc0, 0x9aa0a8, 0xd0d8e0), len: at(s, 0.4, 0.7, 0.9, 1.15), metal: s >= 2 ? 0.8 : 0 },
@@ -97,7 +97,7 @@ export const PET_SPECIES = {
     spikes: s >= 2 ? { color: 0xa8e8ff, n: at(s, 0, 0, 5, 7), len: at(s, 0, 0, 0.55, 0.75), emi: 0x4ab0ff } : null, crown: s >= 3 ? 0x8fe3ff : null, clawEmi: 0x4ab0ff,
     tail: { type: 'thin', len: 0.35, r: 0.08, segs: 3, color: 0xd8e8f0, tip: 0x2a3a4a }, aura: s >= 3 ? 0x8fe3ff : null,
   }) },
-  dragonete: { name: 'Dragonete Ígneo', weapon: 'fogo', color: 0xff6a1a, flyer: true, build: (s) => quad({
+  dragonete: { name: 'Draco Infernal', weapon: 'fogo', color: 0xff6a1a, flyer: true, build: (s) => quad({
     len: 1.4, h: 0.56, w: 0.4, legL: 0.45, legR: 0.08, head: at(s, 0.36, 0.33, 0.34, 0.36), snout: 1.0, snoutW: 0.5, neck: 0.45, fly: true,
     color: at(s, 0xa02a14, 0x8a2010, 0x701a0e, 0x5a120a), belly: 0xe8a040, headColor: at(s, 0xa02a14, 0x8a2010, 0x701a0e, 0x5a120a), eyes: 0xffd040, slit: true, brow: true,
     horns: [{ type: s >= 2 ? 'curve' : 'spike', color: 0x2a1a14, len: at(s, 0.5, 0.8, 0.9, 1.1), emi: s >= 3 ? 0xff6a1a : 0 }],
@@ -121,7 +121,7 @@ export const PET_SPECIES = {
     beak: 0xe8c040, beakLen: 0.8, eyes: 0x6fe3ff, scarf: s >= 1 ? at(s, 0, 0xc02030, 0xc02030, 0x6fe3ff) : null,
     armor: s >= 2 ? 0x3a3a44 : null, span: at(s, 1.4, 1.6, 1.85, 2.1), long: 1.15, wingEdge: s >= 2 ? 0x6fe3ff : null, tailN: 5, tailSpread: 0.6, aura: s >= 3 ? 0x6fe3ff : null,
   }) },
-  carcaju: { name: 'Carcaju Feroz', weapon: 'garras', color: 0xff5a6a, build: (s) => quad({
+  carcaju: { name: 'Urso Feroz', weapon: 'garras', color: 0xff5a6a, build: (s) => quad({
     len: 1.3, h: 0.62, w: 0.48, legL: at(s, 0.36, 0.44, 0.48, 0.52), legR: 0.1, head: at(s, 0.36, 0.35, 0.36, 0.38), snout: 0.6, snoutW: 0.6, neck: 0.15, chest: 1.15,
     color: at(s, 0x4a3426, 0x3e2a1e, 0x342218, 0x2a1a12), belly: 0x2a1a12, headColor: 0x2a1a12, stripes: { color: 0xa07850, n: 2 }, ears: 'round', eyes: 0xff3a4a, brow: true,
     mane: s >= 1 ? { color: 0x1e140e, n: at(s, 0, 8, 11, 14), len: at(s, 0, 0.6, 0.8, 0.95), emi: s >= 3 ? 0xff2a3a : 0 } : null,

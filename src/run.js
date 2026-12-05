@@ -343,6 +343,7 @@ export class Run {
       if (p.state === 'dead') continue;
       const at = this.spot(built.reward, p, 2.4);
       const egg = this.ownPickup('egg', at, { prompt: 'Chocar o ovo', radius: 2.6 }, p);
+      this.pets.preloadFor(p); // já começa a baixar os modelos dos pets que podem nascer
       this.world.addRect(at.x - 1.0, at.z - 1.0, at.x + 1.0, at.z + 1.0);
       egg.rect = this.world.rects[this.world.rects.length - 1];
     }

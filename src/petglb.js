@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export const PET_CREDITS = ['Lobo e Raposa: Quaternius (CC0)'];
+export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.
@@ -37,22 +37,99 @@ const MODELS = {
     glow: { Main: [0, 0.06, 0.12, 0.2], Main_Light: [0, 0.1, 0.2, 0.32] },
     eyes: 'Eyes', eyeColor: 0x7fe4ff, aura: 0x58c8ff, height: 1.25, spine: ['Torso', 'Torso2', 'Torso3', 'Neck1', 'Tail2', 'Tail4', 'Tail6', 'Tail8'], sparks: [0, 3, 5, 8],
   },
+  // ---- 05/12 (noite): mais 8 pets com modelo de artista (escolhidos pelo dono; licenças em PET_CREDITS) ----
+  // Campos novos: tint (multiplica a textura por fase), emi (brilho da textura por fase: [cor, [4 intensidades]]),
+  // metal (brilho metálico por fase), eyeBones (pontos de luz nos olhos), fly (voa: altura), flap (bate as asas por código),
+  // noLeap (não salta no bote), yaw (frente do modelo fixa), sub (trecho de uma animação longa), ik:false (só mede a passada).
+  // Touro de Guerra (era Javali): Bull da Quaternius (CC0), mesmo esqueleto do lobo. Pelo escurece, chifres viram aço e brasa.
+  javali: {
+    file: 'art/pets/touro.json',
+    head: 'Head', neck: 'Neck2', jaw: null, tail: 'Tail1',
+    clips: { idle: 'Idle', walk: 'Walk', run: 'Gallop', attack: 'Attack_Headbutt', attack2: 'Attack_Kick', leap: 'Gallop_Jump', hit: 'Idle_HitReact1' },
+    legs: [['FrontShoulderL', 'FrontUpperLegL', 'FrontLowerLegL', null], ['FrontShoulderR', 'FrontUpperLegR', 'FrontLowerLegR', null],
+      ['BackLegL', 'BackUpperLegL', 'BackLowerLegL', null], ['BackLegR', 'BackUpperLegR', 'BackLowerLegR', null]],
+    colors: { Main: [0x84543a, 0x784a32, 0x6c402c, 0x603826], Main_Light: [0xb08868, 0xa07a5c, 0x906c50, 0x826046], Muzzle: [0x3a2a24, 0x34241e, 0x2e1e1a, 0x281816],
+      Hooves: [0x2a2420, 0x26201c, 0x3a3a40, 0x4a4a52], Horns: [0xeae0c8, 0xd8ceb6, 0xaab0ba, 0xd8dee6] },
+    glow: { Horns: [0, 0, 0.12, 0.45] }, eyes: 'Eye_Black', eyeColor: 0xff6a1a, aura: 0xff4a1a, height: 1.4,
+  },
+  // Urso Feroz (era Carcaju): WildMesh 3D (CC BY). 81 animações no original; ficam 7.
+  carcaju: {
+    file: 'art/pets/urso.json',
+    head: 'RigHead', neck: 'RigNeck2', jaw: 'RigJaw', tail: 'RigTail1',
+    clips: { idle: 'Stand_Idle_01', walk: 'Walk', trot: 'Trot', run: 'Run', attack: 'Attack_Run_01_AttackF', howl: 'Attack_StandAngry_01_High', hit: 'Hit_Stand_F01' },
+    legs: [['RigLFLeg1', 'RigLFLeg2', 'RigLFLegAnkle', 'RigLFLegDigit11'], ['RigRFLeg1', 'RigRFLeg2', 'RigRFLegAnkle', 'RigRFLegDigit11'],
+      ['RigLBLeg1', 'RigLBLeg2', 'RigLBLegAnkle', 'RigLBLegDigit11'], ['RigRBLeg1', 'RigRBLeg2', 'RigRBLegAnkle', 'RigRBLegDigit11']],
+    inPlace: ['RigRoot', 'RigPelvis'], tint: [0xffffff, 0xe6d6cc, 0xd2b8ae, 0xbc9a92], eyeColor: 0xff3a3a, aura: 0xff3a4a, height: 1.45, eyeBones: ['RigLEyelid', 'RigREyelid'], eyeAt: [3, 3, 3, 3],
+  },
+  // Lince Glacial: victory_mirosya (CC BY). Pelo puxa para azul-gelo a cada fase.
+  lince: {
+    file: 'art/pets/lince.json',
+    head: 'spine006', neck: 'spine004', jaw: null, tail: 'tail001',
+    clips: { idle: 'idle', walk: 'walk', run: 'run', leap: 'jump' },
+    legs: [['upper_armL', 'forearmL', 'handL', 'f_toeL_end'], ['upper_armR', 'forearmR', 'handR', 'f_toeR_end'],
+      ['thighL', 'shinL', 'footL', 'r_toeL_end'], ['thighR', 'shinR', 'footR', 'r_toeR_end']],
+    tint: [0xf4f8ff, 0xdceeff, 0xc8e4ff, 0xb4daff], emi: { 'Material.001': [0x8fe3ff, [0, 0.04, 0.09, 0.16]] }, eyeColor: 0x9fefff, aura: 0x8fe3ff, height: 1.15,
+  },
+  // Draco Infernal (era Dragonete Ígneo): "Hell Drake" de shammann (CC BY). Anda de quatro; a pele brilha em brasa a cada fase.
+  dragonete: {
+    file: 'art/pets/draco.json',
+    head: 'topjaw', neck: 'neck3', jaw: 'lowerjaw2', tail: 'tail_42',
+    clips: { idle: 'idle', walk: 'walk_cycle', attack: 'bite', howl: 'roar' }, walkMax: 6,
+    legs: [['shoulderL', 'armL', 'elbowL_17', null], ['shoulderR', 'armR', 'elbowR_20', null], ['legL', 'kneeL', 'ankleL', null], ['legR', 'kneeR', 'ankleR', null]],
+    tint: [0xffffff, 0xf2dcd4, 0xe4c4bc, 0xd8aca4], emi: { Material: [0xff5a10, [0.0, 0.08, 0.16, 0.28]] }, eyeColor: 0xffa020, aura: 0xff6a1a, height: 1.25,
+    eyeBones: ['eyeL', 'eyeR'], eyeAt: [0, 0, 0, 0],
+  },
+  // Escorpião Rei: anthonyvanoo (CC BY). 8 patas: a passada é medida, sem prender as patas.
+  escorpiao: {
+    file: 'art/pets/escorpiao.json',
+    head: 'body_00', neck: null, jaw: null, tail: 'tailBase', ik: false, noLeap: true, walkMax: 5.5, groundFix: { walk: 1.1 },
+    clips: { idle: 'Idle', walk: 'Walk', attack: 'Area Attack', hit: 'Defend' },
+    legs: [[null, null, null, 'L_B6_end'], [null, null, null, 'R_B6_end'], [null, null, null, 'L_D6_end'], [null, null, null, 'R_D6_end']],
+    tint: [0xffffff, 0xeaeaf2, 0xd8dcea, 0xc8cee4], emi: { scorpion: [0x7dff4a, [0.8, 1.3, 1.9, 2.6]] }, eyeColor: 0x7dff4a, aura: 0x7fd6ff, height: 0.75,
+  },
+  // Golem de Runas: "Drugdör" de Phons (CC BY). Pedras soltas em volta de um núcleo que brilha (runas mais fortes a cada fase).
+  golem: {
+    file: 'art/pets/golem.json',
+    head: 'Head_0', neck: null, jaw: null, tail: null, yaw: 0, ik: false, noLeap: true, heavy: true, walkMax: 4.2, groundFix: { walk: 0.6 }, height: 1.95,
+    clips: { idle: 'Idle', walk: 'Walk', attack: 'Attack1', attack2: 'Attack3', slam: 'Attack2' },
+    legs: [[null, null, 'Leglowl', null], [null, null, 'Leglowr', null]],
+    tint: [0xffffff, 0xe0e4ee, 0xc8d0e0, 0xb0bcd4], emi: { Emission: [0x5ad8ff, [1.2, 1.7, 2.3, 3.0], true] },
+    eyeColor: 0x5ad8ff, aura: 0x5ad8ff,
+  },
+  // Corvo de Ferro: Alexei Ostapenko (CC BY). O modelo só tem pouso/decolagem: voa planando e bate as asas por código.
+  corvo: {
+    file: 'art/pets/corvo.json',
+    head: 'CROW__Head', neck: 'CROW__Neck', jaw: null, tail: 'CROW__Queue', ik: false, noLeap: true,
+    clips: { idle: 'TakeOff' }, sub: { idle: ['TakeOff', 7.95, 8.1] }, fly: 1.5, fit: 'len', height: 1.9,
+    flap: { L: ['CROW__L_UpperArm', 'CROW__L_Forearm'], R: ['CROW__R_UpperArm', 'CROW__R_Forearm'], amp: 0.55 },
+    legs: [], look: [{ sat: 0.6, dark: 1.25, lift: 22, eye: 1 }, { sat: 0.45, dark: 1.3, lift: 30, eye: 1 }, { sat: 0.35, dark: 1.35, lift: 38, eye: 1 }, { sat: 0.25, dark: 1.4, lift: 46, eye: 1 }],
+    eyeColor: 0xffa030, aura: 0xffa030,
+  },
+  // Falcão Ninja: águia de Asim3d (CC BY). Animação de voo (bate as asas e plana) do próprio modelo.
+  falcao: {
+    file: 'art/pets/falcao.json',
+    head: 'Bip01_Head', neck: 'Bip01_Neck', jaw: null, tail: 'Bip01_Tail', ik: false, noLeap: true,
+    clips: { idle: 'motion4' }, fly: 1.6, fit: 'len', height: 1.9,
+    legs: [], tint: [0xffffff, 0xe2eaf2, 0xccd8e8, 0xb6c6de], eyeColor: 0x6fe3ff, aura: 0x6fe3ff,
+  },
 };
 const DEF_H = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9 (lobo)
 const loaded = {};
 
-export function preloadPetModels() {
-  for (const [id, M] of Object.entries(MODELS)) {
-    if (loaded[id]) continue;
-    loaded[id] = { pending: true };
-    loadEmbedded(M.file).then((g) => { loaded[id] = prepare(g, M); })
-      .catch((e) => { console.warn('pet glb', id, e); loaded[id] = null; });
-  }
+// Carrega o modelo de um pet só quando ele aparece (ovo no ninho / pet chocado): o jogo abre mais leve.
+export function requestPetModel(id) {
+  const M = MODELS[id];
+  if (!M || loaded[id]) return;
+  loaded[id] = { pending: true };
+  loadEmbedded(M.file).then((g) => { loaded[id] = prepare(g, M); })
+    .catch((e) => { console.warn('pet glb', id, e); loaded[id] = null; });
 }
+export function preloadPetModels(ids = []) { for (const id of ids) requestPetModel(id); }
+export const glbCfg = (id) => MODELS[id];
 // O Artifact bloqueia endereços "data:" (o GLTFLoader buscaria o bloco binário embutido assim e falharia em
 // silêncio: o pet ficava com o modelo antigo feito por código). Então o .json é lido aqui, o binário em base64
 // vira bytes e o modelo é remontado como um GLB em memória (igual ao assets.js faz com os pacotes do jogo).
-async function loadEmbedded(url) {
+export async function loadEmbedded(url) {
   const doc = await (await fetch(url)).json();
   let bin = new Uint8Array(0);
   const b0 = doc.buffers && doc.buffers[0];
@@ -76,22 +153,60 @@ async function loadEmbedded(url) {
 export function hasPetModel(id) { return !!(loaded[id] && loaded[id].scene); }
 export function petGround(id) { return loaded[id] && loaded[id].ground; }
 // Velocidade máxima natural (galope um pouco acelerado): o pet não corre mais rápido do que as patas mostram.
-export function glbMaxSpeed(p) { const G = petGround(p.id); return G && G.run ? G.run * p.scale * 1.9 : 99; }
+export function glbMaxSpeed(p) { const G = petGround(p.id), C = MODELS[p.id] || {}; return G && G.run ? G.run * p.scale * 1.9 : G && G.walk ? Math.max(G.walk * 3.5, C.walkMax || 0) * p.scale : 99; }
 // Velocidade que o pet pode ter sem patinar: entre o passo mais rápido e o galope mais lento não existe andar
 // bonito, então a velocidade "pula" para um dos dois (perto = passo, longe = galope).
 export function glbGaitSpeed(p, v) {
-  const G = petGround(p.id); if (!G || !G.walk || !G.run) return v;
+  const G = petGround(p.id); if (!G || !G.walk) return v;
+  if (!G.run) { const C = MODELS[p.id] || {}; return Math.min(v, Math.max(G.walk * 3.5, C.walkMax || 0) * Math.max(0.3, p.scale)); } // só tem passo (draco, escorpião, golem): passo apressado
   const sc = Math.max(0.3, p.scale), wMax = G.walk * sc * 2.0, rMin = G.run * sc * 0.6;
   if (v <= wMax || v >= rMin) return Math.min(v, G.run * sc * 1.9);
   return v < (wMax + rMin) * 0.5 ? wMax : rMin;
 }
 
-const findBone = (root, prefix) => { let r = null; root.traverse((o) => { if (!r && o.name.startsWith(prefix)) r = o; }); return r; };
+// Pose de ligação. O skeleton.pose() do three trata o osso-raiz como se o pai não tivesse escala; nos modelos do
+// Sketchfab o pai tem (cm → m), e o modelo encolhia 100×. Aqui cada osso usa a matriz real do pai.
+const _pm = new THREE.Matrix4(), _wm = new THREE.Matrix4();
+function bindPose(sk) {
+  sk.bones.forEach((b, i) => {
+    _wm.copy(sk.boneInverses[i]).invert();
+    b.parent.updateWorldMatrix(true, false);
+    _pm.copy(b.parent.matrixWorld).invert().multiply(_wm);
+    _pm.decompose(b.position, b.quaternion, b.scale);
+    b.updateMatrixWorld(true);
+  });
+}
+// Animação que anda de verdade (urso): tira a deriva em linha reta da posição dos ossos-raiz (o balanço fica).
+function inPlace(clip, bones) {
+  for (const tr of clip.tracks) {
+    if (!tr.name.endsWith('.position') || !bones.some((b) => tr.name.startsWith(b))) continue;
+    const v = tr.values, T = tr.times, n = T.length; if (n < 2) continue;
+    const t0 = T[0], t1 = T[n - 1], d = [v[(n - 1) * 3] - v[0], v[(n - 1) * 3 + 1] - v[1], v[(n - 1) * 3 + 2] - v[2]];
+    for (let i = 0; i < n; i++) { const k = (T[i] - t0) / Math.max(1e-6, t1 - t0); for (let c = 0; c < 3; c++) v[i * 3 + c] -= d[c] * k; }
+  }
+}
+// Recorta [t0, t1] de uma animação (amostrada a 30 quadros/s) num clipe novo que começa em 0.
+function sliceClip(src, name, t0, t1) {
+  const fps = 30, n = Math.max(2, Math.round((t1 - t0) * fps) + 1);
+  const tracks = src.tracks.map((tr) => {
+    const it = tr.createInterpolant(), sz = tr.getValueSize();
+    const times = new Float32Array(n), vals = new Float32Array(n * sz);
+    for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * i / (n - 1); times[i] = t - t0; vals.set(it.evaluate(t), i * sz); }
+    return new tr.constructor(tr.name, times, vals);
+  });
+  return new THREE.AnimationClip(name, t1 - t0, tracks);
+}
+const findBone = (root, prefix) => { if (!prefix) return null; let r = null; root.traverse((o) => { if (!r && o.name.startsWith(prefix)) r = o; }); return r; };
 
 function prepare(g, cfg) {
   const scene = g.scene;
   const clips = {};
   for (const [k, n] of Object.entries(cfg.clips)) clips[k] = g.animations.find((a) => a.name === n || a.name.endsWith('|' + n));
+  for (const [k, [n, t0, t1]] of Object.entries(cfg.sub || {})) { // trecho de uma animação longa (ex.: voo do corvo)
+    const src = g.animations.find((a) => a.name === n || a.name.endsWith('|' + n));
+    if (src) clips[k] = sliceClip(src, k, t0, t1);
+  }
+  if (cfg.inPlace) for (const c of Object.values(clips)) if (c) inPlace(c, cfg.inPlace); // tira o "andar para frente" embutido
   cfg.legs = cfg.legs.map((l) => l.slice()); // as pontas criadas aqui entram na cópia da config
   scene.updateMatrixWorld(true);
   const mixer = new THREE.AnimationMixer(scene);
@@ -99,13 +214,20 @@ function prepare(g, cfg) {
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3();
   scene.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
-  const hp = findBone(scene, cfg.head).getWorldPosition(new THREE.Vector3()), tp = findBone(scene, cfg.tail).getWorldPosition(new THREE.Vector3());
+  const hp = findBone(scene, cfg.head).getWorldPosition(new THREE.Vector3());
+  const tb = cfg.tail && findBone(scene, cfg.tail);
+  const tp = tb ? tb.getWorldPosition(new THREE.Vector3()) : null;
   mixer.stopAllAction();
-  const yaw = -Math.atan2(hp.x - tp.x, hp.z - tp.z); // gira para a cabeça ficar em +Z (frente do pet no jogo)
-  const HEIGHT = cfg.height || DEF_H, norm = HEIGHT / (box.max.y - box.min.y);
+  // gira para a cabeça ficar em +Z (frente do pet no jogo); modelo em pé (golem): frente fixa em cfg.yaw
+  const yaw = cfg.yaw !== undefined ? cfg.yaw : -Math.atan2(hp.x - tp.x, hp.z - tp.z);
+  const HEIGHT = cfg.height || DEF_H;
+  // fit 'len' (aves de asas abertas): o tamanho vem do comprimento (bico à cauda) em vez da altura
+  const sz = box.getSize(new THREE.Vector3());
+  const norm = cfg.fit === 'len' ? HEIGHT / Math.max(sz.x, sz.z) : HEIGHT / sz.y;
   // Velocidade do chão de cada passada (u/s no tamanho 1): quanto a pata apoiada anda para trás.
   // pontas das patas que não têm osso: um ponto filho da canela, no vértice mais baixo que ela move
-  scene.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.pose(); } });
+  const needTip = cfg.legs.some((l) => !l[3] && l[2]);
+  if (needTip) scene.traverse((o) => { if (o.isSkinnedMesh) bindPose(o.skeleton); }); // só para achar a ponta das patas sem osso
   scene.updateMatrixWorld(true);
   for (const l of cfg.legs) {
     if (l[3]) continue;
@@ -130,7 +252,7 @@ function prepare(g, cfg) {
   scene.updateMatrixWorld(true);
   const tips = cfg.legs.map((l) => findBone(scene, l[3])).filter(Boolean);
   const ground = {};
-  for (const n of ['walk', 'run', 'creep']) {
+  for (const n of ['walk', 'trot', 'run', 'creep']) {
     const clip = clips[n]; if (!clip) continue;
     const a = mixer.clipAction(clip); a.play();
     const N = 60, tr = tips.map(() => []);
@@ -148,6 +270,7 @@ function prepare(g, cfg) {
     ground[n] = cnt ? (sum / cnt) / (clip.duration / N) * norm : 2;
   }
   mixer.stopAllAction();
+  Object.assign(ground, cfg.groundFix || {}); // passada medida errada (patas presas por IK no modelo): valor visto no teste
   const mats = new Map();
   scene.traverse((o) => { if (o.isMesh) mats.set(o.material.name, o.material); });
   return { cfg, scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground, H: HEIGHT };
@@ -160,11 +283,11 @@ const LOOK = [
   { sat: 0.15, dark: 1.3, lift: 18, eye: 2.4 },
   { sat: 0.1, dark: 1.22, lift: 14, eye: 3.4 },
 ];
-function recolor(src, stage) {
+function recolor(src, stage, LK = LOOK) {
   const img = src.image, w = img.width, h = img.height;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, w, h), a = d.data, L = LOOK[stage];
+  const d = g.getImageData(0, 0, w, h), a = d.data, L = LK[stage];
   for (let i = 0; i < a.length; i += 4) {
     const r = a[i], gg = a[i + 1], b = a[i + 2], l = 0.3 * r + 0.59 * gg + 0.11 * b;
     a[i] = L.lift + (l + (r - l) * L.sat) * L.dark; a[i + 1] = L.lift + (l + (gg - l) * L.sat) * L.dark; a[i + 2] = L.lift * 1.1 + (l + (b - l) * L.sat) * L.dark * 1.06;
@@ -177,7 +300,7 @@ function stageTex(M, name, stage) {
   const k = name + stage;
   if (M.tex[k]) return M.tex[k];
   const m = M.mats.get(name);
-  return (M.tex[k] = m && m.map ? recolor(m.map, stage) : null);
+  return (M.tex[k] = m && m.map ? recolor(m.map, stage, M.cfg.look || LOOK) : null);
 }
 
 // Monta o pet (mesmos campos que o pets.js usa do rig antigo: root, kind, fly, aura...).
@@ -199,6 +322,14 @@ export function buildPetGlb(id, stage, ghost, color) {
       if (gl) { m.emissive = new THREE.Color(C.eyeColor); m.emissiveIntensity = gl; }
     }
     else if (m.name === C.eyes) { m.color.setHex(C.eyeColor || 0x9fdcff); m.emissive = new THREE.Color(C.eyeColor || 0x9fdcff); m.emissiveIntensity = L.eye; if (!m.emissiveMap && m.map) m.emissiveMap = m.map; }
+    if (C.look && m.map) { const t = stageTex(M, m.name, stage); if (t) m.map = t; } // textura clareada/recolorida (corvo)
+    if (C.tint && m.map) m.color.setHex(C.tint[stage]); // textura do artista com tom da fase
+    if (C.emi && C.emi[m.name]) { // brilho (brasa, runas, gelo, veneno) mais forte a cada fase
+      const [ec, ei, solid] = C.emi[m.name];
+      if (solid) { m.map = null; m.color.setHex(ec); m.emissiveMap = null; } // núcleo de cor lisa que brilha (runas do golem)
+      if (ei[stage] > 0) { m.emissive = new THREE.Color(ec); m.emissiveIntensity = ei[stage]; if (!solid && !m.emissiveMap && m.map) m.emissiveMap = m.map; }
+    }
+    if (C.metal) { m.metalness = C.metal[stage]; m.roughness = Math.min(m.roughness ?? 1, 1 - C.metal[stage] * 0.6); }
     o.material = m;
   });
   const HEIGHT = M.H;
@@ -223,11 +354,27 @@ export function buildPetGlb(id, stage, ghost, color) {
   rig.rest = [rig.head, rig.jaw, rig.neck].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
   rig.feet = C.legs.map((names) => { const bs = names.map(bone); return bs.every(Boolean) ? { chain: bs.slice(0, 3), tip: bs[3], lock: null, w: 0, base: null } : null; }).filter(Boolean);
   for (const f of rig.feet) for (const b of f.chain) rig.rest.push([b, b.quaternion.clone()]); // IK não acumula
+  if (C.ik === false) rig.feet = [];
+  if (C.fly) { rig.fly = true; rig.flyH = C.fly; rig.flyCur = C.fly; }
+  if (C.flap) rig.flap = { L: C.flap.L.map(bone).filter(Boolean), R: C.flap.R.map(bone).filter(Boolean), amp: C.flap.amp, ph: Math.random() * 6 };
+  if (C.eyeBones && !ghost) addEyes(rig, C.eyeBones.map(bone).filter(Boolean), C.eyeColor, HEIGHT, stage, C.eyeAt);
   if (stage >= 3 && !ghost) addAura(rig, C.aura || 0x8a5cff, HEIGHT * 1.3);
   if (C.sparks && C.sparks[stage] && !ghost) addSparks(rig, C.spine.map(bone).filter(Boolean), C.sparks[stage], C.eyeColor);
   return rig;
 }
 
+// Olhos que brilham (modelos com osso de olho/pálpebra): um pontinho de luz preso ao osso, mais forte a cada fase.
+function addEyes(rig, bones, color, H, stage, from) {
+  if (from && stage < from[stage]) return;
+  rig.root.updateMatrixWorld(true);
+  const ws = new THREE.Vector3();
+  for (const b of bones) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color, transparent: true, opacity: 0.55 + stage * 0.15, blending: THREE.AdditiveBlending, depthWrite: false }));
+    b.getWorldScale(ws);
+    s.scale.setScalar(H * (0.05 + stage * 0.012) / Math.max(1e-6, ws.x));
+    s.renderOrder = 6; b.add(s);
+  }
+}
 function addAura(rig, color, h) {
   const g = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -313,7 +460,7 @@ function fadeTo(r, a, t = 0.18) {
   r.cur.crossFadeTo(a, t, false);
   r.cur = a;
 }
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3(), _side = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3(), _side = new THREE.Vector3(), _fw = new THREE.Vector3();
 function rotWorld(bone, axis, ang) { // gira o osso em torno de um eixo do mundo (não depende dos eixos do osso)
   if (!bone || !ang) return;
   bone.parent.getWorldQuaternion(_q2);
@@ -336,20 +483,28 @@ export function animateGlb(p, dt) {
     if (r.move === 'leap') {
       if (A.leap) { A.leap.timeScale = A.leap.getClip().duration / 0.55; fadeTo(r, A.leap, 0.05); r.moveDur = 0.55; } // salto do próprio modelo, no tempo do bote
       else { fadeTo(r, A.run, 0.06); A.run.time = A.run.getClip().duration * 0.02; A.run.timeScale = 0.35; }
-    } else if (r.move === 'snap' && A.attack) { A.attack.timeScale = A.attack.getClip().duration / 0.6; fadeTo(r, A.attack, 0.06); r.moveDur = 0.6; }
+    } else if (r.move === 'snap' && A.attack) {
+      const heavy = atkNew === 'slam' && A.slam;
+      const a = heavy ? A.slam : A.attack2 && Math.random() < 0.4 ? A.attack2 : A.attack;
+      const dur = Math.min(heavy ? 1.0 : 0.75, a.getClip().duration); // golpes longos do modelo ficam mais rápidos
+      a.timeScale = a.getClip().duration / dur; fadeTo(r, a, 0.06); r.moveDur = dur; r.atkAct = a;
+    } else if (r.move === 'howl' && A.howl) { const d = Math.min(1.4, A.howl.getClip().duration); A.howl.timeScale = A.howl.getClip().duration / d; fadeTo(r, A.howl, 0.1); r.moveDur = d; r.howlClip = true; }
   }
   if (r.move) { r.moveT += dt; if (r.moveT >= r.moveDur || (r.move === 'snap' && !p.pounce && r.moveT > 0.35 && p.spd > 2.5 * sc)) r.move = null; }
   const near = p.target && p.target.alive && Math.hypot(p.target.position.x - p.position.x, p.target.position.z - p.position.z) < 6;
   if (r.move !== 'leap') {
     const s = p.spd, gW = (G.walk || 1.5) * sc, gR = (G.run || 5) * sc, gC = (G.creep || 1.2) * sc;
     let loco, base;
-    if (r.move === 'snap' && A.attack) loco = null; // o ataque do próprio modelo está tocando
+    if ((r.move === 'snap' && A.attack) || (r.move === 'howl' && A.howl)) loco = null; // o golpe/rugido do próprio modelo está tocando
     else if (r.move === 'snap' || r.move === 'howl') loco = near && A.creep && r.move === 'snap' ? 'creep' : 'idle'; // golpe/uivo: pernas firmes
+    else if (r.fly) loco = 'idle'; // aves: o voo é a animação parada (as asas batem por código)
+    else if (!A.run && (p.dash || s > 0.25 * sc)) { loco = 'walk'; base = gW; } // só tem passo: o passo acelera
+    else if (A.trot && !p.dash && s > gW * 2.15 && s < gR * 0.75) { loco = 'trot'; base = (G.trot || gR * 0.6) * sc; }
     else if (p.dash || s > gW * 2.15) { loco = 'run'; base = gR; }
     else if (s > 0.25 * sc) { if (near && A.creep) { loco = 'creep'; base = gC; } else { loco = 'walk'; base = gW; } }
     else loco = 'idle';
     const a = loco && A[loco];
-    if (a) a.timeScale = base ? Math.min(2.4, Math.max(0.5, (p.dash ? Math.max(s, gR * 1.4) : s) / base)) : (loco === 'creep' ? 0.6 : 1);
+    if (a) a.timeScale = base ? Math.min(A.run ? 2.4 : 3.5, Math.max(0.5, (p.dash ? Math.max(s, (A.run ? gR : gW * 3.5) * 1.4) : s) / base)) : (loco === 'creep' ? 0.6 : r.fly ? 1 + Math.min(1, s / 8) * 0.6 : 1);
     if (a) fadeTo(r, a, loco === 'idle' ? 0.3 : 0.2);
   }
   for (const [b, q] of r.rest) b.quaternion.copy(q); // a camada por código não acumula em ossos sem animação
@@ -358,7 +513,11 @@ export function animateGlb(p, dt) {
   const t = p.time += dt;
   const turn = wrapA(p.facing - p.group.rotation.y);
   p.group.rotation.y += turn * Math.min(1, dt * (p.pounce ? 10 : 7));
-  p.group.position.y = p.lift || 0;
+  if (r.fly) { // ave: altura de voo com um leve sobe-e-desce; mergulha no ataque
+    const dive = r.move ? Math.sin(Math.min(1, r.moveT / r.moveDur) * Math.PI) * 0.45 : 0;
+    r.flyCur += ((r.flyH - dive) * Math.min(1.3, 0.75 + p.scale * 0.4) - r.flyCur) * Math.min(1, dt * 5);
+    p.group.position.y = (p.lift || 0) + r.flyCur + Math.sin(t * 2.2 + 1) * 0.08 * r.flyH;
+  } else p.group.position.y = p.lift || 0;
   p.group.updateMatrixWorld(true);
   const f = p.group.rotation.y;
   _side.set(Math.cos(f), 0, -Math.sin(f)); // eixo "lado" do pet: girar + abaixa o focinho
@@ -391,6 +550,17 @@ export function animateGlb(p, dt) {
   if (r.neck) { rotWorld(r.neck, _ax, r.look * 0.4 + shake * 0.5); rotWorld(r.neck, _side, r.pitchHead * 0.5); }
   if (r.head) { r.head.updateWorldMatrix(true, false); rotWorld(r.head, _ax, r.look * 0.6 + shake); rotWorld(r.head, _side, r.pitchHead * 0.5); }
   if (r.jaw && r.jawOpen > 0.01) { r.jaw.updateWorldMatrix(true, false); rotWorld(r.jaw, _side, r.jawOpen); }
+  if (r.flap) { // corvo: bate as asas (mais rápido correndo e no ataque), com pausas curtas de planeio
+    const F = r.flap, fast = Math.min(1, p.spd / (6 * sc)) + (r.move ? 0.8 : 0);
+    F.ph += dt * (8 + fast * 6);
+    const glide = r.move || fast > 0.3 ? 1 : 0.55 + 0.45 * Math.max(0, Math.sin(t * 0.9));
+    const a = Math.sin(F.ph) * F.amp * glide, b2 = Math.sin(F.ph - 0.9) * F.amp * 0.6 * glide;
+    _fw.set(Math.sin(f), 0, Math.cos(f));
+    if (F.L[0]) { F.L[0].updateWorldMatrix(true, false); rotWorld(F.L[0], _fw, a); }
+    if (F.L[1]) { F.L[1].updateWorldMatrix(true, false); rotWorld(F.L[1], _fw, b2); }
+    if (F.R[0]) { F.R[0].updateWorldMatrix(true, false); rotWorld(F.R[0], _fw, -a); }
+    if (F.R[1]) { F.R[1].updateWorldMatrix(true, false); rotWorld(F.R[1], _fw, -b2); }
+  }
   footLock(p, r, dt);
   updateSparks(p, r, dt);
   if (r.aura) {
