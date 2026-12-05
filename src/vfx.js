@@ -97,7 +97,7 @@ export class Vfx {
     ring.position.set(pos.x, 0.25, pos.z); // um pouco acima do piso (os pisos têm relevo)
     this.add(ring, 0.35, (o, k) => {
       o.scale.setScalar((0.6 + 4.2 * (1 - (1 - k) ** 3)) * scale);
-      o.material.opacity = (soft ? 0.45 : 1) * (1 - k);
+      o.material.opacity = (soft ? 0.45 : 0.5) * (1 - k); // anel do golpe forte mais suave (era 1)
     });
     for (let i = 0; i < (soft ? 8 : 14); i++) {
       const s = this.sprite(this.sparkTex);
@@ -120,8 +120,8 @@ export class Vfx {
     const burst = this.sprite(this.sparkTex);
     burst.position.set(pos.x, 0.8, pos.z);
     this.add(burst, 0.22, (o, k) => {
-      o.scale.setScalar(1.5 + 2.5 * k);
-      o.material.opacity = 1 - k;
+      o.scale.setScalar(1.1 + 1.6 * k);
+      o.material.opacity = 0.45 * (1 - k); // clarão mais suave (era 1.0)
     });
     this.flash.color.setHex(0xffa040);
     this.flash.position.set(pos.x, 1.5, pos.z);
@@ -423,7 +423,7 @@ export class Vfx {
     }
     if (this.flashTime > 0) {
       this.flashTime -= dt;
-      this.flash.intensity = Math.max(0, this.flashTime / 0.18) * 30;
+      this.flash.intensity = Math.max(0, this.flashTime / 0.18) * 12; // luz do golpe forte (era 30)
     } else this.flash.intensity = 0;
   }
 }

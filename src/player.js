@@ -741,7 +741,7 @@ export class Player {
     for (const m of this.glowMats) {
       const b = m.userData.glowBase; // arma dourada: volta ao brilho dourado próprio
       if (b && v < 0.01) { m.emissive.setHex(b.color); m.emissiveIntensity = b.intensity; continue; }
-      m.emissive.setRGB(1, 0.45, 0.1); m.emissiveIntensity = Math.max(v * 1.6, b ? b.intensity : 0);
+      m.emissive.setRGB(1, 0.45, 0.1); m.emissiveIntensity = Math.max(v * 0.6, b ? b.intensity : 0); // brilho do golpe forte (era 1.6: forte demais)
     }
   }
 

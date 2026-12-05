@@ -42,6 +42,50 @@ function orb(color, size = 1) {
   return g;
 }
 
+// 05/12 (pedido do dono): frasco de poção igual ao ícone do HUD — bojo redondo, gargalo, contorno claro
+// e líquido vermelho (antes era a garrafa verde do kit). Feito por código, pivô na base, ~0,9 de altura.
+let flaskParts = null;
+function flaskModel(scale = 1) {
+  if (!flaskParts) {
+    const R = 0.33, CY = 0.34, NECK = 0.1;
+    const glassPts = [];
+    const a1 = Math.asin(Math.sqrt(1 - (NECK / R) ** 2)); // onde o bojo encontra o gargalo
+    for (let i = 0; i <= 20; i++) {
+      const a = -Math.PI / 2 + (a1 + Math.PI / 2) * (i / 20);
+      glassPts.push(new THREE.Vector2(Math.max(0.001, R * Math.cos(a)), CY + R * Math.sin(a)));
+    }
+    glassPts.push(new THREE.Vector2(NECK, 0.8), new THREE.Vector2(0.135, 0.82), new THREE.Vector2(0.135, 0.89), new THREE.Vector2(0.001, 0.89));
+    const liqPts = [];
+    const RL = R * 0.9, top = CY + 0.06, aTop = Math.asin((top - CY) / RL);
+    for (let i = 0; i <= 16; i++) {
+      const a = -Math.PI / 2 + (aTop + Math.PI / 2) * (i / 16);
+      liqPts.push(new THREE.Vector2(Math.max(0.001, RL * Math.cos(a)), CY + RL * Math.sin(a)));
+    }
+    liqPts.push(new THREE.Vector2(0.001, top));
+    flaskParts = {
+      glass: new THREE.LatheGeometry(glassPts, 32),
+      liquid: new THREE.LatheGeometry(liqPts, 32),
+      shine: new THREE.SphereGeometry(1, 12, 8),
+    };
+  }
+  const g = new THREE.Group();
+  // Contorno claro (casca de trás um pouco maior), como a borda creme do ícone.
+  const edge = new THREE.Mesh(flaskParts.glass, new THREE.MeshBasicMaterial({ color: 0xe9dcc4, side: THREE.BackSide }));
+  edge.scale.set(1.08, 1.04, 1.08); edge.position.y = -0.015;
+  // Vidro escuro avermelhado, meio transparente.
+  const glass = new THREE.Mesh(flaskParts.glass, new THREE.MeshStandardMaterial({
+    color: 0x5a1a22, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false,
+  }));
+  const liquid = new THREE.Mesh(flaskParts.liquid, new THREE.MeshStandardMaterial({
+    color: 0xe2384b, emissive: 0x8a1020, emissiveIntensity: 0.9, roughness: 0.35,
+  }));
+  const shine = new THREE.Mesh(flaskParts.shine, new THREE.MeshBasicMaterial({ color: 0xffb0b8, transparent: true, opacity: 0.75, depthWrite: false }));
+  shine.scale.set(0.045, 0.09, 0.03); shine.position.set(-0.17, 0.33, 0.24);
+  g.add(edge, liquid, glass, shine);
+  g.scale.setScalar(scale);
+  return g;
+}
+
 function model(path, scale = 1) {
   const o = instance(path);
   o.scale.setScalar(scale);
@@ -55,7 +99,7 @@ export function iconFor(kind) {
     case 'blessing': g.add(orb(0xc27bff, 0.8)); break;
     case 'gold': g.add(model('dungeon/coin_stack_small.gltf', 0.9), glow(0xffc24a, 1.6)); break;
     case 'ult': g.add(orb(0xff9a2a, 1.0), glow(0xffe08a, 1.0)); break; // Bênção da Ultimate: orbe laranja maior
-    case 'potion': g.add(model('dungeon/bottle_B_green.gltf', 1.1), glow(0xe2384b, 1.6)); break;
+    case 'potion': g.add(flaskModel(1.1), glow(0xe2384b, 1.6)); break;
     case 'treasure': g.add(model('dungeon/chest_gold.gltf', 0.55), glow(0xffd36a, 2)); break;
     case 'merchant': g.add(model('props/loot/Gold_Bars_Stack_Small.gltf', 0.8), glow(0x7dff8a, 1.8)); break;
     case 'rest': g.add(model('weapons/heroes/mug_full.gltf', 1.5), glow(0x8ad8ff, 1.6)); break;
@@ -84,7 +128,7 @@ export class Pickup {
     switch (kind) {
       case 'blessing': this.body = orb(opts.color ?? 0xc27bff); this.body.position.y = 1.4; break;
       case 'gold': this.body = model('dungeon/coin_stack_medium.gltf', 1); this.group.add(glow(0xffc24a, 2.4)); break;
-      case 'potion': this.body = model('dungeon/bottle_B_green.gltf', 1.3); this.group.add(glow(0xe2384b, 2.2)); break;
+      case 'potion': this.body = flaskModel(1.3); this.group.add(glow(0xe2384b, 2.2)); break;
       case 'chest': this.body = model(opts.gold === false ? 'dungeon/chest.gltf' : 'dungeon/chest_gold.gltf', 1.15); this.float = false; break;
       case 'bed': this.body = new THREE.Group(); this.float = false; break; // a cama já faz parte da sala
       case 'shop':
@@ -111,7 +155,7 @@ export class Pickup {
           break;
         }
         if (opts.item === 'hero' || opts.item === 'hire') { this.body = new THREE.Group(); this.float = false; break; } // cadeira de herói (Taverna) / contratar o mercador (é ele mesmo)
-        this.body = opts.item === 'potion' ? model('dungeon/bottle_B_green.gltf', 0.9) : orb(opts.color ?? 0xc27bff, 0.55);
+        this.body = opts.item === 'potion' ? flaskModel(0.9) : orb(opts.color ?? 0xc27bff, 0.55);
         this.base = opts.item === 'potion' ? 1.0 : 1.55; break;
       default: this.body = new THREE.Group();
     }
