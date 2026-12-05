@@ -527,6 +527,7 @@ export const menuScene = {
     document.body.classList.add('mscene');
     if (!built) { resize(); built = true; }
     if (ac && ac.state === 'suspended') ac.resume();
+    try { draw(0, time); } catch (e) { console.error(e); } // 1º quadro já desenhado (sem um quadro vazio mostrando o jogo atrás)
     last = performance.now(); requestAnimationFrame(frame);
     if (!crowd) crowd = startCrowd(view, crowdCanvas); else crowd.resume();
   },
