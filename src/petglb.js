@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export const PET_CREDITS = ['Lobo: Quaternius (CC0)'];
+export const PET_CREDITS = ['Lobo e Raposa: Quaternius (CC0)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.
@@ -23,9 +23,22 @@ const MODELS = {
       ['BackLegL', 'BackUpperLegL', 'BackLowerLegL', null], ['BackLegR', 'BackUpperLegR', 'BackLowerLegR', null]],
     // cores por fase (material de cor lisa): pelo, barriga/clara, olhos
     colors: { Main: [0x60646e, 0x575b66, 0x4d505d, 0x434654], Main_Light: [0xb8bcc6, 0xaeb2bd, 0xa3a7b4, 0x989cab] }, eyes: 'Eyes_Black',
+    height: 1.45, eyeColor: 0x9fdcff, aura: 0x8a5cff,
+  },
+  // Raposa-Trovão: Fox do mesmo pacote da Quaternius (CC0), mesmo esqueleto e animações do lobo.
+  // Pelo azul-ardósia que escurece a cada fase, peito e ponta da cauda claros, patas pretas; olhos e faíscas elétricas.
+  raposa: {
+    file: 'art/pets/raposa.json',
+    head: 'Head', neck: 'Neck2', jaw: null, tail: 'Tail1',
+    clips: { idle: 'Idle', walk: 'Walk', run: 'Gallop', attack: 'Attack', leap: 'Gallop_Jump', hit: 'Idle_HitReact1' },
+    legs: [['FrontShoulderL', 'FrontUpperLegL', 'FrontLowerLegL', null], ['FrontShoulderR', 'FrontUpperLegR', 'FrontLowerLegR', null],
+      ['BackLegL', 'BackUpperLegL', 'BackLowerLegL', null], ['BackLegR', 'BackUpperLegR', 'BackLowerLegR', null]],
+    colors: { Main: [0x6f8fb4, 0x6688b8, 0x5b7fba, 0x5176bc], Main_Light: [0xe8f0f7, 0xe2eefa, 0xdcecfc, 0xd6eaff], Black: [0x16181e, 0x14171e, 0x12161e, 0x10151e], Grey: [0x343a46, 0x313848, 0x2e364a, 0x2b344c] },
+    glow: { Main: [0, 0.06, 0.12, 0.2], Main_Light: [0, 0.1, 0.2, 0.32] },
+    eyes: 'Eyes', eyeColor: 0x7fe4ff, aura: 0x58c8ff, height: 1.25, spine: ['Torso', 'Torso2', 'Torso3', 'Neck1', 'Tail2', 'Tail4', 'Tail6', 'Tail8'], sparks: [0, 3, 5, 8],
   },
 };
-const HEIGHT = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9
+const DEF_H = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9 (lobo)
 const loaded = {};
 
 export function preloadPetModels() {
@@ -89,7 +102,7 @@ function prepare(g, cfg) {
   const hp = findBone(scene, cfg.head).getWorldPosition(new THREE.Vector3()), tp = findBone(scene, cfg.tail).getWorldPosition(new THREE.Vector3());
   mixer.stopAllAction();
   const yaw = -Math.atan2(hp.x - tp.x, hp.z - tp.z); // gira para a cabeça ficar em +Z (frente do pet no jogo)
-  const norm = HEIGHT / (box.max.y - box.min.y);
+  const HEIGHT = cfg.height || DEF_H, norm = HEIGHT / (box.max.y - box.min.y);
   // Velocidade do chão de cada passada (u/s no tamanho 1): quanto a pata apoiada anda para trás.
   // pontas das patas que não têm osso: um ponto filho da canela, no vértice mais baixo que ela move
   scene.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.pose(); } });
@@ -137,7 +150,7 @@ function prepare(g, cfg) {
   mixer.stopAllAction();
   const mats = new Map();
   scene.traverse((o) => { if (o.isMesh) mats.set(o.material.name, o.material); });
-  return { cfg, scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground };
+  return { cfg, scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground, H: HEIGHT };
 }
 
 // Lobo Sombrio: o marrom do pelo vira cinza (claro o bastante para aparecer no chão do jogo), mais escuro a cada fase; olhos azul-gelo brilhando.
@@ -180,10 +193,15 @@ export function buildPetGlb(id, stage, ghost, color) {
     if (ghost) { o.material = ghostMat; return; }
     const m = o.material.clone();
     if (C.body && C.body.includes(m.name)) { const t = stageTex(M, m.name, stage); if (t) m.map = t; m.roughness = 0.9; m.metalness = 0; }
-    else if (C.colors && C.colors[m.name]) { m.color.setHex(C.colors[m.name][stage]); m.roughness = 0.85; }
-    else if (m.name === C.eyes) { m.color.setHex(0x9fdcff); m.emissive = new THREE.Color(0x9fdcff); m.emissiveIntensity = L.eye; if (!m.emissiveMap && m.map) m.emissiveMap = m.map; }
+    else if (C.colors && C.colors[m.name]) {
+      m.color.setHex(C.colors[m.name][stage]); m.roughness = 0.85;
+      const gl = C.glow && C.glow[m.name] && C.glow[m.name][stage]; // brilho elétrico fraco no pelo (fases altas)
+      if (gl) { m.emissive = new THREE.Color(C.eyeColor); m.emissiveIntensity = gl; }
+    }
+    else if (m.name === C.eyes) { m.color.setHex(C.eyeColor || 0x9fdcff); m.emissive = new THREE.Color(C.eyeColor || 0x9fdcff); m.emissiveIntensity = L.eye; if (!m.emissiveMap && m.map) m.emissiveMap = m.map; }
     o.material = m;
   });
+  const HEIGHT = M.H;
   const inner = new THREE.Group();
   inner.add(model);
   inner.rotation.y = M.yaw;
@@ -201,11 +219,12 @@ export function buildPetGlb(id, stage, ghost, color) {
   act.idle.play();
   const bone = (n) => findBone(model, n);
   const rig = { kind: 'glb', glb: true, root, inner, tilt, mixer, act, cur: act.idle, fly: false, legs: [], tails: [], tail: [], wings: [], eyeGlows: [], spin: [],
-    head: bone(C.head), jaw: bone(C.jaw), neck: bone(C.neck), ground: M.ground, look: 0, jawOpen: 0, lean: 0, pitchHead: 0, shake: 0 };
+    head: bone(C.head), jaw: bone(C.jaw), neck: bone(C.neck), ground: M.ground, H: HEIGHT, look: 0, jawOpen: 0, lean: 0, pitchHead: 0, shake: 0 };
   rig.rest = [rig.head, rig.jaw, rig.neck].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
   rig.feet = C.legs.map((names) => { const bs = names.map(bone); return bs.every(Boolean) ? { chain: bs.slice(0, 3), tip: bs[3], lock: null, w: 0, base: null } : null; }).filter(Boolean);
   for (const f of rig.feet) for (const b of f.chain) rig.rest.push([b, b.quaternion.clone()]); // IK não acumula
-  if (stage >= 3 && !ghost) addAura(rig, 0x8a5cff, HEIGHT * 1.3);
+  if (stage >= 3 && !ghost) addAura(rig, C.aura || 0x8a5cff, HEIGHT * 1.3);
+  if (C.sparks && C.sparks[stage] && !ghost) addSparks(rig, C.spine.map(bone).filter(Boolean), C.sparks[stage], C.eyeColor);
   return rig;
 }
 
@@ -222,6 +241,53 @@ function addAura(rig, color, h) {
   g.userData = { ring, motes, h };
   rig.root.add(g);
   rig.aura = g;
+}
+// Faíscas elétricas (Raposa-Trovão): pequenos raios que estalam entre pontos do corpo e da cauda, redesenhados
+// várias vezes por segundo; mais raios a cada fase.
+function addSparks(rig, bones, n, color) {
+  if (bones.length < 2) return;
+  const arcs = [];
+  for (let i = 0; i < n; i++) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(7 * 3), 3));
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    line.frustumCulled = false; line.renderOrder = 5;
+    const geo2 = new THREE.BufferGeometry(); geo2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(7 * 3), 3));
+    const glow = new THREE.Line(geo2, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.frustumCulled = false;
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    rig.root.add(line, glow, halo); // filhos do pet: somem junto com ele
+    arcs.push({ line, glow, halo, t: Math.random() * 0.3, life: 0 });
+  }
+  rig.sparks = { bones, arcs, color };
+}
+const _m4 = new THREE.Matrix4(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _sp = new THREE.Vector3();
+function updateSparks(p, r, dt) {
+  const S = r.sparks; if (!S) return;
+  const H = r.H; // pontos no espaço do próprio pet (já escalado)
+  r.root.updateWorldMatrix(true, false);
+  const inv = _m4.copy(r.root.matrixWorld).invert();
+  for (const a of S.arcs) {
+    a.t -= dt; a.life -= dt;
+    if (a.t <= 0) {
+      a.t = 0.08 + Math.random() * 0.35; a.life = 0.06 + Math.random() * 0.07;
+      const i = Math.floor(Math.random() * S.bones.length);
+      const j = Math.min(S.bones.length - 1, i + 1 + Math.floor(Math.random() * 2));
+      S.bones[i].getWorldPosition(_s1).applyMatrix4(inv); S.bones[j === i ? 0 : j].getWorldPosition(_s2).applyMatrix4(inv);
+      const pos = a.line.geometry.attributes.position;
+      for (let k = 0; k < 7; k++) {
+        _sp.lerpVectors(_s1, _s2, k / 6);
+        const jit = k === 0 || k === 6 ? 0.25 : 1;
+        _sp.x += (Math.random() - 0.5) * 0.28 * H * jit; _sp.y += (Math.random() - 0.3) * 0.22 * H * jit; _sp.z += (Math.random() - 0.5) * 0.28 * H * jit;
+        pos.setXYZ(k, _sp.x, _sp.y, _sp.z);
+        a.glow.geometry.attributes.position.setXYZ(k, _sp.x + 0.012 * H, _sp.y + 0.012 * H, _sp.z);
+        if (k === 3) a.halo.position.copy(_sp);
+      }
+      pos.needsUpdate = true; a.glow.geometry.attributes.position.needsUpdate = true;
+      a.halo.scale.setScalar(H * (0.35 + Math.random() * 0.25));
+    }
+    const on = a.life > 0 && p.group.visible ? 1 : 0;
+    a.line.material.opacity = on; a.glow.material.opacity = on; a.halo.material.opacity = on * 0.75;
+  }
 }
 let mote = null;
 function moteTex() {
@@ -314,7 +380,7 @@ export function animateGlb(p, dt) {
     headPitch = -1.0 * u; jaw = 0.55 * u; pitchWant = 0.05 * u;
   }
   r.tilt.rotation.x += (pitchWant - r.tilt.rotation.x) * Math.min(1, dt * 14);
-  r.tilt.position.z += (thrust * HEIGHT - r.tilt.position.z) * Math.min(1, dt * 22); // corpo avança no bote (as patas ficam presas)
+  r.tilt.position.z += (thrust * r.H - r.tilt.position.z) * Math.min(1, dt * 22); // corpo avança no bote (as patas ficam presas)
   r.pitchHead += (headPitch - r.pitchHead) * Math.min(1, dt * 16);
   r.jawOpen += (jaw - r.jawOpen) * Math.min(1, dt * (jaw > r.jawOpen ? 20 : 35));
   // cabeça vira para o alvo (até ~40°), suave
@@ -326,6 +392,7 @@ export function animateGlb(p, dt) {
   if (r.head) { r.head.updateWorldMatrix(true, false); rotWorld(r.head, _ax, r.look * 0.6 + shake); rotWorld(r.head, _side, r.pitchHead * 0.5); }
   if (r.jaw && r.jawOpen > 0.01) { r.jaw.updateWorldMatrix(true, false); rotWorld(r.jaw, _side, r.jawOpen); }
   footLock(p, r, dt);
+  updateSparks(p, r, dt);
   if (r.aura) {
     const U = r.aura.userData;
     U.ring.rotation.z += dt * 0.8;
@@ -362,7 +429,7 @@ function ccd(chain, tip, target, iters = 4) {
 function footLock(p, r, dt) {
   if (!r.feet || !r.feet.length) return;
   p.group.updateMatrixWorld(true);
-  const H = HEIGHT * p.scale, gy = p.group.position.y;
+  const H = r.H * p.scale, gy = p.group.position.y;
   const air = (p.lift || 0) > 0.03 * H || p.rolling;
   for (const f of r.feet) {
     f.tip.getWorldPosition(_t);
@@ -382,3 +449,4 @@ function footLock(p, r, dt) {
   }
 }
 function wrapA(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+export const __sparks = (p, r, dt) => updateSparks(p, r, dt);
