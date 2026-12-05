@@ -275,6 +275,7 @@ async function start() {
     coop: mode === 'host' || mode === 'client',
     canQuit: (mode === 'solo' || mode === 'local') && !run.inTavern && !run.won,
     canMenu: mode === 'solo' || mode === 'local',
+    player: mode === 'client' || !run.player || !run.player.model ? null : run.player, // herói 3D + bênçãos na pausa
   });
   const setPaused = (on) => {
     document.body.classList.toggle('paused', on);

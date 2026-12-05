@@ -2,6 +2,7 @@
 // Sozinho, o jogo congela; no co-op ele continua rodando (o outro jogador não para).
 import { settings } from './settings.js';
 import { GFX, GFX_LEVELS, gfxAtStart } from './graphics.js';
+import { PauseView } from './pauseview.js';
 
 const SLIDERS = [['master', 'Volume geral'], ['music', 'Música'], ['sfx', 'Efeitos e vozes']];
 const TOGGLES = [['shake', 'Tremida da câmera']]; // 01/12: opção da barra de comandos removida
@@ -65,6 +66,7 @@ export class PauseMenu {
       </div>`;
     document.body.appendChild(root);
     this.root = root;
+    this.view = new PauseView(root); // herói 3D (esquerda) + bênçãos (direita), só na tela "Pausado" da partida
     this.$ = (s) => root.querySelector(s);
     this.on = {};      // resume, quit, mainmenu (o main.js liga)
     this.screen = null;
@@ -117,14 +119,18 @@ export class PauseMenu {
     this.$('[data-a="mainmenu"]').hidden = !opts.canMenu;
     this.root.classList.remove('hide');
     document.body.classList.toggle('pmenu', this.from === 'menu'); // aberto pelo menu principal: esconde o menu atrás
+    try { this.view.show(this.from === 'pause' ? opts.player || null : null); } catch (e) { console.error(e); }
     this.show(screen);
   }
 
-  close() { this.root.classList.add('hide'); this.screen = null; document.body.classList.remove('pmenu'); }
+  close() { this.view.hide(); this.root.classList.add('hide'); this.screen = null; document.body.classList.remove('pmenu'); }
 
   show(screen) {
     this.screen = screen;
     this.root.querySelectorAll('section').forEach((s) => { s.hidden = s.dataset.s !== screen; });
+    const view = screen === 'pause' && !!this.view.player;
+    this.view.setVisible(view);
+    this.root.classList.toggle('withview', view);
     this.refresh();
     this.focusFirst();
   }
@@ -190,6 +196,16 @@ export class PauseMenu {
 
   // Chamado a cada quadro com o menu aberto. pressed(code) = apertou neste quadro.
   nav(pressed) {
+    // Lista de bênçãos (direita): ↑↓ escolhe, ← (ou B) volta para as opções.
+    const bl = this.root.classList.contains('withview') ? this.view.buttons() : [];
+    const bi = bl.indexOf(document.activeElement);
+    if (bi >= 0) {
+      if (pressed('PadDown')) bl[(bi + 1) % bl.length].focus();
+      if (pressed('PadUp')) bl[(bi - 1 + bl.length) % bl.length].focus();
+      if (pressed('PadLeft') || pressed('PadB')) this.focusFirst();
+      return;
+    }
+    if (bl.length && pressed('PadRight')) { bl[0].focus(); return; }
     const it = this.items();
     if (!it.length) return;
     let i = it.indexOf(document.activeElement);

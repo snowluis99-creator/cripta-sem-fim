@@ -189,6 +189,33 @@
   #pause .keys div { display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-top:1px solid #241c14; }
   #pause .keys b { color:var(--ember); font-weight:normal; font-family:ui-monospace, Consolas, monospace; font-size:13px; }
   #pause .keys span { color:var(--ink); text-align:right; }
+  /* Pausa da partida: herói 3D (arraste para girar) à esquerda, bênçãos à direita (pauseview.js) */
+  #pause .pv-hero, #pause .pv-bless { display:none; }
+  #pause.withview { gap:28px; }
+  #pause.withview .box { margin:0; width:min(320px, 100%); flex:none; }
+  #pause.withview .pv-hero:not([hidden]) { display:flex; flex-direction:column; align-items:center; flex:none; width:min(300px, 26vw); }
+  #pause .pv-hero canvas { width:100%; height:min(440px, 62vh); cursor:grab; touch-action:none; display:block;
+    background:radial-gradient(ellipse at 50% 70%, rgba(255,170,80,.16), rgba(0,0,0,0) 65%); border-radius:10px; }
+  #pause .pv-hero canvas:active { cursor:grabbing; }
+  #pause .pv-tip { margin:2px 0 0; font-size:12px; color:var(--muted); font-style:italic; }
+  #pause.withview .pv-bless:not([hidden]) { display:flex; flex-direction:column; flex:none; width:min(320px, 28vw); max-height:min(560px, 86vh);
+    background:rgba(10,8,6,.6); border:1px solid #3a2f22; border-radius:8px; padding:10px 12px; text-align:left; }
+  #pause .pv-bless h3 { margin:0 0 6px; font-weight:normal; color:#ffe2a8; font-size:15px; letter-spacing:.12em; text-transform:uppercase; }
+  #pause .pv-list { display:flex; flex-direction:column; gap:3px; overflow-y:auto; min-height:60px; flex:1 1 auto; padding:2px 4px 2px 2px; }
+  #pause .pv-list button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; background:transparent; color:var(--ink);
+    border:1px solid transparent; border-left:3px solid var(--rc); border-radius:4px; padding:4px 8px; font:14px Georgia, serif; box-shadow:none; }
+  #pause .pv-list button i { font-style:normal; width:20px; text-align:center; color:var(--rc); font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif; }
+  #pause .pv-list button span { flex:1; }
+  #pause .pv-list button b { font:12px ui-monospace, Consolas, monospace; color:var(--ember); font-weight:normal; }
+  #pause .pv-list button.on { background:rgba(255,190,110,.12); border-color:#5a4630; border-left-color:var(--rc); filter:none; }
+  #pause .pv-none { color:var(--muted); font-size:14px; font-style:italic; padding:6px 2px; }
+  #pause .pv-desc { margin-top:8px; padding-top:8px; border-top:1px solid #3a2f22; font-size:14px; line-height:1.45; min-height:92px; flex:none; }
+  #pause .pv-dn { color:var(--rc); font-size:16px; }
+  #pause .pv-dn i { font-style:normal; font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif; }
+  #pause .pv-dr { color:var(--muted); font-size:12px; margin:1px 0 4px; }
+  #pause .pv-dd { color:var(--ink); }
+  #pause .pv-risk { color:#ff7a6a; margin-top:4px; font-size:13px; }
+  @media (max-width:900px) { #pause.withview .pv-hero:not([hidden]) { display:none; } #pause.withview { flex-wrap:wrap; } }
   /* Ouro, bênçãos, minimapa e chefe */
   #hud .gold { display:inline-flex; align-items:center; gap:5px; margin-left:10px; font:bold 15px Georgia, serif; color:#ffd36a;
     text-shadow:0 1px 2px #000; }

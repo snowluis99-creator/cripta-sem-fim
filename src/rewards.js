@@ -104,7 +104,7 @@ export class Pickup {
           if (l) { const sh = model(l.model, (l.scale || 1) * 0.8); sh.position.set(0.45, 0.25, 0); this.body.add(sh); }
           this.flail = r.flail ? main : null;
           this.base = 1.25;
-          this.group.add(glow(opts.color, 2.6));
+          this.glowObj = glow(opts.color, 2.6); this.group.add(this.glowObj);
           this.eqRing = ownerRing(0xffd36a, 1.25);
           this.eqRing.visible = false;
           this.group.add(this.eqRing);
@@ -124,7 +124,8 @@ export class Pickup {
   get prompt() { return this.opts.prompt || ''; }
 
   // Taverna: anel dourado no chão = arma equipada.
-  setEquipped(v) { if (this.eqRing) this.eqRing.visible = v; }
+  // Taverna: a arma equipada some da mesinha (está na mão do herói).
+  setEquipped(v) { if (!this.eqRing) return; this.eqRing.visible = false; this.body.visible = !v; if (this.glowObj) this.glowObj.visible = !v; }
 
   update(dt) {
     this.t += dt;
