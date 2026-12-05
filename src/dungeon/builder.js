@@ -7,6 +7,7 @@ import { TILE } from './rooms.js';
 import { applyTorchQuality, gfxAtStart } from '../graphics.js';
 import { TOPPLE } from '../demolish.js';
 import { mergeStatic } from '../lighter.js';
+import { addHay } from '../hay.js';
 
 const TORCH_HEIGHT = 2.3;
 const WALL_HALF_THICK = 0.5;
@@ -21,7 +22,7 @@ export const propPath = (name) => (name.includes('/') ? `${name}.gltf` : dungeon
 
 // Lista de peças necessárias para montar uma sala (para o carregador).
 export function piecesForRoom(room) {
-  const set = new Set([room.floor, room.floorSmall || 'floor_tile_small', 'wall_corner', 'torch_mounted', 'wall_doorway', 'wall']);
+  const set = new Set([room.floor, room.floorSmall || 'floor_tile_small', room.corner || 'wall_corner', 'torch_mounted', 'wall_doorway', 'wall']);
   if (room.spikes?.length) set.add('floor_tile_big_spikes');
   room.floorDetails.forEach((d) => set.add(d[3]));
   (room.bigDetails || []).forEach((d) => set.add(d[2]));
@@ -155,10 +156,11 @@ export function buildRoom(room, opts = {}) {
   group.add(entryBars);
   front.push({ obj: entryBars, x: entranceX, opacity: 1, shared: true });
   // Cantos (a peça original abre para -x e +z).
-  place(group, 'wall_corner', halfW, 0, -halfD, 0);
-  place(group, 'wall_corner', -halfW, 0, -halfD, Math.PI / 2);
-  addFront(place(group, 'wall_corner', halfW, 0, halfD, -Math.PI / 2));
-  addFront(place(group, 'wall_corner', -halfW, 0, halfD, Math.PI));
+  const corner = room.corner || 'wall_corner';
+  place(group, corner, halfW, 0, -halfD, 0);
+  place(group, corner, -halfW, 0, -halfD, Math.PI / 2);
+  addFront(place(group, corner, halfW, 0, halfD, -Math.PI / 2));
+  addFront(place(group, corner, -halfW, 0, halfD, Math.PI));
 
   // --- Decoração de parede ---
   const wallSpot = (side, i, inset) => {
@@ -228,17 +230,23 @@ export function buildRoom(room, opts = {}) {
     if (base) base.riders.push({ obj: e.obj, b: e.b, x: e.x, z: e.z, y: e.y });
   }
 
+  const gate = { fall: null, v: 0, onLand: null };
   const light = { dim: 1 }; // Blecaute (Cajado Elétrico): 0 = tochas apagadas
   if (pools.length && !gfxAtStart.post) for (const pl of pools) group.add(poolDecal(pl)); // sem Ultra: poça simples
   if (mood === 'cracked') addRubble(group, room, halfW, halfD, usedDoors);
   // v229 Ultra mais leve: piso, paredes do fundo/lados, tochas de parede e enfeites viram poucos pacotes de desenho.
   mergeStatic(group, new Set([...front.map((f) => f.obj), ...spikeTiles]));
+  if (room.hay) addHay(group, room, halfW, halfD); // Clandestinos / Ninho: feno no chão (hay.js; depois do mergeStatic)
   return {
     mood, pools,
     room, group, halfW, halfD, colliders, doors, spikes, breakables, solids, torches, light,
     entrance: { x: entranceX, z: halfD - 2.2 },
     reward: new THREE.Vector3(room.reward?.[0] ?? 0, 0, room.reward?.[1] ?? 0),
     setDoorsOpen(open) { for (const d of doors) d.open = open; },
+    entryBars,
+    // Clandestinos: a grade da entrada some no alto e despenca de uma vez (dropGate); gateFall 0..1.
+    liftGate() { entryBars.position.y = 4.6; gate.fall = -1; const f = front.find((x) => x.obj === entryBars); if (f) f.keep = true; },
+    dropGate(onLand) { gate.fall = 0; gate.v = 0; gate.onLand = onLand; },
     // Parede da frente inteira some quando o herói ou algum inimigo está perto dela (atrás dela na câmera).
     // positions: lista de {x, z} (herói + inimigos vivos).
     updateFrontWall(positions, dt) {
@@ -249,6 +257,7 @@ export function buildRoom(room, opts = {}) {
         f.opacity += (target - f.opacity) * (1 - Math.exp(-14 * dt));
         if (Math.abs(f.opacity - target) < 0.02) f.opacity = target;
         f.obj.visible = f.opacity > 0.02;
+        if (f.keep) { f.obj.visible = true; continue; } // Clandestinos: a grade que caiu fica sempre à vista
         if (f.shared) { f.obj.visible = f.opacity > 0.5; continue; } // grade da entrada
         const see = f.opacity < 0.999;
         f.obj.traverse((o) => {
@@ -275,6 +284,15 @@ export function buildRoom(room, opts = {}) {
           const sx = Math.sin(t * 7.3 + tc.seed * 1.7) * 0.6 + Math.sin(t * 17 + tc.seed) * 0.4;
           const sz = Math.sin(t * 6.1 + tc.seed * 2.3) * 0.6 + Math.sin(t * 13 + tc.seed * 0.5) * 0.4;
           tc.light.position.set(tc.home.x + sx * 0.07, tc.home.y + f * 0.05, tc.home.z + sz * 0.07);
+        }
+      }
+      // Grade da entrada despencando (Clandestinos): cai com gravidade e quica um pouquinho.
+      if (gate.fall !== null && gate.fall >= 0) {
+        gate.v += 38 * dt;
+        entryBars.position.y = Math.max(0, entryBars.position.y - gate.v * dt);
+        if (entryBars.position.y <= 0) {
+          if (gate.v > 4) { gate.v = -gate.v * 0.18; entryBars.position.y = 0.001; if (gate.onLand) { gate.onLand(); gate.onLand = null; } }
+          else { entryBars.position.y = 0; gate.fall = null; }
         }
       }
       // Grades das portas descendo/subindo.

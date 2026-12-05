@@ -494,6 +494,44 @@ export const ROOMS = {
     reward: [0, 1],
     special: 'rest',
   },
+  // Sala Perdida dos Clandestinos (05/12, pedido do dono): paredes de grade, um pouco de feno e grades no chão.
+  // Ao entrar cai uma grade na entrada; a única saída é a porta com cadeado (chave do Contrabandista).
+  clandestinos: {
+    name: 'Sala Perdida dos Clandestinos',
+    width: 6, depth: 6,
+    floor: 'floor_tile_large',
+    fill: 'wall_gated', corner: 'wall_corner_gated',
+    floorDetails: [[0, 5, 2, 'floor_tile_small_broken_A'], [5, 1, 1, 'floor_tile_small_weeds_A'], [4, 5, 0, 'floor_tile_small_broken_B']],
+    bigDetails: [[1, 1, 'floor_tile_big_grate'], [4, 3, 'floor_tile_big_grate'], [1, 4, 'floor_tile_big_grate']],
+    walls: { N: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'], W: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'],
+      E: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'], S: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'] },
+    doors: [2], entrance: 2,
+    torches: [['N', 0], ['N', 4], ['W', 1], ['E', 1], ['W', 3], ['E', 3]],
+    wallDeco: [['keyring_hanging', 'W', 2, 2.6]],
+    // Mercadoria contrabandeada encostada nas grades.
+    props: [['crates_stacked', -9.6, -9.4, 0, true], ['box_small', -7.2, -10.2, 25, true], ['barrel_small', 9.8, -10, 0, true],
+      ['keg', 9.4, -6.6, 90, true], ['trunk_large_C', -10.2, 8.6, 90, true], ['box_large', 10, 8.4, 15, true], ['barrel_small_stack', 10.4, 2.2, 90, true]],
+    hay: { patches: [[-6, -4, 2.6], [5.5, -1.5, 2.2], [-3.5, 6.5, 2.4], [7, 6, 1.8], [-9.6, 1.5, 1.6], [2, -9, 1.6]] },
+    reward: [0, 0],
+    special: 'smuggler',
+  },
+  // Atrás do cadeado: chão todo de feno, paredes de grade e um ovo num ninho no meio.
+  ninho: {
+    name: 'O Ninho Escondido',
+    width: 5, depth: 5,
+    floor: 'floor_tile_large',
+    fill: 'wall_gated', corner: 'wall_corner_gated',
+    floorDetails: [],
+    walls: { N: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'], W: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'],
+      E: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'], S: ['wall_gated', 'wall_gated', 'wall_gated', 'wall_gated'] },
+    doors: [1, 2], entrance: 2,
+    torches: [['N', 0], ['N', 3], ['W', 1], ['E', 1], ['W', 3], ['E', 3]],
+    wallDeco: [],
+    props: [['barrel_small', -7.6, -7.8, 0, true], ['trunk_medium_B', 7.6, -8, 0, true], ['box_small', 8, 7.4, 30, true]],
+    hay: { full: true, bales: [[-7.4, 3, 90], [7.2, 1.5, 10], [-6.8, 7.6, 0]] },
+    reward: [0, -1],
+    special: 'nest',
+  },
 };
 
 // Andar 3: as salas da masmorra tomadas pelas sombras (mesma planta, tochas azuis, nomes novos).
@@ -513,7 +551,7 @@ export const COMBAT_ROOMS = ['guarita', 'pilares', 'deposito', 'refeitorio', 'ru
 
 // Pelo menos 1 baú (que quebra: 10% de poção) em toda sala (pedido do dono, 04/11). Sala sem baú ganha um
 // num canto livre (longe dos objetos, da recompensa e das armadilhas).
-const NO_CHEST = new Set(['merchant', 'tavern']);
+const NO_CHEST = new Set(['merchant', 'tavern', 'nest']);
 function ensureChest(r) {
   if (NO_CHEST.has(r.special) || (r.props || []).some((p) => /trunk|chest/.test(p[0]))) return;
   const hw = r.width * TILE / 2, hd = r.depth * TILE / 2;
@@ -542,10 +580,11 @@ export function coopRoom(id) {
   if (!r || r.special === 'tavern') return r;
   if (bigCache[id]) return bigCache[id];
   const sh = (side, i) => (side === 'N' || side === 'S' ? i + 1 : i);
+  const f = r.fill || 'wall'; // Clandestinos/Ninho: paredes de grade
   return (bigCache[id] = {
     ...r,
     width: r.width + 2, depth: r.depth + 1,
-    walls: { N: ['wall', ...r.walls.N, 'wall'], S: ['wall', ...r.walls.S, 'wall'], W: [...r.walls.W, 'wall'], E: [...r.walls.E, 'wall'] },
+    walls: { N: [f, ...r.walls.N, f], S: [f, ...r.walls.S, f], W: [...r.walls.W, f], E: [...r.walls.E, f] },
     doors: r.doors.map((i) => i + 1), entrance: r.entrance + 1,
     floorDetails: r.floorDetails.map(([tx, tz, q, p]) => [tx + 1, tz, q, p]),
     spikes: r.spikes && r.spikes.map(([tx, tz, ph]) => [tx + 1, tz, ph]),

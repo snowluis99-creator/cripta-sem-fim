@@ -7,6 +7,7 @@ import { makeFlail, updateFlail } from './flail.js';
 import { buildWeapon, attachWeapon } from './characters.js';
 import { getClip } from './animation.js';
 import { tickWeaponFx } from './weaponfx.js';
+import { smugglerFigure, keyModel, padlockModel, nestWithEgg } from './smuggler.js';
 
 export const REWARD_MODELS = [
   'dungeon/coin_stack_medium.gltf', 'dungeon/coin_stack_small.gltf', 'dungeon/bottle_B_green.gltf',
@@ -122,6 +123,8 @@ export function iconFor(kind) {
     case 'rest': g.add(model('weapons/heroes/mug_full.gltf', 1.5), glow(0x8ad8ff, 1.6)); break;
     case 'elite': g.add(model('props/crypt/skull.gltf', 0.75), glow(0xff3030, 2.2)); break;
     case 'exit': g.add(model('dungeon/keyring.gltf', 1.1), glow(0xffffff, 1.8)); break;
+    case 'smuggler': g.add(smugglerFigure(0.8)); break; // Sala Perdida dos Clandestinos
+    case 'nest': g.add(keyModel(1.3)); break; // saída com cadeado (Clandestinos)
     default: g.add(glow(0xffffff, 1.5));
   }
   g.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
@@ -135,7 +138,7 @@ export class Pickup {
     this.kind = kind;
     this.pos = pos.clone();
     this.opts = opts;
-    this.auto = ['blessing', 'gold', 'potion'].includes(kind);
+    this.auto = ['blessing', 'gold', 'potion', 'key'].includes(kind);
     this.radius = opts.radius ?? (this.auto ? 1.3 : 2.0);
     this.taken = false;
     this.t = Math.random() * 6;
@@ -148,6 +151,9 @@ export class Pickup {
       case 'potion': this.body = flaskModel(1.3); this.group.add(glow(0xe2384b, 2.2)); break;
       case 'chest': this.body = model(opts.gold === false ? 'dungeon/chest.gltf' : 'dungeon/chest_gold.gltf', 1.15); this.float = false; break;
       case 'bed': this.body = new THREE.Group(); this.float = false; break; // a cama já faz parte da sala
+      case 'key': this.body = keyModel(1.6); this.base = 1.0; break; // chave do Contrabandista
+      case 'padlock': this.body = padlockModel(); this.float = false; this.body.position.y = 1.55; break; // cadeado na porta
+      case 'egg': this.body = nestWithEgg(); this.body.scale.setScalar(1.3); this.float = false; break; // ninho com o ovo
       case 'shop':
         if (opts.item === 'weapon') {
           // Arma em exposição no suporte da Taverna (+ escudo ao lado, se o conjunto tiver).

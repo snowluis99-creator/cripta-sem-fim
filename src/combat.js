@@ -733,6 +733,7 @@ export class Combat {
     // Rei Skullbone: em vez de desmontar na hora, a cena (vai até o herói, perde a cabeça, agarra...).
     if (e.data.finale && !this.finale.active) this.finale.start(e, by);
     if (by.hero && !mk) wbOnKill(this, e, by);
+    if (e.data.dropsKey && this.onKeyDrop) this.onKeyDrop(e.position.clone()); // Contrabandista: chave do cadeado
     if (this.onKill) this.onKill(e, by);
   }
 
@@ -1136,6 +1137,11 @@ export class Combat {
       if (e.alive || e.finale) continue;
       if (this.bro.dying(e, dt, i)) continue; // Venham, Irmãos: o irmão cai e some numa luz dourada
       e.deathTimer = (e.deathTimer || 0) + dt;
+      if (e.data.human) { // Contrabandista: cai e some numa fumaça preta (sem ossos)
+        if (!e.shattered && e.deathTimer >= 1.7) { e.shattered = true; e.group.visible = false; this.vfx.smoke(e.position.clone(), 0x222228, 14); }
+        if (e.deathTimer > 2.1) { this.scene.remove(e.group); this.enemies.splice(i, 1); }
+        continue;
+      }
       if (!e.shattered && e.deathTimer >= 0.75) {
         e.shattered = true;
         e.group.visible = false;

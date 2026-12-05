@@ -2,6 +2,15 @@
 // o ícone em cima da porta mostra o que tem do outro lado (tipo de sala e recompensa).
 import { COMBAT_ROOMS, CRYPT_ROOMS, SHADOW_ROOMS } from './rooms.js';
 import { DIFF } from '../difficulty.js';
+import { LEGEND_CHANCE } from '../blessings.js';
+
+// Sala Perdida dos Clandestinos (05/12, pedido do dono): chance = o dobro da chance de uma bênção lendária,
+// rolada em cada porta de combate do meio do andar. 1 onda normal + o Contrabandista.
+export const CLAN_CHANCE = LEGEND_CHANCE * 2;
+export function smugglerNode(level, waves, floor) {
+  return { kind: 'smuggler', reward: 'smuggler', room: 'clandestinos', level, floor,
+    waves: [waves[0], [['smuggler', 1]]] };
+}
 
 // Ondas por dificuldade (0 = primeira sala). Cada onda = lista de [tipo, quantidade].
 // Arqueiros entram em todas as ondas, somados aos inimigos que já existiam.
@@ -53,6 +62,8 @@ export const NODE_INFO = {
   elite: { label: 'Guardião', color: 0xff4040 },
   exit: { label: 'Descer', color: 0xffffff },
   boss: { label: 'Chefe', color: 0xa040ff },
+  smuggler: { label: 'Sala Perdida dos Clandestinos', color: 0x9a7bff },
+  nest: { label: 'O cadeado', color: 0xffd36a },
 };
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
@@ -77,6 +88,10 @@ export function generateFloor(n = 1, rng = Math.random) {
   const f = n === 2 ? generateCrypt(rng) : n === 3 ? generateHall(rng) : generateDungeon(rng);
   for (const node of [f.first, ...f.steps.flat()]) node.floor = n;
   setMoods(f, rng);
+  // Clandestinos: qualquer porta de combate comum pode virar a sala perdida (raríssimo).
+  f.steps.forEach((step) => step.forEach((nd, i) => {
+    if (nd.kind === 'combat' && nd.waves && rng() < CLAN_CHANCE) step[i] = smugglerNode(nd.level, nd.waves, n);
+  }));
   f.n = n;
   return f;
 }

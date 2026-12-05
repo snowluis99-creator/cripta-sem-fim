@@ -24,6 +24,8 @@ import { createSelfTest } from './selftest.js';
 import { Ui } from './ui.js';
 import { Run, PLAYER_COLORS } from './run.js';
 import { REWARD_MODELS, ownerRing } from './rewards.js';
+import { SMUGGLER_MODELS } from './smuggler.js';
+import { smugglerNode } from './dungeon/generator.js';
 import { SWORD_MODELS } from './swordskins.js';
 import { MERCHANT_MODELS } from './merchant.js';
 import { PROJECTILE_MODELS } from './projectiles.js';
@@ -116,7 +118,7 @@ async function start() {
   loading.message('Carregando a masmorra…');
   const models = [
     ...Object.values(ROOMS).flatMap(piecesForRoom),
-    ...REWARD_MODELS, ...MERCHANT_MODELS, ...SWORD_MODELS,
+    ...REWARD_MODELS, ...MERCHANT_MODELS, ...SWORD_MODELS, ...SMUGGLER_MODELS,
     ...allHeroModels(),
     ...Object.values(ENEMIES).flatMap(modelsForEnemy),
     ...DEBRIS_MODELS, ...PROJECTILE_MODELS, ...TAVERN_MODELS, ...ROGUE_MODELS,
@@ -501,6 +503,13 @@ async function start() {
       run.openDoors(true);
     }
     if (e.code === 'KeyH') god = !god;
+    // F1 = vai para a Sala Perdida dos Clandestinos; Shift + F1 = o pet pula para a próxima fase.
+    if (e.code === 'F1') e.preventDefault();
+    if (e.code === 'F1' && e.shiftKey) run.pets.debugGrow();
+    else if (e.code === 'F1' && run.built && !run.inTavern && !run.transition) {
+      const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first;
+      run.go(smugglerNode(base.level ?? 2, base.waves || run.floor.first.waves, run.floorNum));
+    }
     // Backspace (apagar) = Forma Final na hora (lendária da Espada e Escudo): dá a bênção ao Cavaleiro para testar o robô.
     if (e.code === 'Backspace' && run.built && !run.inTavern) {
       const fb = BLESSINGS.find((x) => x.id === 'w_l1e1'), ob = BLESSINGS.find((x) => x.id === 'w_l1m1'); // Machado: Bênção de Odin

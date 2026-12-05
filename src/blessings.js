@@ -253,7 +253,7 @@ const fits = (b, block) => {
 // só entre as raridades que ainda têm bênção disponível; depois uma bênção qualquer daquela raridade.
 // Lendária (01/12, pedido do dono): chance FIXA de 0,001% por carta em qualquer lugar (sala comum, rara ou chefe);
 // se não sair, sorteia entre as outras raridades pelos pesos delas.
-const LEGEND_CHANCE = 0.00001;
+export const LEGEND_CHANCE = 0.00001;
 function pickByTier(pool, rng) {
   let tiers = ORDER.filter((t) => pool.some((b) => b.rarity === t));
   if (tiers.includes('legendary') && tiers.length > 1) {

@@ -22,6 +22,8 @@ import { UnlockScene } from './unlock.js';
 import { darkRoomClear, darkCarryOut, darkCarryIn } from './darkkit.js';
 import { undeadDied } from './undead.js';
 import { makeEnemyDummies } from './prewarm.js';
+import { padlockOpen, eggShards, shakeEgg } from './smuggler.js';
+import { Pets } from './pets.js';
 
 const PRICES = { potion: 150 };
 const GOLD_REWARD = [600, 600]; // sala do ouro
@@ -83,6 +85,8 @@ export class Run {
     this.tavern = new Tavern({ scene: this.scene, ui: this.ui });
     this.unlock = new UnlockScene({ scene: this.scene, vfx: this.vfx, tavern: this.tavern, players: this.players, cam: this.cam, text: this.combat.text });
     this.inTavern = false;
+    this.combat.onKeyDrop = (pos) => this.dropKey(pos); // Contrabandista derrotado: a chave cai
+    this.pets = new Pets({ scene: this.scene, combat: this.combat, hud: this.hud, ui: this.ui, run: this }); // pets (ovo do Ninho Escondido)
   }
 
   get players() { return this.combat.players; }
@@ -107,6 +111,7 @@ export class Run {
     this.hired = false;       // mercador contratado para a próxima luta de chefe
     this.banked = false;
     for (const p of this.players) { this.equipSaved(p); p.reset(0, 0); }
+    this.pets.reset(); // pet só dura a descida
     this.enter({ kind: 'tavern', room: 'taverna' }, true);
   }
 
@@ -144,6 +149,7 @@ export class Run {
     this.waves.cleared = 0;
     for (const p of this.players) { this.equipSaved(p, opts.noUpgrades); p.reset(0, 0); resetStats(p); }
     this.hud.setBlessings({}, BLESSINGS, RARITY);
+    this.pets.reset();
     this.enter(this.floor.first, true);
     this.hud.banner(`Andar 1 — ${FLOORS[1].name}`, 'big');
   }
@@ -177,7 +183,7 @@ export class Run {
     this.cleared = !node.waves; // névoa da sala (atmos.js): some quando a luta acaba
     this.timers = [];
     this.roomVersion++;
-    if (node.kind !== 'tavern') this.history.push(node.kind === 'combat' ? node.reward : node.kind);
+    if (node.kind !== 'tavern' && node.kind !== 'nest') this.history.push(node.kind === 'combat' ? node.reward : node.kind); // Ninho: continua o mesmo passo
     // Fôlego: cura um pouco ao entrar numa sala nova.
     for (const p of this.players) {
       p.openerReady = p.stats.opener > 0; p.openerLive = false; p.openerUsed = false; // Quebra-Gelo: o 1º combo desta sala que acertar
@@ -189,7 +195,8 @@ export class Run {
       }
     }
     const room = this.coop ? coopRoom(node.room) : ROOMS[node.room]; // co-op: sala um pouco maior
-    const options = this.nextOptions;
+    // Clandestinos: a única saída é a porta do cadeado, que leva ao Ninho (o passo do andar não avança).
+    const options = node.kind === 'smuggler' ? [{ kind: 'nest', room: 'ninho', label: 'Cadeado' }] : this.nextOptions;
     const slots = this.chooseSlots(room, options.length);
     this.slots = slots;
     const built = buildRoom(room, { doors: slots, mood: node.mood }); // mood: sala rachada/alagada (só visual)
@@ -270,7 +277,109 @@ export class Run {
     if ((node.kind === 'boss' || node.kind === 'elite') && this.hired) this.addAlly(built);
     if (node.kind === 'rest') this.addBed();
     if (node.kind === 'tavern') this.tavern.build((p) => this.addPickup(p), this.world, this.player.heroId, (h) => ownsHero(save.data.ups, h));
-    if (!this.waves.active) this.openDoors(false); // salas sem combate: pode sair quando quiser
+    if (node.kind === 'smuggler') this.startSmuggler(built);
+    if (node.kind === 'nest') this.startNest(built);
+    if (node.kind !== 'tavern') this.pets.enterRoom(built, node); // pets entram junto (e crescem a cada sala)
+    if (!this.waves.active && node.kind !== 'nest') this.openDoors(false); // salas sem combate: pode sair quando quiser (Ninho: depois do ovo)
+  }
+
+  // ---------- Sala Perdida dos Clandestinos ----------
+  // Ao entrar, a grade da entrada despenca atrás dos heróis; a porta de saída tem um cadeado.
+  startSmuggler(built) {
+    this.keyHeld = false;
+    this.lockOpen = false;
+    this.keyDropped = false;
+    this.padlock = null;
+    built.liftGate();
+    this.timers.push({ t: 0.55, fn: () => {
+      if (this.built !== built) return;
+      built.dropGate(() => {
+        audio.play('clang', built.entrance.x, built.entrance.z + 2);
+        this.cam.shake(0.45);
+        this.vfx.dust(new THREE.Vector3(built.entrance.x, 0, built.entrance.z + 2), new THREE.Vector3(0, 0, -1), 12);
+        this.hud.banner('A grade caiu atrás de vocês!', 'small');
+      });
+    } });
+    const d = built.doors[0];
+    if (d) {
+      const lock = this.addPickup(new Pickup('padlock', new THREE.Vector3(d.x, 0, d.z + 0.62), { prompt: 'Trancado: derrote o Contrabandista', radius: 2.8 }));
+      this.padlock = lock;
+    }
+  }
+
+  // O Contrabandista caiu: a chave fica no chão (pega encostando, como o ouro).
+  dropKey(pos) {
+    if (!this.node || this.node.kind !== 'smuggler' || this.keyDropped) return;
+    this.keyDropped = true;
+    const at = new THREE.Vector3(pos.x, 0, pos.z);
+    if (this.world.clampInside) this.world.clampInside(at, 0.8);
+    this.timers.push({ t: 1.2, fn: () => {
+      if (this.node && this.node.kind === 'smuggler') {
+        this.addPickup(new Pickup('key', at, { free: true, radius: 1.5 }));
+        this.vfx.burst(at, 0xffc24a);
+        this.hud.banner('O Contrabandista deixou cair uma chave!', 'small');
+      }
+    } });
+  }
+
+  // Abrir o cadeado (E na porta, com a chave).
+  openPadlock(p, pl) {
+    if (!this.keyHeld) {
+      this.hud.banner(this.waves.active ? 'Derrote o Contrabandista para pegar a chave' : 'Pegue a chave que ele deixou cair', 'small');
+      return;
+    }
+    p.taken = true;
+    pl.emote && pl.emote('Interact', {});
+    audio.play('unlock', p.pos.x, p.pos.z);
+    padlockOpen(p, this.vfx, () => { this.removePickup(p); });
+    this.lockOpen = true;
+    this.timers.push({ t: 0.7, fn: () => { if (this.node && this.node.kind === 'smuggler') this.checkDoors(); } });
+  }
+
+  // ---------- O Ninho Escondido ----------
+  startNest(built) {
+    this.hatching = null;
+    for (const p of this.players) {
+      if (p.state === 'dead') continue;
+      const at = this.spot(built.reward, p, 2.4);
+      const egg = this.ownPickup('egg', at, { prompt: 'Chocar o ovo', radius: 2.6 }, p);
+      this.world.addRect(at.x - 1.0, at.z - 1.0, at.x + 1.0, at.z + 1.0);
+      egg.rect = this.world.rects[this.world.rects.length - 1];
+    }
+    this.hud.banner('Um ovo misterioso…', 'small');
+  }
+
+  hatchEgg(p, pl) {
+    if (p.hatchT !== undefined) return;
+    p.hatchT = 0; p.hatchBy = pl;
+    p.opts.prompt = '';
+    audio.play('rise', p.pos.x, p.pos.z);
+  }
+
+  // Ovo chocando (a cada quadro): treme cada vez mais e quebra em 2,2 s.
+  updateEggs(dt) {
+    for (const p of this.pickups) {
+      if (p.kind !== 'egg' || p.hatchT === undefined || p.taken) continue;
+      p.hatchT += dt;
+      const T = 2.2;
+      shakeEgg(p.body, Math.min(1, p.hatchT / T), p.hatchT);
+      if (p.hatchT < T) continue;
+      const nest = p.body;
+      nest.userData.egg.visible = false;
+      nest.userData.halo.visible = false;
+      nest.userData.light.intensity = 0;
+      eggShards(this.vfx, p.pos);
+      this.vfx.burst(p.pos, 0xb59cff);
+      this.vfx.heavyImpact(p.pos, 0.8);
+      this.cam.shake(0.35);
+      audio.play('blessing', p.pos.x, p.pos.z);
+      p.taken = true;
+      const pet = this.pets.hatch(p.hatchBy || this.player, p.pos);
+      if (pet) this.hud.banner(`Nasceu: ${pet.name}!`, 'big');
+      if (!this.pickups.some((q) => q.kind === 'egg' && !q.taken && !(q.opts.owner && q.opts.owner.state === 'dead'))) {
+        this.timers.push({ t: 1.4, fn: () => { if (this.node && this.node.kind === 'nest' && !this.doorsOpen) this.openDoors(true); } });
+      }
+    }
   }
 
   // Co-op: o parceiro caído levanta com a vida cheia.
@@ -339,6 +448,7 @@ export class Run {
     this.hud.hideBoss();
     if (!this.rewardsGiven) this.giveRewards();
     if (n.kind === 'merchant') this.openShop();
+    if (n.kind === 'smuggler' && !this.keyDropped) this.dropKey(at); // (segurança: chave no meio se ela não caiu)
     this.vfx.burst(at, 0xffd36a);
     this.checkDoors();
   }
@@ -359,6 +469,7 @@ export class Run {
       else if (n.reward === 'potion') this.ownPickup('potion', side, { amount: 1 }, p);
       else if (n.reward === 'ult') this.ownPickup('blessing', side, { ult: true, color: 0xff9a2a, size: 1.2 }, p); // Bênção da Ultimate
       else if (n.kind === 'treasure') this.addChest(p);
+      else if (n.kind === 'smuggler') this.ownPickup('potion', side, { amount: 1 }, p); // Clandestinos: bênção + poção no meio
     }
   }
 
@@ -373,6 +484,8 @@ export class Run {
   // As portas abrem quando não sobrou recompensa automática para pegar (de quem está vivo).
   checkDoors() {
     if (this.waves.active || this.doorsOpen) return;
+    if (this.node && this.node.kind === 'smuggler' && !this.lockOpen) return; // Clandestinos: só com o cadeado aberto
+    if (this.node && this.node.kind === 'nest') return; // Ninho: abre quando o ovo choca
     if (this.pickups.some((p) => p.auto && !p.taken && !p.opts.free && !(p.opts.owner && p.opts.owner.state === 'dead'))) return;
     if (this.pendingChoice || this.players.some((p) => p.choosing)) return;
     this.openDoors(true);
@@ -469,6 +582,21 @@ export class Run {
   // ---------- Pegar / usar ----------
   take(p, pl = this.player) {
     switch (p.kind) {
+      case 'key':
+        p.taken = true;
+        this.removePickup(p);
+        this.keyHeld = true;
+        audio.play('gold', p.pos.x, p.pos.z);
+        this.combat.text.add('Chave!', pl.position, 'gold', 3);
+        if (this.padlock) this.padlock.opts.prompt = 'Abrir o cadeado';
+        this.hud.banner('Você pegou a chave! Abra o cadeado da porta', 'small');
+        return;
+      case 'padlock':
+        this.openPadlock(p, pl);
+        return;
+      case 'egg':
+        this.hatchEgg(p, pl);
+        return;
       case 'blessing':
         p.taken = true;
         this.removePickup(p);
@@ -701,6 +829,7 @@ export class Run {
     if (this.waitMsg > 0) this.waitMsg -= dt;
     // Segurança (co-op): Jogador 2 "escolhendo" sem nenhuma escolha aberta para ele = solta o herói.
     for (const p of this.players) if (p.remote && p.choosing && !(this.pendingChoice && this.pendingChoice.pl === p) && !(this.doorAsk && this.doorAsk.pl === p)) p.choosing = false;
+    if (this.built) { this.pets.update(dt, time); this.updateEggs(dt); }
     if (this.transition) { this.updateTransition(dt); return; }
 
     for (const pl of this.players) {
@@ -794,7 +923,7 @@ export class Run {
     if (!tr.swapped) for (const p of this.players) if (p.state !== 'dead') p.position.z -= dt * 3;
     if (!tr.swapped && tr.t >= FADE) {
       tr.swapped = true;
-      this.step++;
+      if (tr.node.kind !== 'nest') this.step++; // Clandestinos → Ninho: mesmo passo do andar
       this.doorsOpen = false;
       if (tr.node.kind === 'exit') this.nextFloor();
       else if (tr.node.kind === 'descend') this.beginDescent();

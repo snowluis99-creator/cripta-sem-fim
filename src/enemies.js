@@ -313,6 +313,37 @@ export const ENEMIES = {
       } },
     ],
   },
+  // O Contrabandista (05/12, Sala Perdida dos Clandestinos): humano de roupa preta e máscara. De perto, adaga;
+  // de longe, besta de mão. Levou golpe: cambalhota + pulo para longe (como o Arqueiro), de novo a cada roll.again s.
+  // Derrotado: some numa fumaça preta e deixa a chave do cadeado (run.js / smuggler.js).
+  smuggler: {
+    name: 'O Contrabandista',
+    model: 'heroes/Rogue_Hooded.glb',
+    human: true,
+    cloth: 0x34343c,     // roupa preta (multiplica a textura; o rosto fica normal)
+    weapons: { right: { model: 'weapons/heroes/dagger.gltf', rot: [0, 0, 0], scale: 1.15 },
+      alt: { model: 'weapons/heroes/crossbow_1handed.gltf', rot: [0, 0, 0] } },
+    hp: 300,
+    radius: 0.65,
+    speed: 4.6,
+    walkAnimSpeed: 1.0,
+    turnSpeed: 9,
+    attackRange: 2.1,
+    damage: 13,
+    attack: { clip: 'Melee_1H_Attack_Stab', speed: 1.45, hit: 0.42, aim: 0.25, end: 0.8, reach: 2.5, arc: 100, lunge: 1.0 },
+    cooldown: [0.7, 1.3],
+    contact: 4,
+    dagger: { near: 4.2 }, // herói mais perto que isso: luta de adaga em vez de atirar
+    ranged: { max: 15, keep: 8.5, flee: 0, back: 2.2, aim: 0.45, aimClip: 'Ranged_1H_Aiming', shootClip: 'Ranged_1H_Shoot', recover: 0.35, speed: 24, damage: 12,
+      roll: { dist: 4.5, time: 0.45, behind: 2.6, reach: 7, hop: 7.5, hopTime: 0.55, hopHeight: 1.8, reload: 0.7, clip: 'Ranged_1H_Reload', again: 3.2 } },
+    knockback: 0.8,
+    stagger: 0.4,
+    staggerOnlyHeavy: false,
+    boss: true,
+    noGrave: true,
+    dropsKey: true,
+    anims: { spawn: 'Spawn_Air', idle: 'Idle_B', walk: 'Running_A', hit: 'Hit_A', death: 'Death_A', block: 'Hit_B' },
+  },
 };
 applyDifficulty(ENEMIES); // modo brutal (difficulty.js)
 // Cópia falsa do Ceifador: igual por fora, some com 1 golpe e depois de "life" segundos. Machuca menos.
@@ -321,6 +352,27 @@ ENEMIES.reaperClone = {
   shade: undefined, clones: undefined, phantom: true, knockback: 0.4,
   reap: { ...ENEMIES.reaper.reap, damage: 12, cooldown: [99, 99] },
 };
+
+// Contrabandista: cópia da textura do Ladino com o verde (capuz, capa, roupa) trocado por preto/cinza escuro.
+const blackCache = new Map();
+export function blackCloth(tex) {
+  if (blackCache.has(tex)) return blackCache.get(tex);
+  const img = tex.image;
+  if (!img || !img.width) return null;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], gg = a[i + 1], b = a[i + 2];
+    if (gg > r * 1.08 && gg > b * 0.95) { const l = (r + gg + b) / 3; const v = 18 + l * 0.28; a[i] = v; a[i + 1] = v; a[i + 2] = v * 1.12; }
+    else if (r > 90 && gg > 60 && b < 80 && Math.abs(r - gg) < 70 && r - b > 50) { a[i] *= 0.45; a[i + 1] *= 0.42; a[i + 2] *= 0.42; } // couro marrom: mais escuro
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.magFilter = tex.magFilter; t.minFilter = tex.minFilter;
+  blackCache.set(tex, t);
+  return t;
+}
 
 export function modelsForEnemy(data) {
   return [data.model, ...Object.values(data.weapons).map((w) => w.model)];
@@ -351,8 +403,17 @@ export class Enemy {
       if (!o.isMesh || !/Hood|Cape/.test(o.name)) return;
       o.material.map = null; o.material.color.setHex(data.tint); o.material.needsUpdate = true;
     });
+    // Contrabandista: roupa preta (a textura fica, só mais escura), rosto normal.
+    if (data.cloth) model.traverse((o) => {
+      if (!o.isMesh) return;
+      const tx = o.material.map && blackCloth(o.material.map);
+      o.material = o.material.clone();
+      if (tx) o.material.map = tx; else o.material.color.setHex(data.cloth); // capuz verde vira preto (o rosto fica)
+      o.material.needsUpdate = true;
+    });
     this.weapons = [];
     if (data.weapons.right) this.weapons.push(attachWeapon(model, 'handslot.r', data.weapons.right));
+    if (data.weapons.alt) { this.altWeapon = attachWeapon(model, 'handslot.r', data.weapons.alt); this.weapons.push(this.altWeapon); } // besta (Contrabandista)
     if (data.weapons.left) { this.shieldMesh = attachWeapon(model, 'handslot.l', data.weapons.left); this.weapons.push(this.shieldMesh); }
     this.anim = new Animator(model);
     this.position = group.position;
@@ -449,7 +510,9 @@ export class Enemy {
     if (noStagger) return false;
     // Arqueiro: no 1º golpe que leva, rola para longe e recarrega a besta.
     const R = this.data.ranged;
-    if (R && R.roll && !this.rolledOnce && this.abilities && this.state !== 'spawn') { this.rolledOnce = true; startRoll(this, dirX, dirZ); return false; }
+    if (R && R.roll && (!this.rolledOnce || (R.roll.again && !(this.rollAgainT > 0))) && this.abilities && this.state !== 'spawn') {
+      this.rolledOnce = true; this.rollAgainT = R.roll.again || 0; startRoll(this, dirX, dirZ); return false;
+    }
     const armor = this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'roll' || this.state === 'hop' || AXE_STATES.has(this.state); // chefe não para o golpe especial; Fenda: no ar
     // Desequilibrado (rebatido pelo escudo do Cavaleiro): qualquer golpe atordoa, até os resistentes.
     if (!armor && (heavy || !this.data.staggerOnlyHeavy || this.offBalanceT > 0)) {
@@ -595,6 +658,7 @@ export class Enemy {
     if (this.markT > 0) this.markT -= dt;
     if (this.acidT > 0) this.acidT -= dt; // Chuva Ácida
     if (this.turnedT > 0) this.turnedT -= dt; // virado de costas pela Rapieira
+    if (this.rollAgainT > 0) this.rollAgainT -= dt; // Contrabandista: próxima cambalhota
     tickCooldowns(this, dt);
     if (d.voice) voiceTick(this, dt);
     if (d.phantom) shadowTick(this, dt, combat);
@@ -633,7 +697,7 @@ export class Enemy {
         target = toPlayer; turn = this.turnedT > 0 ? 0 : d.turnSpeed;
         if (this.turnedT > 0) { this.anim.play(d.anims.idle); break; } // acabou de ser virado de costas: demora para se virar
         if (this.abilities && !this.rogueDisarmed && !p.decoy && tryAbility(this, ctx, dist)) break; // Desarmar / Substituição (Duas Adagas): sem golpes especiais
-        if (d.ranged && !this.rogueDisarmed) { archerChase(this, dt, ctx, dist, dx, dz); break; }
+        if (d.ranged && !this.rogueDisarmed && !(d.dagger && dist < d.dagger.near)) { archerChase(this, dt, ctx, dist, dx, dz); break; } // Contrabandista: perto = adaga
         const slot = combat.attackers < combat.maxAttackers;
         // Herói ocupado (atacando, bebendo, tomando dano): a recarga anda mais rápido (punição).
         if (targetBusy(p)) this.cooldown -= dt * 1.2;
@@ -700,6 +764,11 @@ export class Enemy {
     this.anim.update(dt);
     if (this.state === 'cast') raiseRightArm(this);
     if (d.boss) this.updateImmuneFx(dt);
+    // Contrabandista: besta na mão quando mira/atira/recarrega ou está longe; adaga de perto.
+    if (this.altWeapon && this.alive) {
+      const st = this.state, gun = st === 'aim' || st === 'shot' || st === 'reload' || (st !== 'attack' && dist >= (d.dagger ? d.dagger.near : 0) + 0.8);
+      this.altWeapon.visible = gun; if (this.weapons[0] && this.weapons[0] !== this.altWeapon) this.weapons[0].visible = !gun;
+    }
   }
 
   startAttack(a = this.data.attack) {
