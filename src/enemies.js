@@ -342,6 +342,7 @@ export const ENEMIES = {
     boss: true,
     noGrave: true,
     dropsKey: true,
+    shieldRecoil: { push: 15, stun: 0.65, wait: 1.0 }, // bateu no escudo do Cavaleiro: é jogado para trás, cambaleia e espera antes de atacar de novo
     anims: { spawn: 'Spawn_Air', idle: 'Idle_B', walk: 'Running_A', hit: 'Hit_A', death: 'Death_A', block: 'Hit_B' },
   },
 };
@@ -352,6 +353,16 @@ ENEMIES.reaperClone = {
   shade: undefined, clones: undefined, phantom: true, knockback: 0.4,
   reap: { ...ENEMIES.reaper.reap, damage: 12, cooldown: [99, 99] },
 };
+
+// Besta de mão (Contrabandista): a mão gira de lado nas animações; a besta fica sempre deitada e apontada
+// para a frente do corpo, presa na mão (igual ao player.aimForward do Ladino).
+const gunQ = new THREE.Quaternion();
+function aimGunForward(w, model) {
+  if (!w || !w.parent) return;
+  gunQ.identity();
+  for (let o = w.parent; o && o !== model; o = o.parent) gunQ.premultiply(o.quaternion);
+  w.quaternion.copy(gunQ.invert());
+}
 
 // Contrabandista: cópia da textura do Ladino com o verde (capuz, capa, roupa) trocado por preto/cinza escuro.
 const blackCache = new Map();
@@ -574,11 +585,12 @@ export class Enemy {
     const armor = this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'held' || this.state === 'thrown' || this.state === 'spawn' || AXE_STATES.has(this.state);
     if (armor) return false;
     this.releaseToken();
-    this.vel.set(dirX, 0, dirZ).multiplyScalar(push * Math.max(this.data.knockback ?? 1, this.data.boss ? 0.25 : 0.6));
+    const sr = this.data.shieldRecoil; // Contrabandista: chefe, mas recua de verdade ao bater no escudo
+    this.vel.set(dirX, 0, dirZ).multiplyScalar(sr ? sr.push : push * Math.max(this.data.knockback ?? 1, this.data.boss ? 0.25 : 0.6));
     this.setState('hurt');
-    this.stunTime = this.data.boss ? Math.min(time, 0.45) : time;
+    this.stunTime = sr ? Math.max(time, sr.stun) : this.data.boss ? Math.min(time, 0.45) : time;
     this.offBalanceT = this.stunTime + 0.6;
-    this.cooldown = Math.max(this.cooldown, 0.4);
+    this.cooldown = Math.max(this.cooldown, sr ? sr.wait : 0.4);
     this.anim.play(this.data.anims.hit, { once: true, restart: true, fade: 0.05, speed: 1.1 });
     return true;
   }
@@ -768,6 +780,7 @@ export class Enemy {
     if (this.altWeapon && this.alive) {
       const st = this.state, gun = st === 'aim' || st === 'shot' || st === 'reload' || (st !== 'attack' && dist >= (d.dagger ? d.dagger.near : 0) + 0.8);
       this.altWeapon.visible = gun; if (this.weapons[0] && this.weapons[0] !== this.altWeapon) this.weapons[0].visible = !gun;
+      if (gun) aimGunForward(this.altWeapon, this.model); // mesma correção da besta do Ladino: deitada e apontada para a frente
     }
   }
 
