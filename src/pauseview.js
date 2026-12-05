@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Animator } from './animation.js';
 import { BLESSINGS, RARITY } from './blessings.js';
+import { input } from './input.js';
 
 export class PauseView {
   constructor(root) {
     const hero = document.createElement('div');
     hero.className = 'pv-hero';
-    hero.innerHTML = '<canvas></canvas><p class="pv-tip">Arraste para girar</p>';
+    hero.innerHTML = '<canvas></canvas><p class="pv-tip">Arraste ou use o analógico direito para girar</p>';
     const bless = document.createElement('div');
     bless.className = 'pv-bless';
     bless.innerHTML = '<h3>Bênçãos</h3><div class="pv-list"></div><div class="pv-desc"></div>';
@@ -55,6 +56,10 @@ export class PauseView {
   // Reflexo dos metais: o do jogo pertence a outra tela de desenho (aqui sairia preto), então faz um igual aqui.
   makeEnv() {
     const sc = new THREE.Scene();
+    // fundo cinza-quente (sem ele o metal reflete o vazio e a armadura fica preta)
+    sc.add(new THREE.Mesh(new THREE.SphereGeometry(12, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.58, 0.54), side: THREE.BackSide })));
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(11, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.42, 0.36, 0.3) }));
+    fl.rotation.x = -Math.PI / 2; fl.position.y = -3; sc.add(fl);
     const spot = (x, y, z, r, col) => {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: col }));
       m.position.set(x, y, z); sc.add(m);
@@ -155,7 +160,9 @@ export class PauseView {
   frame(now) {
     if (!this.loop) return;
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
-    if (this.drag == null && Math.abs(this.spin) > 0.01) { this.yaw += this.spin * dt; this.spin *= Math.pow(0.04, dt); }
+    const rx = input.rightStickX(); // controle: analógico direito gira
+    if (rx && this.drag == null) { this.yaw += rx * 3.2 * dt; this.spin = rx * 3.2; }
+    else if (this.drag == null && Math.abs(this.spin) > 0.01) { this.yaw += this.spin * dt; this.spin *= Math.pow(0.04, dt); }
     this.pivot.rotation.y = this.yaw;
     if (this.anim) this.anim.mixer.update(dt);
     const c = this.canvas, w = c.clientWidth, h = c.clientHeight;

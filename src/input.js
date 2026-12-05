@@ -118,6 +118,8 @@ export const input = {
   isPressedOwn: (code) => pressed.has(code), // só o que é do Jogador 1 (sem "qualquer controle")
   get local() { return local; },
   get pads() { return pads.size; },
+  // Analógico direito de qualquer controle (girar o herói na pausa): -1..1
+  rightStickX() { let x = 0; for (const st of pads.values()) if (Math.abs(st.rx) > Math.abs(x)) x = st.rx; return x; },
   // Direção de movimento (x, z) normalizada, já pensando na câmera olhando para -z.
   moveDir(out) {
     let x = 0, z = 0;
