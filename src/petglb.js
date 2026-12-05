@@ -1,25 +1,28 @@
 // Pets com modelo de artista (05/12, pedido do dono: "nada de low poly", movimento de jogo bom).
-// Lobo Sombrio = "Wolf with Animations" de 3DHaupt (Sketchfab, CC BY-NC-SA 4.0) — art/pets/lobo2.json
-// (glTF com tudo embutido; o Artifact não serve .glb). Animações do modelo: corrida (galope), passo, espreita,
-// parado e sentar. Ataques, uivo, cabeça olhando o alvo e patas presas no chão (IK) são feitos aqui por código.
+// Regra do dono (05/12): o jogo será vendido → só modelos com licença que permita venda (CC0 / CC BY / comprados).
+// Lobo Sombrio = Wolf do "Ultimate Animated Animals" da Quaternius (CC0, domínio público) — art/pets/lobo3.json
+// (glTF com tudo embutido; o Artifact não serve .glb). Animações do modelo: parado, passo, galope, ataque, salto,
+// reação a golpe. Uivo, cabeça olhando o alvo e patas presas no chão (IK) são feitos aqui por código.
 // O modelo é o mesmo nas 4 fases; muda tamanho (STAGE_SCALE), tom do pelo, brilho dos olhos e aura no Ápice.
 // Enquanto o arquivo não carregou, o pet usa o modelo antigo feito por código (petparts.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export const PET_CREDITS = ['"Wolf with Animations" por 3DHaupt (sketchfab.com/dennish2010), licença CC BY-NC-SA 4.0'];
+export const PET_CREDITS = ['Lobo: Quaternius (CC0)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.
 const MODELS = {
   lobo: {
-    file: 'art/pets/lobo2.json',
-    head: 'Kopf_03', neck: 'Hals_013', jaw: 'Unterkiefer_012', tail: 'Schwanz_037',
-    clips: { idle: '04_Idle', walk: '02_walk', run: '01_Run', creep: '03_creep' },
-    legs: [['Schalterplatte_L_', 'Oberarm_L_', 'Unterarm_L_', 'Vorderpfote_L_'], ['Schalterplatte_R_', 'Oberarm_R_', 'Unterarm_R_', 'Vorderpfote_R_'],
-      ['Oberschenkel_L_', 'Unterschenkel_L_', 'Pfote1_L_', 'Pfote2_L_'], ['Oberschenkel_R_', 'Unterschenkel_R_', 'Pfote1_R_', 'Pfote2_R_']],
-    body: ['Material__wolf_col_tga', 'fur__fella3_jpg_001'], eyes: 'eyes',
+    file: 'art/pets/lobo3.json',
+    head: 'Head', neck: 'Neck2', jaw: null, tail: 'Tail1',
+    clips: { idle: 'Idle', walk: 'Walk', run: 'Gallop', attack: 'Attack', leap: 'Gallop_Jump', hit: 'Idle_HitReact1' },
+    // sem osso de pata: a ponta (null) é criada no ponto mais baixo da canela (autoTip)
+    legs: [['FrontShoulderL', 'FrontUpperLegL', 'FrontLowerLegL', null], ['FrontShoulderR', 'FrontUpperLegR', 'FrontLowerLegR', null],
+      ['BackLegL', 'BackUpperLegL', 'BackLowerLegL', null], ['BackLegR', 'BackUpperLegR', 'BackLowerLegR', null]],
+    // cores por fase (material de cor lisa): pelo, barriga/clara, olhos
+    colors: { Main: [0x60646e, 0x575b66, 0x4d505d, 0x434654], Main_Light: [0xb8bcc6, 0xaeb2bd, 0xa3a7b4, 0x989cab] }, eyes: 'Eyes_Black',
   },
 };
 const HEIGHT = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9
@@ -52,6 +55,7 @@ function prepare(g, cfg) {
   const scene = g.scene;
   const clips = {};
   for (const [k, n] of Object.entries(cfg.clips)) clips[k] = g.animations.find((a) => a.name === n || a.name.endsWith('|' + n));
+  cfg.legs = cfg.legs.map((l) => l.slice()); // as pontas criadas aqui entram na cópia da config
   scene.updateMatrixWorld(true);
   const mixer = new THREE.AnimationMixer(scene);
   if (clips.idle) { mixer.clipAction(clips.idle).play(); mixer.setTime(0.1); }
@@ -63,6 +67,30 @@ function prepare(g, cfg) {
   const yaw = -Math.atan2(hp.x - tp.x, hp.z - tp.z); // gira para a cabeça ficar em +Z (frente do pet no jogo)
   const norm = HEIGHT / (box.max.y - box.min.y);
   // Velocidade do chão de cada passada (u/s no tamanho 1): quanto a pata apoiada anda para trás.
+  // pontas das patas que não têm osso: um ponto filho da canela, no vértice mais baixo que ela move
+  scene.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.pose(); } });
+  scene.updateMatrixWorld(true);
+  for (const l of cfg.legs) {
+    if (l[3]) continue;
+    const bone = findBone(scene, l[2]); if (!bone) continue;
+    let best = null;
+    scene.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      const bi = o.skeleton.bones.indexOf(bone); if (bi < 0) return;
+      const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        let w = 0; for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === bi) w += sw.getComponent(i, c);
+        if (w < 0.6) continue;
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); // na pose de ligação o vértice fica onde a malha o desenha
+        if (!best || v.y < best.y) best = v.clone();
+      }
+    });
+    if (!best) continue;
+    const tip = new THREE.Object3D(); tip.name = l[2] + '_tip';
+    bone.add(tip); tip.position.copy(bone.worldToLocal(best.clone()));
+    l[3] = tip.name;
+  }
+  scene.updateMatrixWorld(true);
   const tips = cfg.legs.map((l) => findBone(scene, l[3])).filter(Boolean);
   const ground = {};
   for (const n of ['walk', 'run', 'creep']) {
@@ -127,8 +155,9 @@ export function buildPetGlb(id, stage, ghost, color) {
     o.castShadow = !ghost && !o.material.alphaTest;
     if (ghost) { o.material = ghostMat; return; }
     const m = o.material.clone();
-    if (C.body.includes(m.name)) { const t = stageTex(M, m.name, stage); if (t) m.map = t; m.roughness = 0.9; m.metalness = 0; }
-    else if (m.name === C.eyes) { m.emissive = new THREE.Color(0x9fdcff); m.emissiveIntensity = L.eye; if (!m.emissiveMap && m.map) m.emissiveMap = m.map; }
+    if (C.body && C.body.includes(m.name)) { const t = stageTex(M, m.name, stage); if (t) m.map = t; m.roughness = 0.9; m.metalness = 0; }
+    else if (C.colors && C.colors[m.name]) { m.color.setHex(C.colors[m.name][stage]); m.roughness = 0.85; }
+    else if (m.name === C.eyes) { m.color.setHex(0x9fdcff); m.emissive = new THREE.Color(0x9fdcff); m.emissiveIntensity = L.eye; if (!m.emissiveMap && m.map) m.emissiveMap = m.map; }
     o.material = m;
   });
   const inner = new THREE.Group();
@@ -144,6 +173,7 @@ export function buildPetGlb(id, stage, ghost, color) {
   const mixer = new THREE.AnimationMixer(model);
   const act = {};
   for (const [n, clip] of Object.entries(M.clips)) if (clip) act[n] = mixer.clipAction(clip);
+  for (const n of ['attack', 'leap', 'hit']) if (act[n]) { act[n].setLoop(THREE.LoopOnce, 1); act[n].clampWhenFinished = true; }
   act.idle.play();
   const bone = (n) => findBone(model, n);
   const rig = { kind: 'glb', glb: true, root, inner, tilt, mixer, act, cur: act.idle, fly: false, legs: [], tails: [], tail: [], wings: [], eyeGlows: [], spin: [],
@@ -213,20 +243,24 @@ export function animateGlb(p, dt) {
   if (atkNew) {
     r.move = atkNew === 'howl' || atkNew === 'breath' ? 'howl' : atkNew === 'leap' ? 'leap' : 'snap';
     r.moveT = 0; r.moveDur = r.move === 'howl' ? 1.1 : r.move === 'leap' ? 0.5 : 0.55;
-    if (r.move === 'leap') { fadeTo(r, A.run, 0.06); A.run.time = A.run.getClip().duration * 0.02; A.run.timeScale = 0.35; }
+    if (r.move === 'leap') {
+      if (A.leap) { A.leap.timeScale = A.leap.getClip().duration / 0.55; fadeTo(r, A.leap, 0.05); r.moveDur = 0.55; } // salto do próprio modelo, no tempo do bote
+      else { fadeTo(r, A.run, 0.06); A.run.time = A.run.getClip().duration * 0.02; A.run.timeScale = 0.35; }
+    } else if (r.move === 'snap' && A.attack) { A.attack.timeScale = A.attack.getClip().duration / 0.6; fadeTo(r, A.attack, 0.06); r.moveDur = 0.6; }
   }
   if (r.move) { r.moveT += dt; if (r.moveT >= r.moveDur || (r.move === 'snap' && !p.pounce && r.moveT > 0.35 && p.spd > 2.5 * sc)) r.move = null; }
   const near = p.target && p.target.alive && Math.hypot(p.target.position.x - p.position.x, p.target.position.z - p.position.z) < 6;
   if (r.move !== 'leap') {
     const s = p.spd, gW = (G.walk || 1.5) * sc, gR = (G.run || 5) * sc, gC = (G.creep || 1.2) * sc;
     let loco, base;
-    if (r.move === 'snap' || r.move === 'howl') loco = near && A.creep && r.move === 'snap' ? 'creep' : 'idle'; // golpe/uivo: pernas firmes
+    if (r.move === 'snap' && A.attack) loco = null; // o ataque do próprio modelo está tocando
+    else if (r.move === 'snap' || r.move === 'howl') loco = near && A.creep && r.move === 'snap' ? 'creep' : 'idle'; // golpe/uivo: pernas firmes
     else if (p.dash || s > gW * 2.15) { loco = 'run'; base = gR; }
     else if (s > 0.25 * sc) { if (near && A.creep) { loco = 'creep'; base = gC; } else { loco = 'walk'; base = gW; } }
     else loco = 'idle';
-    const a = A[loco];
-    a.timeScale = base ? Math.min(2.4, Math.max(0.5, (p.dash ? Math.max(s, gR * 1.4) : s) / base)) : (loco === 'creep' ? 0.6 : 1);
-    fadeTo(r, a, loco === 'idle' ? 0.3 : 0.2);
+    const a = loco && A[loco];
+    if (a) a.timeScale = base ? Math.min(2.4, Math.max(0.5, (p.dash ? Math.max(s, gR * 1.4) : s) / base)) : (loco === 'creep' ? 0.6 : 1);
+    if (a) fadeTo(r, a, loco === 'idle' ? 0.3 : 0.2);
   }
   for (const [b, q] of r.rest) b.quaternion.copy(q); // a camada por código não acumula em ossos sem animação
   r.mixer.update(dt);
@@ -244,8 +278,8 @@ export function animateGlb(p, dt) {
   r.tilt.rotation.z = r.lean;
   const P = p.pounce, k = r.move ? r.moveT / r.moveDur : 0;
   let pitchWant = 0, headPitch = 0, jaw = 0, shake = 0, thrust = 0;
-  if (r.move === 'leap') { pitchWant = P ? -Math.sin(Math.min(1, P.t / P.dur) * Math.PI) * 0.22 + (P.t / P.dur > 0.7 ? 0.12 : 0) : 0.1; headPitch = -0.15 + k * 0.35; jaw = k < 0.65 ? 0.7 : 0.7 * Math.max(0, 1 - (k - 0.65) / 0.12); }
-  else if (r.move === 'snap') { // bote curto: abaixa, estica o pescoço, abocanha e chacoalha
+  if (r.move === 'leap' && !A.leap) { pitchWant = P ? -Math.sin(Math.min(1, P.t / P.dur) * Math.PI) * 0.22 + (P.t / P.dur > 0.7 ? 0.12 : 0) : 0.1; headPitch = -0.15 + k * 0.35; jaw = k < 0.65 ? 0.7 : 0.7 * Math.max(0, 1 - (k - 0.65) / 0.12); }
+  else if (r.move === 'snap' && !A.attack) { // bote curto (modelo sem animação de ataque): abaixa, estica o pescoço, abocanha e chacoalha
     pitchWant = k < 0.2 ? -0.08 * (k / 0.2) : k < 0.4 ? 0.22 : 0.22 * Math.max(0, 1 - (k - 0.4) / 0.45); // encolhe e dá o bote
     thrust = k < 0.2 ? -0.1 * (k / 0.2) : k < 0.4 ? 0.38 : 0.38 * Math.max(0, 1 - (k - 0.4) / 0.4);
     headPitch = k < 0.2 ? -0.35 * (k / 0.2) : k < 0.45 ? 0.3 : 0.3 * Math.max(0, 1 - (k - 0.45) / 0.4);
