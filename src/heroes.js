@@ -3,7 +3,7 @@
 // cada uma muda o jeito de jogar (combo, alcance, área, velocidade, com ou sem escudo).
 
 // Escudo do Cavaleiro um pouco para fora da mão: antes o antebraço atravessava e aparecia por cima (v235).
-export const SHIELD_POS = [0, 0, 0.13];
+export const SHIELD_POS = [0, 0, 0.18]; // 0.13 deixava o antebraço furar o escudo no meio da corrida (v239)
 
 export const HEROES = {
   knight: {
