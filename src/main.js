@@ -504,8 +504,10 @@ async function start() {
     }
     if (e.code === 'KeyH') god = !god;
     // F1 = vai para a Sala Perdida dos Clandestinos; Shift + F1 = o pet pula para a próxima fase.
+    // Ctrl + F1 = vai direto para o Ninho (sala do ovo), sem passar pelo Contrabandista.
     if (e.code === 'F1') e.preventDefault();
     if (e.code === 'F1' && e.shiftKey) run.pets.debugGrow();
+    else if (e.code === 'F1' && e.ctrlKey) { if (run.built && !run.inTavern && !run.transition) run.go({ kind: 'nest', room: 'ninho', label: 'Cadeado' }); }
     else if (e.code === 'F1' && run.built && !run.inTavern && !run.transition) {
       const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first;
       run.go(smugglerNode(base.level ?? 2, base.waves || run.floor.first.waves, run.floorNum));
