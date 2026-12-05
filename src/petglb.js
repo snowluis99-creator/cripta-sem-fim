@@ -44,12 +44,12 @@ function prepare(g) {
   return { scene, clips, yaw, norm, minY: box.min.y, mats, tex: {} };
 }
 
-// Pelo do Lobo Sombrio: o cinza-claro vira cinza-escuro (olhos continuam azul-gelo, como na referência do dono) e o azul da juba vira roxo (mais forte a cada fase).
+// Pelo do Lobo Sombrio: o cinza-claro vira cinza-escuro (olhos continuam azul-gelo, como na referência do dono) e o azul da juba vira cinza (pedido do dono, mais claro a cada fase).
 const LOOK = [
-  { fur: 0.52, furAdd: 26, mane: [0.42, 0.30, 0.62], glow: 0.0, eye: 0.8 },
-  { fur: 0.48, furAdd: 24, mane: [0.48, 0.30, 0.75], glow: 0.15, eye: 1.2 },
-  { fur: 0.44, furAdd: 21, mane: [0.55, 0.32, 0.92], glow: 0.45, eye: 1.8 },
-  { fur: 0.40, furAdd: 18, mane: [0.62, 0.36, 1.00], glow: 0.9, eye: 2.6 },
+  { fur: 0.52, furAdd: 26, mane: [0.50, 0.50, 0.53], glow: 0.0, eye: 0.8 },
+  { fur: 0.48, furAdd: 24, mane: [0.56, 0.56, 0.59], glow: 0.06, eye: 1.2 },
+  { fur: 0.44, furAdd: 21, mane: [0.62, 0.62, 0.66], glow: 0.15, eye: 1.8 },
+  { fur: 0.40, furAdd: 18, mane: [0.70, 0.70, 0.74], glow: 0.28, eye: 2.6 },
 ];
 function stageTextures(M, stage) {
   if (M.tex[stage]) return M.tex[stage];
