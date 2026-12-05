@@ -1,129 +1,134 @@
-// Pets com modelo de artista (05/12, pedido do dono: "nada de low poly"). Por enquanto só o Lobo Sombrio:
-// "Magic Wolf" de alice.duarte13 (Sketchfab, CC BY 4.0) — art/pets/lobo.json, com 15 animações próprias.
-// O modelo é o mesmo nas 4 fases; muda tamanho (STAGE_SCALE), cor do pelo, brilho da juba/olhos e aura no Ápice.
+// Pets com modelo de artista (05/12, pedido do dono: "nada de low poly", movimento de jogo bom).
+// Lobo Sombrio = "Wolf with Animations" de 3DHaupt (Sketchfab, CC BY-NC-SA 4.0) — art/pets/lobo2.json
+// (glTF com tudo embutido; o Artifact não serve .glb). Animações do modelo: corrida (galope), passo, espreita,
+// parado e sentar. Ataques, uivo, cabeça olhando o alvo e patas presas no chão (IK) são feitos aqui por código.
+// O modelo é o mesmo nas 4 fases; muda tamanho (STAGE_SCALE), tom do pelo, brilho dos olhos e aura no Ápice.
 // Enquanto o arquivo não carregou, o pet usa o modelo antigo feito por código (petparts.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export const PET_CREDITS = ['"Magic Wolf" por alice.duarte13 (sketchfab.com/liiceduarte), licença CC BY 4.0'];
+export const PET_CREDITS = ['"Wolf with Animations" por 3DHaupt (sketchfab.com/dennish2010), licença CC BY-NC-SA 4.0'];
 
-const FILES = { lobo: 'art/pets/lobo.json' };
-const HEIGHT = 1.6; // altura do lobo (orelhas) no tamanho 1 → Filhote 1,0 · Jovem 1,36 · Ápice 2,1 (passada mais longa = patas no ritmo certo)
+// Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
+// (do ombro/quadril até a ponta da pata) para prender as patas no chão.
+const MODELS = {
+  lobo: {
+    file: 'art/pets/lobo2.json',
+    head: 'Kopf_03', neck: 'Hals_013', jaw: 'Unterkiefer_012', tail: 'Schwanz_037',
+    clips: { idle: '04_Idle', walk: '02_walk', run: '01_Run', creep: '03_creep' },
+    legs: [['Schalterplatte_L_', 'Oberarm_L_', 'Unterarm_L_', 'Vorderpfote_L_'], ['Schalterplatte_R_', 'Oberarm_R_', 'Unterarm_R_', 'Vorderpfote_R_'],
+      ['Oberschenkel_L_', 'Unterschenkel_L_', 'Pfote1_L_', 'Pfote2_L_'], ['Oberschenkel_R_', 'Unterschenkel_R_', 'Pfote1_R_', 'Pfote2_R_']],
+    body: ['Material__wolf_col_tga', 'fur__fella3_jpg_001'], eyes: 'eyes',
+  },
+};
+const HEIGHT = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9
 const loaded = {};
 
 export function preloadPetModels() {
-  for (const [id, url] of Object.entries(FILES)) {
+  for (const [id, M] of Object.entries(MODELS)) {
     if (loaded[id]) continue;
     loaded[id] = { pending: true };
-    new GLTFLoader().loadAsync(url).then((g) => { loaded[id] = prepare(g); })
+    new GLTFLoader().loadAsync(M.file).then((g) => { loaded[id] = prepare(g, M); })
       .catch((e) => { console.warn('pet glb', id, e); loaded[id] = null; });
   }
 }
 export function hasPetModel(id) { return !!(loaded[id] && loaded[id].scene); }
 export function petGround(id) { return loaded[id] && loaded[id].ground; }
 // Velocidade máxima natural (galope um pouco acelerado): o pet não corre mais rápido do que as patas mostram.
-export function glbMaxSpeed(p) { const G = petGround(p.id); return G && G.run ? G.run * p.scale * 2.3 : 99; }
+export function glbMaxSpeed(p) { const G = petGround(p.id); return G && G.run ? G.run * p.scale * 1.9 : 99; }
+// Velocidade que o pet pode ter sem patinar: entre o passo mais rápido e o galope mais lento não existe andar
+// bonito, então a velocidade "pula" para um dos dois (perto = passo, longe = galope).
+export function glbGaitSpeed(p, v) {
+  const G = petGround(p.id); if (!G || !G.walk || !G.run) return v;
+  const sc = Math.max(0.3, p.scale), wMax = G.walk * sc * 2.0, rMin = G.run * sc * 0.6;
+  if (v <= wMax || v >= rMin) return Math.min(v, G.run * sc * 1.9);
+  return v < (wMax + rMin) * 0.5 ? wMax : rMin;
+}
 
-function prepare(g) {
+const findBone = (root, prefix) => { let r = null; root.traverse((o) => { if (!r && o.name.startsWith(prefix)) r = o; }); return r; };
+
+function prepare(g, cfg) {
   const scene = g.scene;
+  const clips = {};
+  for (const [k, n] of Object.entries(cfg.clips)) clips[k] = g.animations.find((a) => a.name === n || a.name.endsWith('|' + n));
   scene.updateMatrixWorld(true);
-  // tamanho real (pele animada na pose parada) e direção da cabeça
   const mixer = new THREE.AnimationMixer(scene);
-  const idle = g.animations.find((a) => a.name.endsWith('|Idle'));
-  if (idle) { mixer.clipAction(idle).play(); mixer.setTime(0.1); }
+  if (clips.idle) { mixer.clipAction(clips.idle).play(); mixer.setTime(0.1); }
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3();
   scene.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
-  const head = scene.getObjectByName('Head_029'), tail = scene.getObjectByName('tail_base_010');
-  const hp = head.getWorldPosition(new THREE.Vector3()), tp = tail.getWorldPosition(new THREE.Vector3());
+  const hp = findBone(scene, cfg.head).getWorldPosition(new THREE.Vector3()), tp = findBone(scene, cfg.tail).getWorldPosition(new THREE.Vector3());
   mixer.stopAllAction();
   const yaw = -Math.atan2(hp.x - tp.x, hp.z - tp.z); // gira para a cabeça ficar em +Z (frente do pet no jogo)
   const norm = HEIGHT / (box.max.y - box.min.y);
-  const clips = {};
-  for (const a of g.animations) clips[a.name.split('|')[1]] = a;
-  // Velocidade do chão de cada passada (u/s no tamanho 1): quanto a pata que está apoiada anda para trás.
-  // Com isso o jogo acerta a velocidade da animação com a do movimento (sem "patinar").
-  const paws = ['FrontPawL', 'FrontPawR', 'HindPawL', 'HindPawR'].map((n) => { let r = null; scene.traverse((o) => { if (!r && o.name.startsWith(n)) r = o; }); return r; }).filter(Boolean);
+  // Velocidade do chão de cada passada (u/s no tamanho 1): quanto a pata apoiada anda para trás.
+  const tips = cfg.legs.map((l) => findBone(scene, l[3])).filter(Boolean);
   const ground = {};
-  for (const n of ['walk', 'trot', 'run']) {
+  for (const n of ['walk', 'run', 'creep']) {
     const clip = clips[n]; if (!clip) continue;
     const a = mixer.clipAction(clip); a.play();
-    const N = 60, tr = paws.map(() => []);
+    const N = 60, tr = tips.map(() => []);
     for (let i = 0; i <= N; i++) {
       mixer.setTime(clip.duration * i / N); scene.updateMatrixWorld(true);
-      paws.forEach((pw, j) => { const v = pw.getWorldPosition(new THREE.Vector3()); tr[j].push(v); });
+      tips.forEach((pw, j) => tr[j].push(pw.getWorldPosition(new THREE.Vector3())));
     }
     a.stop();
+    const span = box.max.y - box.min.y;
     let sum = 0, cnt = 0;
     for (const t of tr) {
       const minY = Math.min(...t.map((v) => v.y));
-      for (let i = 1; i < t.length; i++) if (t[i].y < minY + 6 && t[i - 1].y < minY + 6) { const dd = Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z); if (dd > 0.01) { sum += dd; cnt++; } }
+      for (let i = 1; i < t.length; i++) if (t[i].y < minY + span * 0.03 && t[i - 1].y < minY + span * 0.03) { const dd = Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z); if (dd > 1e-5) { sum += dd; cnt++; } }
     }
     ground[n] = cnt ? (sum / cnt) / (clip.duration / N) * norm : 2;
   }
   mixer.stopAllAction();
   const mats = new Map();
   scene.traverse((o) => { if (o.isMesh) mats.set(o.material.name, o.material); });
-  return { scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground };
+  return { cfg, scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground };
 }
 
-// Pelo do Lobo Sombrio: o cinza-claro vira cinza-escuro (olhos continuam azul-gelo, como na referência do dono) e o azul da juba vira cinza (pedido do dono, mais claro a cada fase).
+// Lobo Sombrio: o marrom do pelo vira cinza (claro o bastante para aparecer no chão do jogo), mais escuro a cada fase; olhos azul-gelo brilhando.
 const LOOK = [
-  { fur: 0.74, furAdd: 30, mane: [0.86, 0.86, 0.90], glow: 0.0, eye: 0.8 },
-  { fur: 0.70, furAdd: 28, mane: [0.90, 0.90, 0.94], glow: 0.06, eye: 1.2 },
-  { fur: 0.66, furAdd: 26, mane: [0.94, 0.94, 0.98], glow: 0.15, eye: 1.8 },
-  { fur: 0.62, furAdd: 24, mane: [1.00, 1.00, 1.04], glow: 0.28, eye: 2.6 },
+  { sat: 0.25, dark: 1.45, lift: 26, eye: 1.0 },
+  { sat: 0.2, dark: 1.38, lift: 22, eye: 1.6 },
+  { sat: 0.15, dark: 1.3, lift: 18, eye: 2.4 },
+  { sat: 0.1, dark: 1.22, lift: 14, eye: 3.4 },
 ];
-function stageTextures(M, stage) {
-  if (M.tex[stage]) return M.tex[stage];
-  const src = M.mats.get('mat_test.002').map;
+function recolor(src, stage) {
   const img = src.image, w = img.width, h = img.height;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, w, h), a = d.data;
-  const e = new ImageData(w, h), ea = e.data; // brilho só na juba
-  const L = LOOK[stage];
+  const d = g.getImageData(0, 0, w, h), a = d.data, L = LOOK[stage];
   for (let i = 0; i < a.length; i += 4) {
-    const r = a[i], gg = a[i + 1], b = a[i + 2];
-    const lum = (r + gg + b) / 3, blue = b - (r + gg) / 2;
-    const k = Math.min(1, Math.max(0, (blue - 18) / 60)); // 0 = pelo cinza, 1 = juba azul
-    const fr = L.furAdd + lum * L.fur, fg = L.furAdd + lum * L.fur * 0.95, fb = L.furAdd * 1.25 + lum * L.fur * 1.12;
-    const v = Math.max(b, 40);
-    const mr = v * L.mane[0], mg = v * L.mane[1], mb = v * L.mane[2];
-    a[i] = fr + (mr - fr) * k; a[i + 1] = fg + (mg - fg) * k; a[i + 2] = fb + (mb - fb) * k;
-    const q = k * L.glow * (v / 255);
-    ea[i] = mr * q; ea[i + 1] = mg * q; ea[i + 2] = mb * q; ea[i + 3] = 255;
+    const r = a[i], gg = a[i + 1], b = a[i + 2], l = 0.3 * r + 0.59 * gg + 0.11 * b;
+    a[i] = L.lift + (l + (r - l) * L.sat) * L.dark; a[i + 1] = L.lift + (l + (gg - l) * L.sat) * L.dark; a[i + 2] = L.lift * 1.1 + (l + (b - l) * L.sat) * L.dark * 1.06;
   }
   g.putImageData(d, 0, 0);
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.flipY = src.flipY; map.anisotropy = 4;
-  let emi = null;
-  if (L.glow > 0) {
-    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; c2.getContext('2d').putImageData(e, 0, 0);
-    emi = new THREE.CanvasTexture(c2); emi.colorSpace = THREE.SRGBColorSpace; emi.flipY = src.flipY;
-  }
-  return (M.tex[stage] = { map, emi });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = src.flipY; t.wrapS = src.wrapS; t.wrapT = src.wrapT; t.anisotropy = 4;
+  return t;
+}
+function stageTex(M, name, stage) {
+  const k = name + stage;
+  if (M.tex[k]) return M.tex[k];
+  const m = M.mats.get(name);
+  return (M.tex[k] = m && m.map ? recolor(m.map, stage) : null);
 }
 
-// Monta o lobo para o Pet (mesmos campos que o pets.js usa do rig antigo: root, kind, fly, aura...).
+// Monta o pet (mesmos campos que o pets.js usa do rig antigo: root, kind, fly, aura...).
 export function buildPetGlb(id, stage, ghost, color) {
-  const M = loaded[id];
+  const M = loaded[id], C = M.cfg;
   const model = SkeletonUtils.clone(M.scene);
-  const T = stageTextures(M, stage), L = LOOK[stage];
+  const L = LOOK[stage];
   const ghostMat = ghost ? new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, transparent: true, opacity: 0.45, depthWrite: false }) : null;
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
-    o.castShadow = !ghost;
+    o.castShadow = !ghost && !o.material.alphaTest;
     if (ghost) { o.material = ghostMat; return; }
     const m = o.material.clone();
-    if (m.name === 'mat_test.002') {
-      m.map = T.map;
-      if (T.emi) { m.emissiveMap = T.emi; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 1; }
-      m.roughness = 0.85;
-    } else if (m.name === 'mat_test.001' && m.emissiveMap) {
-      m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = L.eye; // olhos e garras
-    }
+    if (C.body.includes(m.name)) { const t = stageTex(M, m.name, stage); if (t) m.map = t; m.roughness = 0.9; m.metalness = 0; }
+    else if (m.name === C.eyes) { m.emissive = new THREE.Color(0x9fdcff); m.emissiveIntensity = L.eye; if (!m.emissiveMap && m.map) m.emissiveMap = m.map; }
     o.material = m;
   });
   const inner = new THREE.Group();
@@ -138,13 +143,14 @@ export function buildPetGlb(id, stage, ghost, color) {
   root.add(tilt);
   const mixer = new THREE.AnimationMixer(model);
   const act = {};
-  for (const [n, clip] of Object.entries(M.clips)) act[n] = mixer.clipAction(clip);
-  for (const n of ['claw attack', 'flame thrower', 'damage']) { act[n].setLoop(THREE.LoopOnce, 1); act[n].clampWhenFinished = true; }
-  act.Idle.play();
-  const bone = (n) => { let r = null; model.traverse((o) => { if (!r && o.name.startsWith(n)) r = o; }); return r; };
-  const rig = { kind: 'glb', glb: true, root, inner, tilt, mixer, act, cur: act.Idle, loco: 'Idle', fly: false, legs: [], tails: [], tail: [], wings: [], eyeGlows: [], spin: [],
-    head: bone('Head_029'), jaw: bone('jaw_033'), neck: bone('Spine006'), ground: M.ground, look: 0, jawOpen: 0, lean: 0 };
+  for (const [n, clip] of Object.entries(M.clips)) if (clip) act[n] = mixer.clipAction(clip);
+  act.idle.play();
+  const bone = (n) => findBone(model, n);
+  const rig = { kind: 'glb', glb: true, root, inner, tilt, mixer, act, cur: act.idle, fly: false, legs: [], tails: [], tail: [], wings: [], eyeGlows: [], spin: [],
+    head: bone(C.head), jaw: bone(C.jaw), neck: bone(C.neck), ground: M.ground, look: 0, jawOpen: 0, lean: 0, pitchHead: 0, shake: 0 };
   rig.rest = [rig.head, rig.jaw, rig.neck].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
+  rig.feet = C.legs.map((names) => { const bs = names.map(bone); return bs.every(Boolean) ? { chain: bs.slice(0, 3), tip: bs[3], lock: null, w: 0, base: null } : null; }).filter(Boolean);
+  for (const f of rig.feet) for (const b of f.chain) rig.rest.push([b, b.quaternion.clone()]); // IK não acumula
   if (stage >= 3 && !ghost) addAura(rig, 0x8a5cff, HEIGHT * 1.3);
   return rig;
 }
@@ -176,13 +182,18 @@ function moteTex() {
 // Animação: parado / andar / trote / galope com a velocidade da animação igual à do chão (patas não patinam);
 // golpes com deslocamento de verdade (o pets.js faz o bote: p.pounce); camada por código por cima:
 // cabeça olha para o alvo, mandíbula abre na mordida, corpo inclina nas curvas e no salto.
+
+// ======================= ANIMAÇÃO =======================
+// Locomoção: parado / passo / espreita (perto de inimigos) / galope, com a animação no ritmo exato do chão.
+// Golpes (o pets.js faz o deslocamento, p.pounce): "leap" = salto mordendo (pose de galope esticada no ar);
+// "claw" = bote curto mordendo (corpo avança, pescoço estica, mandíbula fecha e chacoalha); "howl" = cabeça para o alto.
 function fadeTo(r, a, t = 0.18) {
-  if (r.cur === a) return;
+  if (!a || r.cur === a) return;
   a.reset().setEffectiveWeight(1).play();
   r.cur.crossFadeTo(a, t, false);
   r.cur = a;
 }
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3(), _v = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3(), _side = new THREE.Vector3();
 function rotWorld(bone, axis, ang) { // gira o osso em torno de um eixo do mundo (não depende dos eixos do osso)
   if (!bone || !ang) return;
   bone.parent.getWorldQuaternion(_q2);
@@ -196,56 +207,67 @@ export function animateGlb(p, dt) {
   p._lx = p.position.x; p._lz = p.position.z;
   p.spd = (p.spd || 0) + (Math.min(sp, 40) - (p.spd || 0)) * Math.min(1, dt * 12);
   const sc = Math.max(0.3, p.scale);
-  // golpes (começam quando o pets.js liga atkT)
+  // golpe novo?
   const atkNew = p.atkT > 0 && !(r.lastAtk > 0) ? p.atkKind : null;
   r.lastAtk = p.atkT;
   if (atkNew) {
-    if (atkNew === 'howl' || atkNew === 'breath') { r.oneShot = A['flame thrower']; r.oneT = 0.8; A['flame thrower'].timeScale = 1; fadeTo(r, A['flame thrower'], 0.1); }
-    else if (atkNew === 'leap') { r.oneShot = A.run; r.oneT = 0.42; A.run.timeScale = 1.15; fadeTo(r, A.run, 0.06); A.run.time = 0.05; r.biteT = 0.42; }
-    else { r.oneShot = A['claw attack']; r.oneT = 0.74; A['claw attack'].timeScale = 1.55; fadeTo(r, A['claw attack'], 0.08); r.biteT = 0.5; }
+    r.move = atkNew === 'howl' || atkNew === 'breath' ? 'howl' : atkNew === 'leap' ? 'leap' : 'snap';
+    r.moveT = 0; r.moveDur = r.move === 'howl' ? 1.1 : r.move === 'leap' ? 0.5 : 0.55;
+    if (r.move === 'leap') { fadeTo(r, A.run, 0.06); A.run.time = A.run.getClip().duration * 0.02; A.run.timeScale = 0.35; }
   }
-  if (r.oneShot) { r.oneT -= dt; if (r.oneT <= 0 || (r.oneShot !== A.run && !p.pounce && p.spd > 2.2 * sc)) r.oneShot = null; } // voltou a correr: larga o golpe (sem patinar)
-  if (!r.oneShot) {
-    const s = p.spd;
-    const gW = (G.walk || 2) * sc, gT = (G.trot || 2.6) * sc, gR = (G.run || 4) * sc;
+  if (r.move) { r.moveT += dt; if (r.moveT >= r.moveDur || (r.move === 'snap' && !p.pounce && r.moveT > 0.35 && p.spd > 2.5 * sc)) r.move = null; }
+  const near = p.target && p.target.alive && Math.hypot(p.target.position.x - p.position.x, p.target.position.z - p.position.z) < 6;
+  if (r.move !== 'leap') {
+    const s = p.spd, gW = (G.walk || 1.5) * sc, gR = (G.run || 5) * sc, gC = (G.creep || 1.2) * sc;
     let loco, base;
-    if (p.dash) { loco = 'run'; base = gR; }
-    else if (s > gT * 1.35) { loco = 'run'; base = gR; }
-    else if (s > gW * 1.25) { loco = 'trot'; base = gT; }
-    else if (s > 0.25 * sc) { loco = 'walk'; base = gW; }
-    else loco = p.target && p.target.alive && Math.hypot(p.target.position.x - p.position.x, p.target.position.z - p.position.z) < 7 ? 'Idle.002' : 'Idle';
+    if (r.move === 'snap' || r.move === 'howl') loco = near && A.creep && r.move === 'snap' ? 'creep' : 'idle'; // golpe/uivo: pernas firmes
+    else if (p.dash || s > gW * 2.15) { loco = 'run'; base = gR; }
+    else if (s > 0.25 * sc) { if (near && A.creep) { loco = 'creep'; base = gC; } else { loco = 'walk'; base = gW; } }
+    else loco = 'idle';
     const a = A[loco];
-    a.timeScale = base ? Math.min(2.6, Math.max(0.55, (p.dash ? Math.max(s, gR * 1.6) : s) / base)) : 1;
-    fadeTo(r, a, loco === 'Idle' || loco === 'Idle.002' ? 0.3 : 0.22);
+    a.timeScale = base ? Math.min(2.4, Math.max(0.5, (p.dash ? Math.max(s, gR * 1.4) : s) / base)) : (loco === 'creep' ? 0.6 : 1);
+    fadeTo(r, a, loco === 'idle' ? 0.3 : 0.2);
   }
   for (const [b, q] of r.rest) b.quaternion.copy(q); // a camada por código não acumula em ossos sem animação
   r.mixer.update(dt);
   // ---- camada por código ----
   const t = p.time += dt;
   const turn = wrapA(p.facing - p.group.rotation.y);
-  const turnRate = Math.min(1, dt * (p.pounce ? 10 : 7));
-  p.group.rotation.y += turn * turnRate;
+  p.group.rotation.y += turn * Math.min(1, dt * (p.pounce ? 10 : 7));
   p.group.position.y = p.lift || 0;
-  // inclina para dentro da curva quando corre; empina/abaixa no bote
-  const leanWant = Math.max(-0.22, Math.min(0.22, -turn * Math.min(1, p.spd / (4 * sc)) * 0.5));
+  p.group.updateMatrixWorld(true);
+  const f = p.group.rotation.y;
+  _side.set(Math.cos(f), 0, -Math.sin(f)); // eixo "lado" do pet: girar + abaixa o focinho
+  // corpo: inclina para dentro das curvas; no bote empina e depois mergulha
+  const leanWant = Math.max(-0.2, Math.min(0.2, -turn * Math.min(1, p.spd / (4 * sc)) * 0.5));
   r.lean += (leanWant - r.lean) * Math.min(1, dt * 6);
   r.tilt.rotation.z = r.lean;
-  const P = p.pounce, pitchWant = P ? -Math.sin(Math.min(1, P.t / P.dur) * Math.PI) * 0.25 + (P.t / P.dur > 0.6 ? 0.08 : 0) : 0;
+  const P = p.pounce, k = r.move ? r.moveT / r.moveDur : 0;
+  let pitchWant = 0, headPitch = 0, jaw = 0, shake = 0, thrust = 0;
+  if (r.move === 'leap') { pitchWant = P ? -Math.sin(Math.min(1, P.t / P.dur) * Math.PI) * 0.22 + (P.t / P.dur > 0.7 ? 0.12 : 0) : 0.1; headPitch = -0.15 + k * 0.35; jaw = k < 0.65 ? 0.7 : 0.7 * Math.max(0, 1 - (k - 0.65) / 0.12); }
+  else if (r.move === 'snap') { // bote curto: abaixa, estica o pescoço, abocanha e chacoalha
+    pitchWant = k < 0.2 ? -0.08 * (k / 0.2) : k < 0.4 ? 0.22 : 0.22 * Math.max(0, 1 - (k - 0.4) / 0.45); // encolhe e dá o bote
+    thrust = k < 0.2 ? -0.1 * (k / 0.2) : k < 0.4 ? 0.38 : 0.38 * Math.max(0, 1 - (k - 0.4) / 0.4);
+    headPitch = k < 0.2 ? -0.35 * (k / 0.2) : k < 0.45 ? 0.3 : 0.3 * Math.max(0, 1 - (k - 0.45) / 0.4);
+    jaw = k < 0.3 ? 0.9 * (k / 0.3) : k < 0.42 ? 0.9 * (1 - (k - 0.3) / 0.12) : 0;
+    shake = k > 0.5 && k < 0.85 ? Math.sin((k - 0.5) * 60) * 0.22 * (1 - (k - 0.5) / 0.35) : 0;
+  } else if (r.move === 'howl') { // uivo: focinho para o alto e boca aberta
+    const u = Math.sin(Math.min(1, k * 1.15) * Math.PI);
+    headPitch = -1.0 * u; jaw = 0.55 * u; pitchWant = 0.05 * u;
+  }
   r.tilt.rotation.x += (pitchWant - r.tilt.rotation.x) * Math.min(1, dt * 14);
+  r.tilt.position.z += (thrust * HEIGHT - r.tilt.position.z) * Math.min(1, dt * 22); // corpo avança no bote (as patas ficam presas)
+  r.pitchHead += (headPitch - r.pitchHead) * Math.min(1, dt * 16);
+  r.jawOpen += (jaw - r.jawOpen) * Math.min(1, dt * (jaw > r.jawOpen ? 20 : 35));
   // cabeça vira para o alvo (até ~40°), suave
   let lookWant = 0;
-  const tg = p.target && p.target.alive ? p.target : null;
-  if (tg) lookWant = Math.max(-0.7, Math.min(0.7, wrapA(Math.atan2(tg.position.x - p.position.x, tg.position.z - p.position.z) - p.group.rotation.y)));
+  if (p.target && p.target.alive) lookWant = Math.max(-0.7, Math.min(0.7, wrapA(Math.atan2(p.target.position.x - p.position.x, p.target.position.z - p.position.z) - f)));
   r.look += (lookWant - r.look) * Math.min(1, dt * 6);
   _ax.set(0, 1, 0);
-  if (r.neck) rotWorld(r.neck, _ax, r.look * 0.4);
-  if (r.head) rotWorld(r.head, _ax, r.look * 0.6);
-  // mordida: a boca abre no começo do bote e fecha com força no acerto
-  if (r.biteT > 0) r.biteT -= dt;
-  const bk = r.biteT > 0 ? r.biteT : 0;
-  const jawWant = bk > 0.18 ? 0.75 : bk > 0 ? 0.75 * (bk / 0.18) : 0;
-  r.jawOpen += (jawWant - r.jawOpen) * Math.min(1, dt * (jawWant > r.jawOpen ? 18 : 30));
-  if (r.jaw && r.jawOpen > 0.01 && r.head) { r.head.updateWorldMatrix(true, false); _v.set(1, 0, 0).applyQuaternion(r.head.getWorldQuaternion(_q2)); rotWorld(r.jaw, _v, r.jawOpen * (r.jawSign || 1)); }
+  if (r.neck) { rotWorld(r.neck, _ax, r.look * 0.4 + shake * 0.5); rotWorld(r.neck, _side, r.pitchHead * 0.5); }
+  if (r.head) { r.head.updateWorldMatrix(true, false); rotWorld(r.head, _ax, r.look * 0.6 + shake); rotWorld(r.head, _side, r.pitchHead * 0.5); }
+  if (r.jaw && r.jawOpen > 0.01) { r.jaw.updateWorldMatrix(true, false); rotWorld(r.jaw, _side, r.jawOpen); }
+  footLock(p, r, dt);
   if (r.aura) {
     const U = r.aura.userData;
     U.ring.rotation.z += dt * 0.8;
@@ -257,8 +279,48 @@ export function animateGlb(p, dt) {
       m.material.opacity = Math.sin(q * Math.PI) * 0.85;
     }
   }
-  if (p.evoFx > 0) { const k = p.scale * (1 + Math.sin(p.evoFx * 20) * 0.08 * p.evoFx); r.root.scale.setScalar(k); if (p.evoFx - dt <= 0) r.root.scale.setScalar(p.scale); }
+  if (p.evoFx > 0) { const e = p.scale * (1 + Math.sin(p.evoFx * 20) * 0.08 * p.evoFx); r.root.scale.setScalar(e); if (p.evoFx - dt <= 0) r.root.scale.setScalar(p.scale); }
   p.shadow.visible = true;
   p.shadow.position.y = 0.02 - p.group.position.y;
+}
+
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector3(), _e = new THREE.Vector3(), _jp = new THREE.Vector3(), _ax2 = new THREE.Vector3();
+function ccd(chain, tip, target, iters = 4) {
+  for (let it = 0; it < iters; it++) {
+    for (let j = chain.length - 1; j >= 0; j--) {
+      const jb = chain[j];
+      jb.getWorldPosition(_jp); tip.getWorldPosition(_e);
+      _a.subVectors(_e, _jp); _b.subVectors(target, _jp);
+      const la = _a.length(), lb = _b.length(); if (la < 1e-5 || lb < 1e-5) continue;
+      _a.divideScalar(la); _b.divideScalar(lb);
+      const ang = Math.acos(Math.max(-1, Math.min(1, _a.dot(_b))));
+      if (ang < 0.002) continue;
+      _ax2.crossVectors(_a, _b); if (_ax2.lengthSq() < 1e-10) continue; _ax2.normalize();
+      rotWorld(jb, _ax2, Math.min(ang, 0.35));
+      jb.updateMatrixWorld(true);
+    }
+  }
+}
+function footLock(p, r, dt) {
+  if (!r.feet || !r.feet.length) return;
+  p.group.updateMatrixWorld(true);
+  const H = HEIGHT * p.scale, gy = p.group.position.y;
+  const air = (p.lift || 0) > 0.03 * H || p.rolling;
+  for (const f of r.feet) {
+    f.tip.getWorldPosition(_t);
+    if (f.base === null) f.base = _t.y - gy; // altura da ponta da pata parada (a primeira leitura é a pose parada)
+    f.base = Math.min(f.base, _t.y - gy + 0.001);
+    const down = !air && _t.y - gy < f.base + 0.05 * H; // pata apoiada no chão nesta pose
+    if (down && !f.lock) f.lock = _t.clone();
+    if (f.lock) {
+      const far = Math.hypot(f.lock.x - _t.x, f.lock.z - _t.z) > 0.32 * H; // a perna não alcança: pisa de novo
+      if (!down || far) { f.lock = down ? _t.clone() : null; }
+    }
+    f.w += ((f.lock ? 1 : 0) - f.w) * Math.min(1, dt * (f.lock ? 30 : 14));
+    if (f.w < 0.02 || !f.lock) { if (!f.lock) f.last = _t.clone(); continue; }
+    const target = _e.copy(_t).lerp(_b.copy(f.lock), f.w);
+    target.y = _t.y; // só segura no chão (x, z); a altura é da animação
+    ccd(f.chain, f.tip, target.clone());
+  }
 }
 function wrapA(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }

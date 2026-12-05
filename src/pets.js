@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PET_SPECIES, petPool, STAGE_SCALE } from './petmodels.js';
 import { mergeRig } from './petparts.js';
-import { preloadPetModels, hasPetModel, buildPetGlb, animateGlb, glbMaxSpeed } from './petglb.js';
+import { preloadPetModels, hasPetModel, buildPetGlb, animateGlb, glbGaitSpeed } from './petglb.js';
 import { audio } from './audio.js';
 import { makeBlobShadow } from './characters.js';
 
@@ -882,8 +882,8 @@ export class Pets {
             const go = Math.max(0.15, d - reach * 0.75);
             p.pounce = { a: want, dist: go, t: 0, dur: far ? 0.36 : 0.3, lift: far ? Math.min(0.9, 0.25 + go * 0.18) * Math.max(0.7, p.scale) : 0.05, k: 0 };
             p.atkT = far ? 0.45 : 0.75; p.atkKind = far ? 'leap' : 'claw';
-            p.pending = { e, at: far ? 0.3 : 0.36 };
-          } else if (d > reach * 0.85) { moveX = dx / d; moveZ = dz / d; if (d < reach + 3) speed *= 0.55; } // perto: anda à espreita
+            p.pending = { e, at: far ? 0.33 : 0.25 };
+          } else if (d > reach * 0.85) { moveX = dx / d; moveZ = dz / d; if (d < reach + 3) speed = 1.1 * Math.max(0.6, p.scale); } // perto: anda à espreita (animação de espreita)
         }
       } else {
         // Gato/Pantera: some e aparece nas costas do alvo.
@@ -923,7 +923,7 @@ export class Pets {
       const ox = o.position.x + Math.cos(o.facing ?? 0) * 1.9 * side - Math.sin(o.facing ?? 0) * 1.4;
       const oz = o.position.z - Math.sin(o.facing ?? 0) * 1.9 * side - Math.cos(o.facing ?? 0) * 1.4;
       const dx = ox - p.position.x, dz = oz - p.position.z, d = Math.hypot(dx, dz);
-      if (d > 0.7) { moveX = dx / d; moveZ = dz / d; speed = Math.max(4, Math.min(bh.speed * 1.2, d * 3)); }
+      if (d > 0.7) { moveX = dx / d; moveZ = dz / d; speed = p.rig.glb && d < 2.5 ? 1.0 : Math.max(4, Math.min(bh.speed * 1.2, d * 3)); } // modelo de artista: chegando perto, passa a andar
       else p.facing += wrap((o.facing ?? 0) - p.facing) * Math.min(1, dt * 3);
       if (d > 14) { p.position.set(ox, 0, oz); this.vfx.smoke(p.position.clone(), p.sp.color, 6); } // ficou muito longe: aparece do lado
     }
@@ -955,7 +955,7 @@ export class Pets {
       if (k >= 1) { p.pounce = null; p.lift = 0; if (P.lift > 0.2) this.vfx.dust(p.position, new THREE.Vector3(Math.sin(P.a), 0, Math.cos(P.a)), 3); }
       moveX = moveZ = 0;
     }
-    if (p.rig.glb) speed = Math.min(speed, glbMaxSpeed(p)); // não corre mais rápido do que as patas mostram
+    if (p.rig.glb) speed = glbGaitSpeed(p, speed); // só velocidades em que as patas acompanham o chão (passo ou galope)
     // Movimento.
     if (moveX || moveZ) {
       const st = speed * dt;

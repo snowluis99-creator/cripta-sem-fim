@@ -6,4 +6,4 @@ Modelos 3D: Kay Lousberg — www.kaylousberg.com (CC0).
 
 ## Créditos
 - Personagens e cenário: KayKit (CC0).
-- This work is based on "Magic Wolf" (https://sketchfab.com/3d-models/magic-wolf-2b183ca4a3984c1385856ca864c7508c) by alice.duarte13 (https://sketchfab.com/liiceduarte) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Wolf with Animations" (https://sketchfab.com/3d-models/wolf-with-animations-f3769a474a714ebbbaca0d97f9b0a5a0) by 3DHaupt (https://sketchfab.com/dennish2010) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/). O modelo adaptado (art/pets/lobo2.json) segue a mesma licença; jogo gratuito, sem uso comercial.
