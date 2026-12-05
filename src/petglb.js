@@ -32,9 +32,33 @@ export function preloadPetModels() {
   for (const [id, M] of Object.entries(MODELS)) {
     if (loaded[id]) continue;
     loaded[id] = { pending: true };
-    new GLTFLoader().loadAsync(M.file).then((g) => { loaded[id] = prepare(g, M); })
+    loadEmbedded(M.file).then((g) => { loaded[id] = prepare(g, M); })
       .catch((e) => { console.warn('pet glb', id, e); loaded[id] = null; });
   }
+}
+// O Artifact bloqueia endereços "data:" (o GLTFLoader buscaria o bloco binário embutido assim e falharia em
+// silêncio: o pet ficava com o modelo antigo feito por código). Então o .json é lido aqui, o binário em base64
+// vira bytes e o modelo é remontado como um GLB em memória (igual ao assets.js faz com os pacotes do jogo).
+async function loadEmbedded(url) {
+  const doc = await (await fetch(url)).json();
+  let bin = new Uint8Array(0);
+  const b0 = doc.buffers && doc.buffers[0];
+  if (b0 && b0.uri && b0.uri.startsWith('data:')) {
+    const raw = atob(b0.uri.slice(b0.uri.indexOf(',') + 1));
+    bin = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+    delete b0.uri;
+  }
+  const json = new TextEncoder().encode(JSON.stringify(doc));
+  const pad4 = (n) => (n + 3) & ~3;
+  const jl = pad4(json.length), bl = pad4(bin.length);
+  const total = 12 + 8 + jl + (bin.length ? 8 + bl : 0);
+  const out = new Uint8Array(total), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true);
+  out.set(json, 20); out.fill(0x20, 20 + json.length, 20 + jl);
+  if (bin.length) { const o = 20 + jl; dv.setUint32(o, bl, true); dv.setUint32(o + 4, 0x004e4942, true); out.set(bin, o + 8); }
+  return new GLTFLoader().parseAsync(out.buffer, '');
 }
 export function hasPetModel(id) { return !!(loaded[id] && loaded[id].scene); }
 export function petGround(id) { return loaded[id] && loaded[id].ground; }
