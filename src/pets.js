@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { PET_SPECIES, petPool, STAGE_SCALE } from './petmodels.js';
 import { mergeRig } from './petparts.js';
+import { preloadPetModels, hasPetModel, buildPetGlb, animateGlb } from './petglb.js';
 import { audio } from './audio.js';
 import { makeBlobShadow } from './characters.js';
 
@@ -160,8 +161,9 @@ class Pet {
 
   build() {
     if (this.rig) this.group.remove(this.rig.root);
-    this.rig = mergeRig(this.sp.build(this.stage)); // junta as pecinhas (bem menos desenhos)
-    if (this.ghost) {
+    if (hasPetModel(this.id)) this.rig = buildPetGlb(this.id, this.stage, this.ghost, this.sp.color); // modelo de artista (petglb.js)
+    else this.rig = mergeRig(this.sp.build(this.stage)); // junta as pecinhas (bem menos desenhos)
+    if (this.ghost && !this.rig.glb) {
       const gm = new THREE.MeshStandardMaterial({ color: this.sp.color, emissive: this.sp.color, emissiveIntensity: 0.9, transparent: true, opacity: 0.45, depthWrite: false });
       this.rig.root.traverse((o) => { if (o.isMesh) { o.material = gm; o.castShadow = false; } });
     }
@@ -183,6 +185,7 @@ class Pet {
 // ---------------------------------------------------------------- sistema
 export class Pets {
   constructor({ scene, combat, hud, ui, run }) {
+    preloadPetModels();
     Object.assign(this, { scene, combat, hud, ui, run });
     this.list = [];
     this.shots = [];
@@ -950,6 +953,8 @@ export class Pets {
 
   // ======================= ANIMAÇÃO (por código) =======================
   animate(p, dt) {
+    if (!p.rig.glb && hasPetModel(p.id)) p.build(); // o modelo de artista terminou de carregar
+    if (p.rig.glb) return animateGlb(p, dt);
     const r = p.rig, t = (p.time += dt);
     const atk = p.atkT > 0 ? Math.sin((1 - p.atkT / 0.35) * Math.PI) : 0;
     const k = p.atkKind;

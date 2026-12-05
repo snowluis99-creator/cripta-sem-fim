@@ -1,5 +1,6 @@
 // Pausa (Esc / Start / botão ⚙), Configurações e Controles.
 // Sozinho, o jogo congela; no co-op ele continua rodando (o outro jogador não para).
+import { PET_CREDITS } from './petglb.js';
 import { settings } from './settings.js';
 import { GFX, GFX_LEVELS, gfxAtStart } from './graphics.js';
 import { PauseView } from './pauseview.js';
@@ -55,6 +56,7 @@ export class PauseMenu {
           </div>
           <p class="note">2 jogadores no mesmo PC: o Jogador 2 usa um controle (com 2 controles, cada um usa o seu)
             ou o teclado: ${P2KEYS.map(([k, v]) => `<b>${k}</b> ${v}`).join(' · ')}. O Jogador 1 fica com WASD e o mouse.</p>
+          <p class="note">Créditos: personagens e cenário KayKit (CC0). ${PET_CREDITS.join(' · ')}.</p>
           <button type="button" class="ghost" data-a="back">Voltar</button>
         </section>
         <section data-s="confirm">
