@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PET_SPECIES, petPool, STAGE_SCALE } from './petmodels.js';
 import { mergeRig } from './petparts.js';
-import { preloadPetModels, hasPetModel, buildPetGlb, animateGlb } from './petglb.js';
+import { preloadPetModels, hasPetModel, buildPetGlb, animateGlb, glbMaxSpeed } from './petglb.js';
 import { audio } from './audio.js';
 import { makeBlobShadow } from './characters.js';
 
@@ -870,6 +870,21 @@ export class Pets {
         else if (d < keep - 2 && !p.rig.fly) { moveX = -dx / d; moveZ = -dz / d; speed *= 0.7; }
         p.facing += wrap(want - p.facing) * Math.min(1, dt * 10);
         if (d <= 11 && p.cd <= 0) { p.cd = bh.rate; this.fire(p, e); p.atkT = 0.3; p.atkKind = 'shoot'; }
+      } else if (p.rig.glb && !p.dash) {
+        // Modelo de artista (lobo): chega trotando, encara o alvo e dá o bote de verdade —
+        // de longe salta mordendo (o corpo voa até o alvo), de perto empina e golpeia com as garras avançando um passo.
+        p.facing += wrap(want - p.facing) * Math.min(1, dt * (p.pounce ? 3 : 8));
+        if (!p.pounce && p.atkT <= 0) {
+          const facingOk = Math.abs(wrap(want - p.facing)) < 0.5;
+          if (d <= reach + 2.8 * Math.max(0.7, p.scale) && p.cd <= 0 && facingOk) {
+            p.cd = bh.rate * 1.15;
+            const far = d > reach + 0.4;
+            const go = Math.max(0.15, d - reach * 0.75);
+            p.pounce = { a: want, dist: go, t: 0, dur: far ? 0.36 : 0.3, lift: far ? Math.min(0.9, 0.25 + go * 0.18) * Math.max(0.7, p.scale) : 0.05, k: 0 };
+            p.atkT = far ? 0.45 : 0.75; p.atkKind = far ? 'leap' : 'claw';
+            p.pending = { e, at: far ? 0.3 : 0.36 };
+          } else if (d > reach * 0.85) { moveX = dx / d; moveZ = dz / d; if (d < reach + 3) speed *= 0.55; } // perto: anda à espreita
+        }
       } else {
         // Gato/Pantera: some e aparece nas costas do alvo.
         if (bh.blink && d > 3 && p.cd <= 0 && (p.blinkCd = (p.blinkCd ?? 0) - dt) <= 0) {
@@ -928,6 +943,19 @@ export class Pets {
       }
     }
     if (p.afterRoll && !p.dash) { p.afterRoll = false; p.rolling = false; if (p.target && p.target.alive) { this.strike(p, p.target); if (p.bounceLeft > 0) this.bounce(p, p.target); } }
+    // Bote do lobo (modelo de artista): avança até o alvo com um arco de salto.
+    if (p.pounce) {
+      const P = p.pounce; P.t += dt;
+      const k = Math.min(1, P.t / P.dur), ease = (x) => 1 - (1 - x) * (1 - x);
+      const step = (ease(k) - ease(P.k)) * P.dist; P.k = k;
+      p.position.x += Math.sin(P.a) * step; p.position.z += Math.cos(P.a) * step;
+      if (w.resolveCircle) w.resolveCircle(p.position, 0.45 * p.scale);
+      if (w.clampInside) w.clampInside(p.position, 0.5);
+      p.lift = Math.sin(k * Math.PI) * P.lift;
+      if (k >= 1) { p.pounce = null; p.lift = 0; if (P.lift > 0.2) this.vfx.dust(p.position, new THREE.Vector3(Math.sin(P.a), 0, Math.cos(P.a)), 3); }
+      moveX = moveZ = 0;
+    }
+    if (p.rig.glb) speed = Math.min(speed, glbMaxSpeed(p)); // não corre mais rápido do que as patas mostram
     // Movimento.
     if (moveX || moveZ) {
       const st = speed * dt;
