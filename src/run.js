@@ -22,7 +22,7 @@ import { UnlockScene } from './unlock.js';
 import { darkRoomClear, darkCarryOut, darkCarryIn } from './darkkit.js';
 import { undeadDied } from './undead.js';
 import { makeEnemyDummies } from './prewarm.js';
-import { padlockOpen, eggShards, shakeEgg } from './smuggler.js';
+import { padlockOpen, eggShards, shakeEgg, eggColor } from './smuggler.js';
 import { Pets } from './pets.js';
 
 const PRICES = { potion: 150 };
@@ -342,7 +342,8 @@ export class Run {
     for (const p of this.players) {
       if (p.state === 'dead') continue;
       const at = this.spot(built.reward, p, 2.4);
-      const egg = this.ownPickup('egg', at, { prompt: 'Chocar o ovo', radius: 2.6 }, p);
+      const petId = this.pets.roll(p); // o pet é sorteado já agora: o ovo tem a cara dele (eggs.js)
+      const egg = this.ownPickup('egg', at, { prompt: 'Chocar o ovo', radius: 2.6, petId }, p);
       this.pets.preloadFor(p); // já começa a baixar os modelos dos pets que podem nascer
       this.world.addRect(at.x - 1.0, at.z - 1.0, at.x + 1.0, at.z + 1.0);
       egg.rect = this.world.rects[this.world.rects.length - 1];
@@ -369,13 +370,13 @@ export class Run {
       nest.userData.egg.visible = false;
       nest.userData.halo.visible = false;
       nest.userData.light.intensity = 0;
-      eggShards(this.vfx, p.pos);
-      this.vfx.burst(p.pos, 0xb59cff);
+      eggShards(this.vfx, p.pos, p.opts.petId);
+      this.vfx.burst(p.pos, eggColor(p.opts.petId));
       this.vfx.heavyImpact(p.pos, 0.8);
       this.cam.shake(0.35);
       audio.play('blessing', p.pos.x, p.pos.z);
       p.taken = true;
-      const pet = this.pets.hatch(p.hatchBy || this.player, p.pos);
+      const pet = this.pets.hatch(p.hatchBy || this.player, p.pos, p.opts.petId);
       if (pet) this.hud.banner(`Nasceu: ${pet.name}!`, 'big');
       if (!this.pickups.some((q) => q.kind === 'egg' && !q.taken && !(q.opts.owner && q.opts.owner.state === 'dead'))) {
         this.timers.push({ t: 1.4, fn: () => { if (this.node && this.node.kind === 'nest' && !this.doorsOpen) this.openDoors(true); } });

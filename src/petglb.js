@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { addBeast, updateBeast } from './petbeast.js';
 
 export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)'];
 
@@ -16,6 +17,7 @@ export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: Wil
 const MODELS = {
   lobo: {
     file: 'art/pets/lobo3.json',
+    names: [null, null, null, 'Lobo do Eclipse'], // Ápice
     head: 'Head', neck: 'Neck2', jaw: null, tail: 'Tail1',
     clips: { idle: 'Idle', walk: 'Walk', run: 'Gallop', attack: 'Attack', leap: 'Gallop_Jump', hit: 'Idle_HitReact1' },
     // sem osso de pata: a ponta (null) é criada no ponto mais baixo da canela (autoTip)
@@ -29,6 +31,7 @@ const MODELS = {
   // Pelo azul-ardósia que escurece a cada fase, peito e ponta da cauda claros, patas pretas; olhos e faíscas elétricas.
   raposa: {
     file: 'art/pets/raposa.json',
+    names: [null, null, null, 'Raposa-Tempestade'], // Ápice
     head: 'Head', neck: 'Neck2', jaw: null, tail: 'Tail1',
     clips: { idle: 'Idle', walk: 'Walk', run: 'Gallop', attack: 'Attack', leap: 'Gallop_Jump', hit: 'Idle_HitReact1' },
     legs: [['FrontShoulderL', 'FrontUpperLegL', 'FrontLowerLegL', null], ['FrontShoulderR', 'FrontUpperLegR', 'FrontLowerLegR', null],
@@ -59,6 +62,7 @@ const MODELS = {
   // Urso Feroz (era Carcaju): WildMesh 3D (CC BY). 81 animações no original; ficam 7.
   carcaju: {
     file: 'art/pets/urso.json',
+    names: [null, null, null, 'Urso Berserker'], // Ápice
     head: 'RigHead', neck: 'RigNeck2', jaw: 'RigJaw', tail: 'RigTail1',
     clips: { idle: 'Stand_Idle_01', walk: 'Walk', trot: 'Trot', run: 'Run', attack: 'Attack_Run_01_AttackF', howl: 'Attack_StandAngry_01_High', hit: 'Hit_Stand_F01' },
     legs: [['RigLFLeg1', 'RigLFLeg2', 'RigLFLegAnkle', 'RigLFLegDigit11'], ['RigRFLeg1', 'RigRFLeg2', 'RigRFLegAnkle', 'RigRFLegDigit11'],
@@ -68,6 +72,7 @@ const MODELS = {
   // Lince Glacial: victory_mirosya (CC BY). Pelo puxa para azul-gelo a cada fase.
   lince: {
     file: 'art/pets/lince.json',
+    names: [null, null, null, 'Lince da Nevasca'], // Ápice
     head: 'spine006', neck: 'spine004', jaw: null, tail: 'tail001',
     clips: { idle: 'idle', walk: 'walk', run: 'run', leap: 'jump' },
     legs: [['upper_armL', 'forearmL', 'handL', 'f_toeL_end'], ['upper_armR', 'forearmR', 'handR', 'f_toeR_end'],
@@ -77,6 +82,7 @@ const MODELS = {
   // Draco Infernal (era Dragonete Ígneo): "Hell Drake" de shammann (CC BY). Anda de quatro; a pele brilha em brasa a cada fase.
   dragonete: {
     file: 'art/pets/draco.json',
+    names: [null, null, null, 'Dragão Infernal'], // Ápice
     head: 'topjaw', neck: 'neck3', jaw: 'lowerjaw2', tail: 'tail_42',
     clips: { idle: 'idle', walk: 'walk_cycle', attack: 'bite', howl: 'roar' }, walkMax: 6,
     legs: [['shoulderL', 'armL', 'elbowL_17', null], ['shoulderR', 'armR', 'elbowR_20', null], ['legL', 'kneeL', 'ankleL', null], ['legR', 'kneeR', 'ankleR', null]],
@@ -86,6 +92,7 @@ const MODELS = {
   // Escorpião Rei: anthonyvanoo (CC BY). 8 patas: a passada é medida, sem prender as patas.
   escorpiao: {
     file: 'art/pets/escorpiao.json',
+    names: [null, null, null, 'Escorpião Imperador'], // Ápice
     head: 'body_00', neck: null, jaw: null, tail: 'tailBase', ik: false, noLeap: true, walkMax: 5.5, groundFix: { walk: 1.1 },
     clips: { idle: 'Idle', walk: 'Walk', attack: 'Area Attack', hit: 'Defend' },
     legs: [[null, null, null, 'L_B6_end'], [null, null, null, 'R_B6_end'], [null, null, null, 'L_D6_end'], [null, null, null, 'R_D6_end']],
@@ -94,6 +101,7 @@ const MODELS = {
   // Golem de Runas: "Drugdör" de Phons (CC BY). Pedras soltas em volta de um núcleo que brilha (runas mais fortes a cada fase).
   golem: {
     file: 'art/pets/golem.json',
+    names: [null, null, null, 'Colosso de Runas'], // Ápice
     head: 'Head_0', neck: null, jaw: null, tail: null, yaw: 0, ik: false, noLeap: true, heavy: true, walkMax: 5.6, groundFix: { walk: 0.88 }, height: 2.85, // 05/12: dono achou pequeno
     clips: { idle: 'Idle', walk: 'Walk', attack: 'Attack1', attack2: 'Attack3', slam: 'Attack2' },
     legs: [[null, null, 'Leglowl', null], [null, null, 'Leglowr', null]],
@@ -103,8 +111,11 @@ const MODELS = {
   // Corvo de Ferro: Alexei Ostapenko (CC BY). O modelo só tem pouso/decolagem: voa planando e bate as asas por código.
   corvo: {
     file: 'art/pets/corvo.json',
-    head: 'CROW__Head', neck: 'CROW__Neck', jaw: null, tail: 'CROW__Queue', ik: false, noLeap: true,
-    clips: { idle: 'TakeOff' }, sub: { idle: ['TakeOff', 7.95, 8.1] }, fly: 1.5, fit: 'len', height: 1.9, center: true,
+    names: [null, null, null, 'Corvo do Juízo'], // Ápice
+    // 06/12: 'CROW__Queue' é a crista da cabeça (queue de cheval), não a cauda → o corvo ficava de costas.
+    // O trecho do voo vira uma pose fixa (o laço de 0,15 s não fechava e o corvo tremia ao se mover); as asas batem por código.
+    head: 'CROW__Head', neck: 'CROW__Neck', jaw: null, tail: 'CrowTailRightFeatherA', ik: false, noLeap: true,
+    clips: { idle: 'TakeOff' }, sub: { idle: ['TakeOff', 7.95, 8.1, true] }, fly: 1.5, fit: 'len', height: 1.9, center: true,
     flap: { L: ['CROW__L_UpperArm', 'CROW__L_Forearm'], R: ['CROW__R_UpperArm', 'CROW__R_Forearm'], amp: 0.55 },
     legs: [], look: [{ sat: 0.6, dark: 1.25, lift: 22, eye: 1 }, { sat: 0.45, dark: 1.3, lift: 30, eye: 1 }, { sat: 0.35, dark: 1.35, lift: 38, eye: 1 }, { sat: 0.25, dark: 1.4, lift: 46, eye: 1 }],
     eyeColor: 0xffa030, aura: 0xffa030,
@@ -112,6 +123,7 @@ const MODELS = {
   // Falcão Ninja: águia de Asim3d (CC BY). Animação de voo (bate as asas e plana) do próprio modelo.
   falcao: {
     file: 'art/pets/falcao.json',
+    names: [null, null, null, 'Falcão Sombra'], // Ápice
     head: 'Bip01_Head', neck: 'Bip01_Neck', jaw: null, tail: 'Bip01_Tail', ik: false, noLeap: true,
     clips: { idle: 'motion4' }, fly: 1.6, fit: 'len', height: 1.9, center: true,
     legs: [], tint: [0xffffff, 0xe2eaf2, 0xccd8e8, 0xb6c6de], eyeColor: 0x6fe3ff, aura: 0x6fe3ff,
@@ -190,12 +202,12 @@ function inPlace(clip, bones) {
   }
 }
 // Recorta [t0, t1] de uma animação (amostrada a 30 quadros/s) num clipe novo que começa em 0.
-function sliceClip(src, name, t0, t1) {
+function sliceClip(src, name, t0, t1, still) { // still: pose fixa (todos os quadros = t0)
   const fps = 30, n = Math.max(2, Math.round((t1 - t0) * fps) + 1);
   const tracks = src.tracks.map((tr) => {
     const it = tr.createInterpolant(), sz = tr.getValueSize();
     const times = new Float32Array(n), vals = new Float32Array(n * sz);
-    for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * i / (n - 1); times[i] = t - t0; vals.set(it.evaluate(t), i * sz); }
+    for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * i / (n - 1); times[i] = t - t0; vals.set(it.evaluate(still ? t0 : t), i * sz); }
     return new tr.constructor(tr.name, times, vals);
   });
   return new THREE.AnimationClip(name, t1 - t0, tracks);
@@ -206,9 +218,9 @@ function prepare(g, cfg) {
   const scene = g.scene;
   const clips = {};
   for (const [k, n] of Object.entries(cfg.clips)) clips[k] = g.animations.find((a) => a.name === n || a.name.endsWith('|' + n));
-  for (const [k, [n, t0, t1]] of Object.entries(cfg.sub || {})) { // trecho de uma animação longa (ex.: voo do corvo)
+  for (const [k, [n, t0, t1, still]] of Object.entries(cfg.sub || {})) { // trecho de uma animação longa (ex.: voo do corvo)
     const src = g.animations.find((a) => a.name === n || a.name.endsWith('|' + n));
-    if (src) clips[k] = sliceClip(src, k, t0, t1);
+    if (src) clips[k] = sliceClip(src, k, t0, t1, still);
   }
   if (cfg.inPlace) for (const c of Object.values(clips)) if (c) inPlace(c, cfg.inPlace); // tira o "andar para frente" embutido
   cfg.legs = cfg.legs.map((l) => l.slice()); // as pontas criadas aqui entram na cópia da config
@@ -367,6 +379,7 @@ export function buildPetGlb(id, stage, ghost, color) {
   if (C.eyeBones && !ghost) addEyes(rig, C.eyeBones.map(bone).filter(Boolean), C.eyeColor, HEIGHT, stage, C.eyeAt);
   if (C.bulk && !ghost) rig.bulk = Object.entries(C.bulk).map(([n, k]) => [bone(n), k[stage]]).filter(([b, k]) => b && k !== 1).map(([b, k]) => [b, b.scale.clone(), k]);
   if (C.beast === 'touro' && !ghost) addBull(rig, stage, bone);
+  else if (!ghost) addBeast(rig, id, stage, M, bone); // 06/12: enfeites por fase dos outros pets (petbeast.js)
   if (stage >= 3 && !ghost) addAura(rig, C.aura || 0x8a5cff, HEIGHT * 1.3);
   if (C.sparks && C.sparks[stage] && !ghost) addSparks(rig, C.spine.map(bone).filter(Boolean), C.sparks[stage], C.eyeColor);
   return rig;
@@ -703,6 +716,7 @@ export function animateGlb(p, dt) {
   footLock(p, r, dt);
   updateSparks(p, r, dt);
   updatePuffs(p, r, dt);
+  updateBeast(p, r, dt);
   if (r.aura) {
     const U = r.aura.userData;
     r.aura.position.y = -p.group.position.y / Math.max(0.01, r.root.scale.y); // aves: o anel fica no chão, embaixo delas

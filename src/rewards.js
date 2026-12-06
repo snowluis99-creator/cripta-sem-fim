@@ -153,7 +153,7 @@ export class Pickup {
       case 'bed': this.body = new THREE.Group(); this.float = false; break; // a cama já faz parte da sala
       case 'key': this.body = keyModel(1.6); this.base = 1.0; break; // chave do Contrabandista
       case 'padlock': this.body = padlockModel(); this.float = false; this.body.position.y = 1.55; break; // cadeado na porta
-      case 'egg': this.body = nestWithEgg(); this.body.scale.setScalar(1.3); this.float = false; break; // ninho com o ovo
+      case 'egg': this.body = nestWithEgg(opts.petId); this.body.scale.setScalar(1.3); this.float = false; break; // ninho com o ovo
       case 'shop':
         if (opts.item === 'weapon') {
           // Arma em exposição no suporte da Taverna (+ escudo ao lado, se o conjunto tiver).

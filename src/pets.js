@@ -231,10 +231,15 @@ export class Pets {
 
   preloadFor(owner) { preloadPetModels(petPool(owner.weaponId)); }
   // O ovo chocou: sorteia entre os 4 possíveis para a arma do dono.
-  hatch(owner, pos) {
+  // Sorteia o pet de um ovo (06/12: feito quando o ninho aparece, para o ovo já ter a cara do pet).
+  roll(owner) {
+    const pool = petPool(owner.weaponId);
+    return this.forceId && PET_SPECIES[this.forceId] ? this.forceId : pool[Math.floor(Math.random() * pool.length)]; // forceId: só os testes
+  }
+  hatch(owner, pos, eggId) {
     if (this.main(owner)) return this.main(owner);
     const pool = petPool(owner.weaponId);
-    const id = this.forceId && PET_SPECIES[this.forceId] ? this.forceId : pool[Math.floor(Math.random() * pool.length)]; // forceId: só os testes
+    const id = this.forceId && PET_SPECIES[this.forceId] ? this.forceId : eggId && PET_SPECIES[eggId] && pool.includes(eggId) ? eggId : this.roll(owner);
     const pet = new Pet(this, id, owner);
     pet.place(pos.x, pos.z + 0.4, Math.PI);
     pet.born = 0;
