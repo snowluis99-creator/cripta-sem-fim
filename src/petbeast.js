@@ -357,10 +357,79 @@ const RECIPES = {
     }
     if (S >= 3) for (const nm of ['Bone09', 'Bone09(mirrored)']) { const p = K.p(nm); if (p) emitter(K, nm, p, 'trail', 0x6fe3ff, { vel: [0, 0, -0.2], rate: 6, size: 0.1 }); }
   },
+  // ---- 06/12: pets novos (gorila, pantera, pangolim, louva-a-deus) ----
+  // Gorila de Pedra → Titã de Pedra: ombreiras e manoplas de rocha, cristais âmbar nas costas; no Ápice brasas âmbar e poeira.
+  gorila(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const rock = std(at(0, 0x7a746a, 0x6a6560, 0x4e4a48), { r: 0.95, flat: true }), amber = std(0xffc860, { r: 0.2, e: 0xff9a20, ei: at(0.5, 0.8, 1.2, 1.9), op: 0.92 });
+    if (S >= 1) for (const nm of ['Bip01_L_UpperArm', 'Bip01_R_UpperArm']) { // ombros de rocha (pedras pontudas)
+      const bx = K.box(nm), p = K.p(nm); if (bx && p) crystals(K, nm, new THREE.Vector3(p.x * 1.05 + (p.x > 0 ? 0.03 : -0.03) * H, bx.max.y - 0.03 * H, p.z), at(0, 4, 5, 6), at(0, 0.12, 0.15, 0.18) * H, rock, { side: -Math.sign(p.x) * 0.5 });
+      if (S >= 3 && bx && p) crystals(K, nm, new THREE.Vector3(p.x, bx.max.y + 0.02 * H, p.z), 2, 0.2 * H, amber, { side: -Math.sign(p.x) * 0.4 });
+    }
+    if (S >= 1) for (const nm of ['Bip01_L_Hand', 'Bip01_R_Hand']) { const bx = K.box(nm), p = K.p(nm); if (bx && p) crystals(K, nm, new THREE.Vector3(p.x, bx.max.y - 0.04 * H, (bx.min.z + bx.max.z) / 2), at(0, 3, 4, 5), at(0, 0.07, 0.09, 0.11) * H, rock, { tilt: 0.3 }); }
+    if (S >= 2) for (const [nm, n] of [['Bip01_Spine2', at(0, 0, 4, 5)], ['Bip01_Spine1', at(0, 0, 3, 4)], ['Bip01_Spine', at(0, 0, 0, 3)]]) {
+      const bx = K.box(nm), p = K.p(nm); if (bx && p && n) crystals(K, nm, new THREE.Vector3(p.x, bx.max.y - 0.05 * H, (bx.min.z + bx.max.z) / 2), n, at(0, 0, 0.17, 0.22) * H, amber, { tilt: -0.5 });
+    }
+    if (S >= 3) {
+      const p = K.p('Bip01_Spine2'), bx = K.box('Bip01_Spine2'); if (p && bx) emitter(K, 'Bip01_Spine2', new THREE.Vector3(p.x, bx.max.y + 0.05 * H, p.z), 'ember', 0xffa030, { vel: [0, 0.6, -0.2], rate: 1.8 });
+      glowEyes(K, 'Bip01_Head', 0xffb030, 0.05);
+    }
+  },
+  // Pantera Negra → Pantera Fantasma: lâminas de prata no dorso, coleira com lâminas; no Ápice rastro de névoa prateada.
+  pantera(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const steel = std(0xd8dde8, { r: 0.2, m: 0.85, e: S >= 3 ? 0x8a9aff : 0, ei: 0.5 });
+    glowEyes(K, 'Bip001_Head', at(0xd8e4ff, 0xd8e4ff, 0xb8c8ff, 0xa89aff), at(0.035, 0.04, 0.045, 0.055));
+    if (S >= 1) collar(K, 'Bip001_Neck1', 'Bip001_Head', std(0x1a1a22, { r: 0.6 }), { studs: at(0, 5, 7, 9), studMat: steel, studLen: 0.5, gem: S >= 2 ? 0xb8c8ff : null });
+    if (S >= 2) spikes(K, ['Bip001_Neck', 'Bip001_Spine3', 'Bip001_Spine2', 'Bip001_Spine1', 'Bip001_Spine', 'Bone001', 'Bone002'], at(0, 0, 6, 9), at(0, 0, 0.16, 0.2) * H, steel,
+      { sides: 3, thick: 0.14, tilt: -0.85, sink: 0.015, shrink: 0.6, peak: 0.35 });
+    if (S >= 3) { const t = K.p('Bone006'); if (t) emitter(K, 'Bone006', t, 'mist', 0xb8c8ff, { vel: [0, 0.2, -0.3], rate: 2.5, size: 0.12 });
+      const p = K.p('Bip001_Spine2'), bx = K.box('Bip001_Spine2'); if (p && bx) emitter(K, 'Bip001_Spine2', new THREE.Vector3(p.x, bx.max.y, p.z), 'mist', 0x9a8aff, { vel: [0, 0.3, -0.4], rate: 1.2, size: 0.15 }); }
+  },
+  // Pangolim de Bronze → Pangolim Colosso: olhos roxos, coleira de bronze, ponta da cauda com cravos; no Ápice névoa roxa dos cristais.
+  pangolim(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const bronze = std(0xd8a050, { r: 0.35, m: 0.7 });
+    glowEyes(K, 'Head_04', 0xc8a8ff, at(0.04, 0.045, 0.05, 0.06), { front: 0.45, up: 0.55, side: 0.42 });
+    if (S >= 1) collar(K, 'Neck_03', 'Head_04', bronze, { studs: at(0, 0, 5, 7), studMat: std(0xc8a8ff, { e: 0x9a6cff, ei: 1.2 }), k: 1.0, tube: 0.14 });
+    if (S >= 2) { const t = K.p('Tail5'), bx = K.box('Tail5'); if (t && bx) crystals(K, 'Tail5', new THREE.Vector3(t.x, bx.max.y - 0.04 * H, t.z), at(0, 0, 4, 6), at(0, 0, 0.18, 0.24) * H, bronze, { tilt: -0.8 }); }
+    if (S >= 3) for (const nm of ['Spine_02', 'Tail1']) { const p = K.p(nm), bx = K.box(nm); if (p) emitter(K, nm, new THREE.Vector3(p.x, (bx ? bx.max.y : p.y) + 0.05 * H, p.z), 'mist', 0x9a6cff, { vel: [0, 0.4, -0.1], rate: 1.4, size: 0.12 }); }
+  },
+  // Louva-a-deus Duelista → Louva-a-deus Mestre: fio de ouro nas lâminas, ombreiras de quitina dourada; no Ápice
+  // olhos dourados, auréola e rastro dourado nas lâminas.
+  louva(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const gold = std(0xffd86a, { r: 0.25, m: 0.85, e: S >= 3 ? 0xffb020 : 0, ei: 0.7 });
+    if (S >= 1) for (const [fa, tip] of [['Character1_LeftForeArm', 'Character1_LeftHandMiddle4'], ['Character1_RightForeArm', 'Character1_RightHandMiddle4']]) {
+      const a = K.p(fa), b = K.p(tip); if (!a || !b) continue; // cotovelo com espinhos de ouro; no Ápice as lâminas deixam rastro dourado
+      crystals(K, fa, a.clone(), at(0, 2, 3, 3), at(0, 0.07, 0.08, 0.1) * H, gold, { side: -Math.sign(a.x) * 1.0, tilt: -0.4 });
+      if (S >= 3) emitter(K, fa, b.clone(), 'trail', 0xffd86a, { vel: [0, 0, -0.1], rate: 5, size: 0.08 });
+    }
+    if (S >= 2) for (const nm of ['Character1_LeftArm', 'Character1_RightArm']) { const p = K.p(nm); if (p) crystals(K, nm, new THREE.Vector3(p.x, p.y + 0.03 * H, p.z), at(0, 0, 2, 3), at(0, 0, 0.09, 0.12) * H, gold, { side: -Math.sign(p.x) * 0.9 }); } // espinhos de ouro nos ombros
+    if (S >= 3) {
+      glowEyes(K, 'Character1_Head', 0xffd86a, 0.045, { up: 0.6 });
+      const bx = K.box('Character1_Head'); if (bx) { const c = bx.getCenter(new THREE.Vector3());
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.11 * H, 0.008 * H, 6, 32), glowMat(0xffd86a, 0.85)); halo.rotation.x = Math.PI / 2;
+        follower(K, 'Character1_Head', halo, new THREE.Vector3(0, bx.max.y - c.y + 0.08 * H, 0), (o, dt, t) => { o.position.y += Math.sin(t * 2.4) * 0.01 * H; }); }
+    }
+  },
 };
 
+// Dois pontos de luz na frente da cabeça (olhos que brilham). Posição relativa à caixa da cabeça (0–1).
+function glowEyes(K, nm, color, size, o = {}) {
+  const bx = K.box(nm); if (!bx) return;
+  const sz = bx.getSize(new THREE.Vector3()), c = bx.getCenter(new THREE.Vector3());
+  const mat = new THREE.SpriteMaterial({ map: moteTex(), color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const sx of [1, -1]) {
+    const s = new THREE.Sprite(mat); s.scale.setScalar(size * K.H);
+    s.position.set(c.x + sx * sz.x * (o.side ?? 0.3), bx.min.y + sz.y * (o.up ?? 0.62), bx.min.z + sz.z * (o.front ?? 0.86)); s.renderOrder = 6;
+    K.pin(nm, s);
+  }
+}
+
+const EYES0 = new Set(['pantera', 'pangolim']); // já nascem com olhos brilhando
 export function addBeast(rig, id, stage, M, bone) {
-  const R = RECIPES[id]; if (!R || stage < 1) return;
+  const R = RECIPES[id]; if (!R || (stage < 1 && !EYES0.has(id))) return;
   R(kit(rig, M, stage, bone));
 }
 

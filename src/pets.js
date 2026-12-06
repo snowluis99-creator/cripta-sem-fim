@@ -976,6 +976,7 @@ export class Pets {
         p.facing += wrap(want - p.facing) * Math.min(1, dt * 10);
         if (d <= 11 && p.cd <= 0) { p.cd = bh.rate; this.fire(p, e); p.atkT = 0.3; p.atkKind = 'shoot'; }
       } else if (p.rig.glb && !p.dash) {
+        if (!p.pounce && p.atkT <= 0 && this.special(p, e, d, want, reach, bh, dt)) return; // 06/12: sumir (pantera) e rolar (pangolim) também nos pets de modelo
         // Modelo de artista (lobo): chega trotando, encara o alvo e dá o bote de verdade —
         // de longe salta mordendo (o corpo voa até o alvo), de perto empina e golpeia com as garras avançando um passo.
         p.facing += wrap(want - p.facing) * Math.min(1, dt * (p.pounce ? 3 : 8));
@@ -989,32 +990,10 @@ export class Pets {
             p.pounce = { a: want, dist: go, t: 0, dur: far ? 0.36 : 0.3, lift: far ? Math.min(0.9, 0.25 + go * 0.18) * Math.max(0.7, p.scale) : 0.05, k: 0 };
             p.atkT = far ? 0.45 : 0.75; p.atkKind = far ? 'leap' : bh.heavy && glbCfg(p.id).heavy && p.hits % 3 === 2 ? 'slam' : 'claw';
             p.pending = { e, at: far ? 0.33 : 0.25 };
-          } else if (d > reach * 0.85) { moveX = dx / d; moveZ = dz / d; if (d < reach + 3) speed = 1.1 * Math.max(0.6, p.scale); } // perto: anda à espreita (animação de espreita)
+          } else if (d > reach * 0.85) { moveX = dx / d; moveZ = dz / d; if (d < reach + 3 && !noLeap) speed = 1.1 * Math.max(0.6, p.scale); } // perto: anda à espreita (animação de espreita)
         }
       } else {
-        // Gato/Pantera: some e aparece nas costas do alvo.
-        if (bh.blink && d > 3 && p.cd <= 0 && (p.blinkCd = (p.blinkCd ?? 0) - dt) <= 0) {
-          p.blinkCd = 2.5;
-          this.vfx.smoke(p.position.clone(), 0x14121a, 6);
-          const back = (e.facing ?? 0) + Math.PI;
-          p.position.set(e.position.x + Math.sin(back) * reach * 0.9, 0, e.position.z + Math.cos(back) * reach * 0.9);
-          if (w.clampInside) w.clampInside(p.position, 0.5);
-          p.facing = Math.atan2(e.position.x - p.position.x, e.position.z - p.position.z);
-          this.vfx.smoke(p.position.clone(), 0x14121a, 6);
-          return;
-        }
-        if (p.leapNext) { // pantera: salto para outro inimigo
-          p.leapNext = false;
-          const other = this.foes().filter((f) => f !== e).sort((a, b) => Math.hypot(a.position.x - p.position.x, a.position.z - p.position.z) - Math.hypot(b.position.x - p.position.x, b.position.z - p.position.z))[0];
-          if (other) { p.target = other; p.dash = { a: Math.atan2(other.position.x - p.position.x, other.position.z - p.position.z), t: 0, dur: 0.22, speed: 24, hit: new Set(), dmg: p.dmg(1.2), push: 2 }; return; }
-        }
-        if (bh.roll && d > reach && d < 7 && p.cd <= 0) { // pangolim: rola até o alvo
-          p.cd = bh.rate;
-          p.dash = { a: want, t: 0, dur: Math.min(0.5, d / 18), speed: 18, hit: new Set(), dmg: p.dmg(), push: 5, ball: true };
-          p.rolling = true;
-          p.afterRoll = true;
-          return;
-        }
+        if (this.special(p, e, d, want, reach, bh, dt)) return;
         if (d > reach) { moveX = dx / d; moveZ = dz / d; }
         p.facing += wrap(want - p.facing) * Math.min(1, dt * 12);
         if (d <= reach + 0.3 && p.cd <= 0) {
@@ -1072,6 +1051,35 @@ export class Pets {
       p.mv += (Math.min(1, speed / 8) - p.mv) * Math.min(1, dt * 8);
     } else p.mv += (0 - p.mv) * Math.min(1, dt * 8);
     p.walk += dt * (4 + speed * 1.1) * p.mv / Math.max(0.6, p.scale);
+  }
+
+  // Golpes especiais de base de alguns pets (iguais no modelo antigo e no de artista). true = já agiu neste quadro.
+  special(p, e, d, want, reach, bh, dt) {
+    const w = this.world;
+        // Gato/Pantera: some e aparece nas costas do alvo.
+        if (bh.blink && d > 3 && p.cd <= 0 && (p.blinkCd = (p.blinkCd ?? 0) - dt) <= 0) {
+          p.blinkCd = 2.5;
+          this.vfx.smoke(p.position.clone(), 0x14121a, 6);
+          const back = (e.facing ?? 0) + Math.PI;
+          p.position.set(e.position.x + Math.sin(back) * reach * 0.9, 0, e.position.z + Math.cos(back) * reach * 0.9);
+          if (w.clampInside) w.clampInside(p.position, 0.5);
+          p.facing = Math.atan2(e.position.x - p.position.x, e.position.z - p.position.z);
+          this.vfx.smoke(p.position.clone(), 0x14121a, 6);
+          return true;
+        }
+        if (p.leapNext) { // pantera: salto para outro inimigo
+          p.leapNext = false;
+          const other = this.foes().filter((f) => f !== e).sort((a, b) => Math.hypot(a.position.x - p.position.x, a.position.z - p.position.z) - Math.hypot(b.position.x - p.position.x, b.position.z - p.position.z))[0];
+          if (other) { p.target = other; p.dash = { a: Math.atan2(other.position.x - p.position.x, other.position.z - p.position.z), t: 0, dur: 0.22, speed: 24, hit: new Set(), dmg: p.dmg(1.2), push: 2 }; return true; }
+        }
+        if (bh.roll && d > reach && d < 7 && p.cd <= 0) { // pangolim: rola até o alvo
+          p.cd = bh.rate;
+          p.dash = { a: want, t: 0, dur: Math.min(0.5, d / 18), speed: 18, hit: new Set(), dmg: p.dmg(), push: 5, ball: true };
+          p.rolling = true;
+          p.afterRoll = true;
+          return true;
+        }
+    return false;
   }
 
   // Pangolim: quica para o próximo inimigo.

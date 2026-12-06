@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { addBeast, updateBeast } from './petbeast.js';
 
-export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)'];
+export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim e Louva-a-deus: Seyquil (CC BY)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.
@@ -128,6 +128,53 @@ const MODELS = {
     clips: { idle: 'motion4' }, fly: 1.6, fit: 'len', height: 1.9, center: true,
     legs: [], tint: [0xffffff, 0xe2eaf2, 0xccd8e8, 0xb6c6de], eyeColor: 0x6fe3ff, aura: 0x6fe3ff,
   },
+  // ---- 06/12: mais 4 pets com modelo de artista (baixados pelo dono; licenças em PET_CREDITS) ----
+  // procWalk: modelo sem animação de andar (pangolim, louva-a-deus) → as pernas balançam por código, no ritmo da passada.
+  // procAtk: braços que golpeiam por código (lâminas do louva-a-deus). ball: o corpo vira uma bola de escamas ao rolar.
+  // Gorila de Pedra: planeta-elefante (CC BY). Só tem corrida: ela vira o passo (acelera com a velocidade). Pelo vira pedra.
+  gorila: {
+    file: 'art/pets/gorila.json',
+    names: [null, null, null, 'Titã de Pedra'], // Ápice
+    head: 'Bip01_Head', neck: 'Bip01_Neck', jaw: null, tail: 'Bip01_Pelvis', noLeap: true, heavy: true, walkMax: 7, height: 1.6,
+    clips: { idle: 'gorillaidle', walk: 'gorillarun', attack: 'gorillaattack', slam: 'gorillastomp' }, center: true, dropTracks: ['Gorilla(0)'],
+    legs: [['Bip01_L_UpperArm', 'Bip01_L_Forearm', 'Bip01_L_Hand', 'Bip01_L_Finger2Nub'], ['Bip01_R_UpperArm', 'Bip01_R_Forearm', 'Bip01_R_Hand', 'Bip01_R_Finger2Nub'],
+      ['Bip01_L_Thigh', 'Bip01_L_Calf', 'Bip01_L_Foot', 'Bip01_L_Toe0Nub'], ['Bip01_R_Thigh', 'Bip01_R_Calf', 'Bip01_R_Foot', 'Bip01_R_Toe0Nub']],
+    look: [{ sat: 0, dark: 1.0, lift: 40, eye: 1 }, { sat: 0, dark: 0.95, lift: 34, eye: 1 }, { sat: 0, dark: 0.9, lift: 28, eye: 1 }, { sat: 0, dark: 0.82, lift: 20, eye: 1 }],
+    eyeColor: 0xffb030, aura: 0xffb030,
+  },
+  // Pantera Negra: kenchoo (CC BY). Uma animação longa: trechos de parada e de passo; o bote é feito por código.
+  pantera: {
+    file: 'art/pets/pantera.json',
+    names: [null, null, null, 'Pantera Fantasma'], // Ápice
+    head: 'Bip001_Head', neck: 'Bip001_Neck1', jaw: null, tail: 'Bone001', walkMax: 9, height: 1.15,
+    clips: {}, sub: { idle: ['Animation', 0.9, 2.4], walk: ['Animation', 4.4, 5.133] },
+    legs: [['Bip001_L_UpperArm', 'Bip001_L_Forearm', 'Bip001_L_Hand', 'Finger_Bone_L'], ['Bip001_R_UpperArm', 'Bip001_R_Forearm', 'Bip001_R_Hand', 'Finger_Bone_R'],
+      ['Bip001_L_Calf', 'Bip001_L_HorseLink', 'Bip001_L_Foot', 'Bip001_L_Toe0'], ['Bip001_R_Calf', 'Bip001_R_HorseLink', 'Bip001_R_Foot', 'Bip001_R_Toe0']],
+    tint: [0xffffff, 0xe8e8f2, 0xd4d4e8, 0xc4c0e4], eyeColor: 0xd8e4ff, aura: 0xb8c8ff,
+  },
+  // Pangolim de Bronze: "crystal Pangolin" de Seyquil/Leyde (CC BY). Escamas viram bronze; cristais roxos brilham mais a cada fase.
+  pangolim: {
+    file: 'art/pets/pangolim.json',
+    names: [null, null, null, 'Pangolim Colosso'], // Ápice
+    head: 'Head_04', neck: 'Neck_03', jaw: null, tail: 'Tail2', ik: false, noLeap: true, walkMax: 7, height: 0.95,
+    clips: { idle: 'Pandolin_rigged' },
+    legs: [], colors: { lambert2: [0xb07a40, 0xa87038, 0x9a6430, 0x8a5828], lambert1: [0x9a6cff, 0x8a5cff, 0x7a4cf0, 0x6a3ce0] }, noVC: ['lambert2', 'lambert1'],
+    glow: { lambert1: [0.35, 0.55, 0.8, 1.1] }, hide: ['lambert3'], eyeColor: 0xb9a2ff, aura: 0xb9a2ff, metal: [0.45, 0.5, 0.55, 0.6],
+    procWalk: { legs: [['Left_Shoulder', 'Left_Arm', 0], ['Right_Shoulder', 'Right_Arm', Math.PI], ['Left_Upleg', 'Left_Leg', Math.PI], ['Right_Upleg', 'Right_Leg', 0]], amp: 0.55, knee: 0.5, stride: 0.55, bob: 0.03 },
+    ball: { color: 0xc8884a, gem: 0xb9a2ff }, restAnim: true,
+  },
+  // Louva-a-deus Duelista: "Mantis" de Seyquil/Leyde (CC BY). Guerreiro de pé com braços-lâmina; só tem a pose parada:
+  // anda e golpeia por código.
+  louva: {
+    file: 'art/pets/louva.json',
+    names: [null, null, null, 'Louva-a-deus Mestre'], // Ápice
+    head: 'Character1_Head', neck: 'Character1_Neck', jaw: null, tail: null, yaw: 0, ik: false, noLeap: true, walkMax: 8, height: 1.75,
+    clips: { idle: 'mantis_anim' },
+    legs: [], tint: [0xffffff, 0xeef2d8, 0xe2e4c0, 0xd8d4a8],
+    procWalk: { legs: [['Character1_LeftUpLeg', 'Character1_LeftLeg', 0], ['Character1_RightUpLeg', 'Character1_RightLeg', Math.PI]], amp: 0.6, knee: 0.8, stride: 0.75, bob: 0.03 },
+    procAtk: { L: ['Character1_LeftArm', 'Character1_LeftForeArm'], R: ['Character1_RightArm', 'Character1_RightForeArm'] },
+    eyeColor: 0xffe27a, aura: 0xffe27a,
+  },
 };
 const DEF_H = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9 (lobo)
 const loaded = {};
@@ -223,6 +270,7 @@ function prepare(g, cfg) {
     if (src) clips[k] = sliceClip(src, k, t0, t1, still);
   }
   if (cfg.inPlace) for (const c of Object.values(clips)) if (c) inPlace(c, cfg.inPlace); // tira o "andar para frente" embutido
+  if (cfg.dropTracks) for (const c of Object.values(clips)) if (c) c.tracks = c.tracks.filter((tr) => !cfg.dropTracks.some((b) => tr.name.startsWith(b + '.'))); // nó que andava junto (o soco do gorila ia 3 m para frente)
   cfg.legs = cfg.legs.map((l) => l.slice()); // as pontas criadas aqui entram na cópia da config
   scene.updateMatrixWorld(true);
   const mixer = new THREE.AnimationMixer(scene);
@@ -348,6 +396,8 @@ export function buildPetGlb(id, stage, ghost, color) {
       if (ei[stage] > 0) { m.emissive = new THREE.Color(ec); m.emissiveIntensity = ei[stage]; if (!solid && !m.emissiveMap && m.map) m.emissiveMap = m.map; }
     }
     if (C.metal) { m.metalness = C.metal[stage]; m.roughness = Math.min(m.roughness ?? 1, 1 - C.metal[stage] * 0.6); }
+    if (C.noVC && C.noVC.includes(m.name)) m.vertexColors = false; // cor lisa no lugar da cor por vértice (bronze do pangolim)
+    if (C.hide && C.hide.includes(m.name)) o.visible = false; // peça do modelo que não serve (olhos fora do lugar)
     o.material = m;
   });
   const HEIGHT = M.H;
@@ -374,6 +424,11 @@ export function buildPetGlb(id, stage, ghost, color) {
   rig.feet = C.legs.map((names) => { const bs = names.map(bone); return bs.every(Boolean) ? { chain: bs.slice(0, 3), tip: bs[3], lock: null, w: 0, base: null } : null; }).filter(Boolean);
   for (const f of rig.feet) for (const b of f.chain) rig.rest.push([b, b.quaternion.clone()]); // IK não acumula
   if (C.ik === false) rig.feet = [];
+  if (C.procWalk) { const W = C.procWalk; rig.pw = { ...W, w: 0, ph: 0, legs: W.legs.map(([a, b, ph, ks]) => ({ thigh: bone(a), knee: bone(b), ph, ks: ks ?? 1 })), y0: rig.tilt.position.y };
+    for (const L of rig.pw.legs) for (const b of [L.thigh, L.knee]) if (b) rig.rest.push([b, b.quaternion.clone()]); }
+  if (C.procAtk) { rig.pa = { L: C.procAtk.L.map(bone).filter(Boolean), R: C.procAtk.R.map(bone).filter(Boolean) }; for (const b of [...rig.pa.L, ...rig.pa.R]) rig.rest.push([b, b.quaternion.clone()]); }
+  if (C.ball && !ghost) rig.ball = makeBall(C.ball, HEIGHT, stage, root);
+  if (C.restAnim) { mixer.update(0); model.updateMatrixWorld(true); } // ossos só ficam no lugar com a animação aplicada (pangolim)
   if (C.fly) { rig.fly = true; rig.flyH = C.fly; rig.flyCur = C.fly; }
   if (C.flap) rig.flap = { L: C.flap.L.map(bone).filter(Boolean), R: C.flap.R.map(bone).filter(Boolean), amp: C.flap.amp, ph: Math.random() * 6 };
   if (C.eyeBones && !ghost) addEyes(rig, C.eyeBones.map(bone).filter(Boolean), C.eyeColor, HEIGHT, stage, C.eyeAt);
@@ -514,6 +569,26 @@ function updatePuffs(p, r, dt) {
 }
 
 // Olhos que brilham (modelos com osso de olho/pálpebra): um pontinho de luz preso ao osso, mais forte a cada fase.
+// Bola de escamas (pangolim rolando): escamas de bronze em volta de um núcleo, cristais roxos e espinhos nas fases altas.
+function makeBall(B, H, stage, root) {
+  const R = H * 0.5, g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  const bronze = new THREE.MeshStandardMaterial({ color: B.color, roughness: 0.45, metalness: 0.6, flatShading: true });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(R * 0.86, 1), bronze); core.castShadow = true; spin.add(core);
+  const scale = new THREE.SphereGeometry(R * 0.32, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const n = 26;
+  for (let i = 0; i < n; i++) { // escamas espalhadas pela esfera (espiral de Fibonacci), viradas para fora
+    const y = 1 - (i + 0.5) / n * 2, rr = Math.sqrt(1 - y * y), a = i * 2.39996;
+    const d = new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    const m = new THREE.Mesh(scale, bronze); m.position.copy(d).multiplyScalar(R * 0.8); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); m.scale.set(1, 0.45, 1.2); spin.add(m);
+  }
+  const gem = new THREE.MeshStandardMaterial({ color: B.gem, emissive: B.gem, emissiveIntensity: 0.6 + stage * 0.4, roughness: 0.2, flatShading: true });
+  const sp = new THREE.ConeGeometry(R * 0.09, R * 0.55, 5), ns = [3, 5, 7, 9][stage];
+  for (let i = 0; i < ns; i++) { const y = 1 - (i + 0.5) / ns * 2, rr = Math.sqrt(1 - y * y), a = i * 2.39996 + 1, d = new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    const c = new THREE.Mesh(sp, gem); c.position.copy(d).multiplyScalar(R * 1.02); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); spin.add(c); }
+  g.position.y = R; g.visible = false; g.userData = { spin, R };
+  root.add(g);
+  return g;
+}
 function addEyes(rig, bones, color, H, stage, from) {
   if (from && stage < from[stage]) return;
   rig.root.updateMatrixWorld(true);
@@ -632,7 +707,7 @@ export function animateGlb(p, dt) {
     r.moveT = 0; r.moveDur = r.move === 'howl' ? 1.1 : r.move === 'leap' ? 0.5 : 0.55;
     if (r.move === 'leap') {
       if (A.leap) { A.leap.timeScale = A.leap.getClip().duration / 0.55; fadeTo(r, A.leap, 0.05); r.moveDur = 0.55; } // salto do próprio modelo, no tempo do bote
-      else { fadeTo(r, A.run, 0.06); A.run.time = A.run.getClip().duration * 0.02; A.run.timeScale = 0.35; }
+      else if (A.run) { fadeTo(r, A.run, 0.06); A.run.time = A.run.getClip().duration * 0.02; A.run.timeScale = 0.35; }
     } else if (r.move === 'snap' && A.attack) {
       const heavy = atkNew === 'slam' && A.slam;
       const a = heavy ? A.slam : A.attack2 && Math.random() < 0.4 ? A.attack2 : A.attack;
@@ -712,6 +787,28 @@ export function animateGlb(p, dt) {
     if (F.L[1]) { F.L[1].updateWorldMatrix(true, false); rotWorld(F.L[1], _fw, b2); }
     if (F.R[0]) { F.R[0].updateWorldMatrix(true, false); rotWorld(F.R[0], _fw, -a); }
     if (F.R[1]) { F.R[1].updateWorldMatrix(true, false); rotWorld(F.R[1], _fw, -b2); }
+  }
+  if (r.pw) { // pernas por código (modelo sem animação de andar): balançam no ritmo da distância andada
+    const W = r.pw, want = r.move ? 0 : Math.min(1, p.spd / (1.0 * sc));
+    W.w += (want - W.w) * Math.min(1, dt * 8);
+    W.ph += Math.min(p.spd, 30) * dt / (W.stride * r.H * sc) * Math.PI;
+    if (W.w > 0.01) for (const L of W.legs) {
+      const s1 = Math.sin(W.ph + L.ph), c1 = Math.cos(W.ph + L.ph);
+      if (L.thigh) { L.thigh.updateWorldMatrix(true, false); rotWorld(L.thigh, _side, -s1 * W.amp * W.w); }
+      if (L.knee) { L.knee.updateWorldMatrix(true, false); rotWorld(L.knee, _side, L.ks * Math.max(0, c1) * W.knee * W.w); }
+    }
+    r.tilt.position.y = W.y0 + Math.abs(Math.sin(W.ph)) * W.bob * r.H * W.w;
+  }
+  if (r.pa && r.move === 'snap' && !A.attack) { // lâminas por código: ergue os dois braços e corta em X
+    const u = k < 0.35 ? -1.4 * (k / 0.35) : k < 0.55 ? -1.4 + 2.0 * ((k - 0.35) / 0.2) : 0.6 * Math.max(0, 1 - (k - 0.55) / 0.45);
+    const tw = k > 0.35 && k < 0.7 ? Math.sin((k - 0.35) / 0.35 * Math.PI) * 0.5 : 0;
+    _fw.set(Math.sin(f), 0, Math.cos(f)); _ax.set(0, 1, 0);
+    for (const [arr, sx] of [[r.pa.L, 1], [r.pa.R, -1]]) arr.forEach((b, i) => { b.updateWorldMatrix(true, false); rotWorld(b, _side, u * (i ? 0.7 : 1)); if (!i) rotWorld(b, _ax, sx * tw); });
+  }
+  if (r.ball) { // pangolim: vira uma bola de escamas rolando
+    const B = r.ball;
+    B.visible = !!p.rolling; r.inner.visible = !p.rolling;
+    if (p.rolling) { B.userData.spin.rotation.x += Math.max(p.spd, 6) * dt / (B.userData.R * Math.max(0.3, p.scale)); }
   }
   footLock(p, r, dt);
   updateSparks(p, r, dt);
