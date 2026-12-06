@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { addBeast, updateBeast } from './petbeast.js';
 
-export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim e Louva-a-deus: Seyquil (CC BY)'];
+export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim: Seyquil (CC BY)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.
@@ -129,8 +129,8 @@ const MODELS = {
     legs: [], tint: [0xffffff, 0xe2eaf2, 0xccd8e8, 0xb6c6de], eyeColor: 0x6fe3ff, aura: 0x6fe3ff,
   },
   // ---- 06/12: mais 4 pets com modelo de artista (baixados pelo dono; licenças em PET_CREDITS) ----
-  // procWalk: modelo sem animação de andar (pangolim, louva-a-deus) → as pernas balançam por código, no ritmo da passada.
-  // procAtk: braços que golpeiam por código (lâminas do louva-a-deus). ball: o corpo vira uma bola de escamas ao rolar.
+  // procWalk: modelo sem animação de andar (pangolim) → as pernas balançam por código, no ritmo da passada.
+  // procAtk: braços que golpeiam por código (era do louva-a-deus, que voltou ao modelo antigo). ball: o corpo vira uma bola de escamas ao rolar.
   // Gorila de Pedra: planeta-elefante (CC BY). Só tem corrida: ela vira o passo (acelera com a velocidade). Pelo vira pedra.
   gorila: {
     file: 'art/pets/gorila.json',
@@ -146,7 +146,8 @@ const MODELS = {
   pantera: {
     file: 'art/pets/pantera.json',
     names: [null, null, null, 'Pantera Fantasma'], // Ápice
-    head: 'Bip001_Head', neck: 'Bip001_Neck1', jaw: null, tail: 'Bone001', walkMax: 9, height: 1.15,
+    head: 'Bip001_Head', neck: 'Bip001_Neck1', jaw: null, tail: 'Bone001', walkMax: 6, height: 1.15, groundFix: { walk: 1.35 }, // 06/12: passada medida errada (0,008) → patinava
+    sway: { neck: 0.08, stride: 1.1, tail: ['Bone002', 'Bone003', 'Bone004', 'Bone005'], amp: 0.06 },
     clips: {}, sub: { idle: ['Animation', 0.9, 2.4], walk: ['Animation', 4.4, 5.133] },
     legs: [['Bip001_L_UpperArm', 'Bip001_L_Forearm', 'Bip001_L_Hand', 'Finger_Bone_L'], ['Bip001_R_UpperArm', 'Bip001_R_Forearm', 'Bip001_R_Hand', 'Finger_Bone_R'],
       ['Bip001_L_Calf', 'Bip001_L_HorseLink', 'Bip001_L_Foot', 'Bip001_L_Toe0'], ['Bip001_R_Calf', 'Bip001_R_HorseLink', 'Bip001_R_Foot', 'Bip001_R_Toe0']],
@@ -160,20 +161,9 @@ const MODELS = {
     clips: { idle: 'Pandolin_rigged' },
     legs: [], colors: { lambert2: [0xb07a40, 0xa87038, 0x9a6430, 0x8a5828], lambert1: [0x9a6cff, 0x8a5cff, 0x7a4cf0, 0x6a3ce0] }, noVC: ['lambert2', 'lambert1'],
     glow: { lambert1: [0.35, 0.55, 0.8, 1.1] }, hide: ['lambert3'], eyeColor: 0xb9a2ff, aura: 0xb9a2ff, metal: [0.45, 0.5, 0.55, 0.6],
-    procWalk: { legs: [['Left_Shoulder', 'Left_Arm', 0], ['Right_Shoulder', 'Right_Arm', Math.PI], ['Left_Upleg', 'Left_Leg', Math.PI], ['Right_Upleg', 'Right_Leg', 0]], amp: 0.55, knee: 0.5, stride: 0.55, bob: 0.03 },
+    procWalk: { legs: [['Left_Shoulder', 'Left_Arm', 0], ['Right_Shoulder', 'Right_Arm', Math.PI], ['Left_Upleg', 'Left_Leg', Math.PI], ['Right_Upleg', 'Right_Leg', 0]], amp: 0.42, knee: 0.45, stride: 1.25, maxRate: 9, bob: 0.025 },
+    sway: { tail: ['Tail_014', 'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'], amp: 0.09, neck: 0.06 },
     ball: { color: 0xc8884a, gem: 0xb9a2ff }, restAnim: true,
-  },
-  // Louva-a-deus Duelista: "Mantis" de Seyquil/Leyde (CC BY). Guerreiro de pé com braços-lâmina; só tem a pose parada:
-  // anda e golpeia por código.
-  louva: {
-    file: 'art/pets/louva.json',
-    names: [null, null, null, 'Louva-a-deus Mestre'], // Ápice
-    head: 'Character1_Head', neck: 'Character1_Neck', jaw: null, tail: null, yaw: 0, ik: false, noLeap: true, walkMax: 8, height: 1.75,
-    clips: { idle: 'mantis_anim' },
-    legs: [], tint: [0xffffff, 0xeef2d8, 0xe2e4c0, 0xd8d4a8],
-    procWalk: { legs: [['Character1_LeftUpLeg', 'Character1_LeftLeg', 0], ['Character1_RightUpLeg', 'Character1_RightLeg', Math.PI]], amp: 0.6, knee: 0.8, stride: 0.75, bob: 0.03 },
-    procAtk: { L: ['Character1_LeftArm', 'Character1_LeftForeArm'], R: ['Character1_RightArm', 'Character1_RightForeArm'] },
-    eyeColor: 0xffe27a, aura: 0xffe27a,
   },
 };
 const DEF_H = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9 (lobo)
@@ -426,11 +416,13 @@ export function buildPetGlb(id, stage, ghost, color) {
   if (C.ik === false) rig.feet = [];
   if (C.procWalk) { const W = C.procWalk; rig.pw = { ...W, w: 0, ph: 0, legs: W.legs.map(([a, b, ph, ks]) => ({ thigh: bone(a), knee: bone(b), ph, ks: ks ?? 1 })), y0: rig.tilt.position.y };
     for (const L of rig.pw.legs) for (const b of [L.thigh, L.knee]) if (b) rig.rest.push([b, b.quaternion.clone()]); }
+  if (C.sway) { const W = C.sway; rig.sw = { ...W, ph: Math.random() * 6, tb: (W.tail || []).map(bone).filter(Boolean) }; for (const b of rig.sw.tb) rig.rest.push([b, b.quaternion.clone()]); }
   if (C.procAtk) { rig.pa = { L: C.procAtk.L.map(bone).filter(Boolean), R: C.procAtk.R.map(bone).filter(Boolean) }; for (const b of [...rig.pa.L, ...rig.pa.R]) rig.rest.push([b, b.quaternion.clone()]); }
   if (C.ball && !ghost) rig.ball = makeBall(C.ball, HEIGHT, stage, root);
   if (C.restAnim) { mixer.update(0); model.updateMatrixWorld(true); } // ossos só ficam no lugar com a animação aplicada (pangolim)
   if (C.fly) { rig.fly = true; rig.flyH = C.fly; rig.flyCur = C.fly; }
   if (C.flap) rig.flap = { L: C.flap.L.map(bone).filter(Boolean), R: C.flap.R.map(bone).filter(Boolean), amp: C.flap.amp, ph: Math.random() * 6 };
+  if (rig.flap) for (const b of [...rig.flap.L, ...rig.flap.R]) rig.rest.push([b, b.quaternion.clone()]); // 06/12: sem isso o giro das asas acumulava (asas tortas, batendo errado)
   if (C.eyeBones && !ghost) addEyes(rig, C.eyeBones.map(bone).filter(Boolean), C.eyeColor, HEIGHT, stage, C.eyeAt);
   if (C.bulk && !ghost) rig.bulk = Object.entries(C.bulk).map(([n, k]) => [bone(n), k[stage]]).filter(([b, k]) => b && k !== 1).map(([b, k]) => [b, b.scale.clone(), k]);
   if (C.beast === 'touro' && !ghost) addBull(rig, stage, bone);
@@ -791,13 +783,19 @@ export function animateGlb(p, dt) {
   if (r.pw) { // pernas por código (modelo sem animação de andar): balançam no ritmo da distância andada
     const W = r.pw, want = r.move ? 0 : Math.min(1, p.spd / (1.0 * sc));
     W.w += (want - W.w) * Math.min(1, dt * 8);
-    W.ph += Math.min(p.spd, 30) * dt / (W.stride * r.H * sc) * Math.PI;
+    W.ph += Math.min(Math.min(p.spd, 30) / (W.stride * r.H * sc) * Math.PI, W.maxRate || 99) * dt;
     if (W.w > 0.01) for (const L of W.legs) {
       const s1 = Math.sin(W.ph + L.ph), c1 = Math.cos(W.ph + L.ph);
       if (L.thigh) { L.thigh.updateWorldMatrix(true, false); rotWorld(L.thigh, _side, -s1 * W.amp * W.w); }
       if (L.knee) { L.knee.updateWorldMatrix(true, false); rotWorld(L.knee, _side, L.ks * Math.max(0, c1) * W.knee * W.w); }
     }
     r.tilt.position.y = W.y0 + Math.abs(Math.sin(W.ph)) * W.bob * r.H * W.w;
+  }
+  if (r.sw) { // 06/12: cauda que balança e pescoço que acompanha a passada (pangolim, pantera)
+    const S = r.sw, mv = r.move ? 0 : Math.min(1, p.spd / (1.0 * sc));
+    S.ph += dt * (1.6 + Math.min(p.spd, 12) / ((S.stride || 1.2) * r.H * sc) * Math.PI);
+    if (r.neck && S.neck && mv > 0.05) { r.neck.updateWorldMatrix(true, false); rotWorld(r.neck, _side, Math.sin(S.ph * 2) * S.neck * mv); rotWorld(r.neck, _ax, Math.sin(S.ph) * S.neck * 0.8 * mv); }
+    S.tb.forEach((b, i) => { b.updateWorldMatrix(true, false); rotWorld(b, _ax, Math.sin(S.ph - i * 0.7) * S.amp * (0.5 + mv)); });
   }
   if (r.pa && r.move === 'snap' && !A.attack) { // lâminas por código: ergue os dois braços e corta em X
     const u = k < 0.35 ? -1.4 * (k / 0.35) : k < 0.55 ? -1.4 + 2.0 * ((k - 0.35) / 0.2) : 0.6 * Math.max(0, 1 - (k - 0.55) / 0.45);

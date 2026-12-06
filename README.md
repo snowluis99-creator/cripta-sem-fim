@@ -17,5 +17,4 @@ Modelos 3D: Kay Lousberg — www.kaylousberg.com (CC0).
 - Gorila de Pedra: "Gorilla" de planeta-elefante (sketchfab.com/planeta-elefante), CC BY 4.0.
 - Pantera Negra: "black panther" de kenchoo (sketchfab.com/kenchoo), CC BY 4.0.
 - Pangolim de Bronze: "Low Poly crystal Pangolin" de Seyquil (sketchfab.com/Leyde), CC BY 4.0.
-- Louva-a-deus Duelista: "Mantis" de Seyquil (sketchfab.com/Leyde), CC BY 4.0.
 - Modelos dos pets adaptados (cores, tamanho, animações recortadas) para o jogo.
