@@ -1,6 +1,9 @@
 // Pets (05/12, pedido do dono): o ovo do Ninho Escondido choca 1 pet entre 4 (3 gerais + o da arma do herói).
-// O pet luta ao lado do herói durante a descida toda (some na Taverna), não leva dano e cresce com as salas:
+// O pet luta ao lado do herói durante a descida toda (some na Taverna) e cresce com as salas:
 // Filhote → Jovem (5 salas) → Adulto (12) → Ápice (20). Cada fase muda a aparência (petmodels.js) e dá um poder.
+// 05/12 (noite, pedido do dono): todos já nascem no tamanho final; com as fases ganham poder, vida e dano.
+// Os inimigos não procuram o pet, mas quem apanha dele passa a persegui-lo (e bate nele). Pet sem vida cai e só
+// volta na Sala de Descanso.
 // Dano do pet: combat.bonusDamage com o dono como autor (conta para a ultimate dele).
 import * as THREE from 'three';
 import { PET_SPECIES, petPool, STAGE_SCALE } from './petmodels.js';
@@ -13,115 +16,118 @@ export const STAGES = [
   { name: 'Filhote', at: 0 }, { name: 'Jovem', at: 5 }, { name: 'Adulto', at: 12 }, { name: 'Ápice', at: 20 },
 ];
 const DMG = [5, 8, 12, 17];      // dano base por fase
+const HP = [60, 90, 130, 180];   // vida base por fase (× bh.hp de cada pet)
+const AGGRO = 5;                 // s que o inimigo fica atrás do pet depois de apanhar dele (chefe: metade)
+const REGEN = 0.25;              // vida recuperada a cada sala nova
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // Comportamento e poderes de cada pet. mode: melee (morde/golpeia de perto) | ranged (atira de longe).
 // powers[i] = poder ganho na fase i+1 (Jovem, Adulto, Ápice). cd = recarga (s) para poderes ativos.
 const BEHAVIOR = {
-  lobo: { mode: 'melee', speed: 9, rate: 0.9, dmg: 1, sound: 'growl',
+  lobo: { mode: 'melee', hp: 1.0, speed: 9, rate: 0.9, dmg: 1, sound: 'growl',
     powers: [
       { name: 'Uivo', desc: 'uiva e deixa lentos os inimigos perto', cd: 11, use: (P, pet) => P.howl(pet) },
       { name: 'Mordida Rasgante', desc: 'as mordidas fazem sangrar', passive: 'bleed' },
       { name: 'Matilha Espectral', desc: 'dois lobos espectrais lutam junto', passive: 'pack' },
     ] },
-  corvo: { mode: 'ranged', speed: 10, rate: 1.0, dmg: 0.9, shot: 'feather', sound: 'caw',
+  corvo: { mode: 'ranged', hp: 0.75, speed: 10, rate: 1.0, dmg: 0.9, shot: 'feather', sound: 'caw',
     powers: [
       { name: 'Bico Ladrão', desc: 'inimigo bicado às vezes solta moedas', passive: 'coins' },
       { name: 'Rasante', desc: 'mergulha em linha atravessando os inimigos', cd: 8, use: (P, pet) => P.dive(pet, 2.2) },
       { name: 'Revoada', desc: 'um bando de corvos ataca a sala inteira', cd: 15, use: (P, pet) => P.flock(pet) },
     ] },
-  golem: { mode: 'melee', speed: 5.5, rate: 1.5, dmg: 1.6, reach: 2.2, sound: 'hitHeavy', heavy: true,
+  golem: { mode: 'melee', hp: 1.6, speed: 5.5, rate: 1.5, dmg: 1.6, reach: 2.2, sound: 'hitHeavy', heavy: true,
     powers: [
       { name: 'Soco Atordoante', desc: 'todo 3º soco atordoa', passive: 'stun3' },
       { name: 'Atração', desc: 'puxa os inimigos para perto dele', cd: 10, use: (P, pet) => P.pull(pet) },
       { name: 'Terremoto', desc: 'bate no chão: dano e atordoamento em volta', cd: 12, use: (P, pet) => P.quake(pet) },
     ] },
-  grifo: { mode: 'melee', speed: 9.5, rate: 1.0, dmg: 1.1, sound: 'caw',
+  grifo: { mode: 'melee', hp: 1.1, speed: 9.5, rate: 1.0, dmg: 1.1, sound: 'caw',
     powers: [
       { name: 'Investida', desc: 'avança em linha e derruba', cd: 7, use: (P, pet) => P.charge(pet, 1.8) },
       { name: 'Asas-Escudo', desc: 'as asas barram flechas e magias perto do herói', passive: 'wingshield' },
       { name: 'Mergulho Dourado', desc: 'voa alto e mergulha numa explosão dourada', cd: 12, use: (P, pet) => P.goldDive(pet) },
     ] },
-  javali: { mode: 'melee', speed: 8.5, rate: 1.1, dmg: 1.25, sound: 'growl', heavy: true,
+  javali: { mode: 'melee', hp: 1.35, speed: 8.5, rate: 1.1, dmg: 1.25, sound: 'growl', heavy: true,
     powers: [
       { name: 'Derrubar', desc: 'a chifrada pode derrubar (atordoa)', passive: 'knock40' },
       { name: 'Investida de Guerra', desc: 'atropela em linha, derrubando todos', cd: 8, use: (P, pet) => P.charge(pet, 2.0, true) },
       { name: 'Fúria', desc: 'fica furioso: mais rápido e mais forte por 6 s', cd: 15, use: (P, pet) => P.rage(pet, 6) },
     ] },
-  pangolim: { mode: 'melee', speed: 8, rate: 1.2, dmg: 1.1, roll: true, sound: 'clang',
+  pangolim: { mode: 'melee', hp: 1.25, speed: 8, rate: 1.2, dmg: 1.1, roll: true, sound: 'clang',
     powers: [
       { name: 'Ricochete', desc: 'a bola quica para mais 2 inimigos', passive: 'bounce2' },
       { name: 'Ricochete Maior', desc: 'quica para mais 4 inimigos', passive: 'bounce4' },
       { name: 'Bola Gigante', desc: 'vira uma bola enorme que esmaga a sala', cd: 14, use: (P, pet) => P.bigBall(pet) },
     ] },
-  escorpiao: { mode: 'melee', speed: 7.5, rate: 1.2, dmg: 1.1, reach: 3.6, sound: 'snap',
+  escorpiao: { mode: 'melee', hp: 1.1, speed: 7.5, rate: 1.2, dmg: 1.1, reach: 3.6, sound: 'snap',
     powers: [
       { name: 'Veneno', desc: 'a ferroada envenena', passive: 'poison' },
       { name: 'Veneno Forte', desc: 'veneno mais forte', passive: 'poison2' },
       { name: 'Ferroada Perfurante', desc: 'ferrão que atravessa a fila de inimigos', cd: 9, use: (P, pet) => P.pierce(pet) },
     ] },
-  gorila: { mode: 'melee', speed: 8, rate: 0.75, dmg: 0.75, combo: 3, sound: 'hitHeavy', heavy: true,
+  gorila: { mode: 'melee', hp: 1.45, speed: 8, rate: 0.75, dmg: 0.75, combo: 3, sound: 'hitHeavy', heavy: true,
     powers: [
       { name: 'Soco Arremessador', desc: 'o 3º soco arremessa e atordoa', passive: 'throw3' },
       { name: 'Onda de Choque', desc: 'o 3º soco solta uma onda em volta', passive: 'shock3' },
       { name: 'Bater no Peito', desc: 'o herói fica invencível 3 s e os inimigos perto ficam tontos', cd: 18, use: (P, pet) => P.chest(pet) },
     ] },
-  coruja: { mode: 'ranged', speed: 9, rate: 1.1, dmg: 1.0, shot: 'orb', sound: 'orb',
+  coruja: { mode: 'ranged', hp: 0.8, speed: 9, rate: 1.1, dmg: 1.0, shot: 'orb', sound: 'orb',
     powers: [
       { name: 'Orbe Explosivo', desc: 'os orbes explodem em área', passive: 'orbBoom' },
       { name: 'Orbe Duplo', desc: 'atira dois orbes', passive: 'orb2' },
       { name: 'Chuva de Orbes', desc: 'orbes caem do teto sobre os inimigos', cd: 12, use: (P, pet) => P.orbRain(pet) },
     ] },
-  raposa: { mode: 'melee', speed: 10.5, rate: 0.75, dmg: 0.85, sound: 'zap', zap: true,
+  raposa: { mode: 'melee', hp: 0.9, speed: 10.5, rate: 0.75, dmg: 0.85, sound: 'zap', zap: true,
     powers: [
       { name: 'Raio que Pula', desc: 'a mordida solta um raio que pula para 2 inimigos', passive: 'chain2' },
       { name: 'Corrente de Raios', desc: 'o raio pula para 4 inimigos', passive: 'chain4' },
       { name: 'Tempestade', desc: 'raios caem nos inimigos por 5 s', cd: 14, use: (P, pet) => P.storm(pet) },
     ] },
-  gato: { mode: 'melee', speed: 10, rate: 0.85, dmg: 0.9, blink: true, sound: 'snap',
+  gato: { mode: 'melee', hp: 0.85, speed: 10, rate: 0.85, dmg: 0.9, blink: true, sound: 'snap',
     powers: [
       { name: 'Alma Presa', desc: 'marcado que morre vira um fantasma que ataca', passive: 'souls' },
       { name: 'Almas Gêmeas', desc: 'viram dois fantasmas', passive: 'souls2' },
       { name: 'Três Sombras', desc: 'se divide em 3 por 8 s', cd: 16, use: (P, pet) => P.split(pet) },
     ] },
-  lince: { mode: 'melee', speed: 9.5, rate: 0.95, dmg: 1.0, sound: 'iceWave', freezeEvery: 4,
+  lince: { mode: 'melee', hp: 0.95, speed: 9.5, rate: 0.95, dmg: 1.0, sound: 'iceWave', freezeEvery: 4,
     powers: [
       { name: 'Trilha de Gelo', desc: 'deixa gelo por onde passa (inimigos ficam lentos)', passive: 'trail' },
       { name: 'Garras de Gelo', desc: 'congela a cada 3 mordidas', passive: 'freeze3' },
       { name: 'Nevasca', desc: 'nevasca em volta: lentidão, dano e congela no fim', cd: 15, use: (P, pet) => P.blizzard(pet) },
     ] },
-  dragonete: { mode: 'ranged', speed: 9, rate: 1.2, dmg: 1.0, shot: 'fire', sound: 'fireRoar', flyKeep: true,
+  dragonete: { mode: 'ranged', hp: 0.95, speed: 9, rate: 1.2, dmg: 1.0, shot: 'fire', sound: 'fireRoar', flyKeep: true,
     powers: [
       { name: 'Sopro de Fogo', desc: 'sopra fogo em cone (queima)', cd: 6, use: (P, pet) => P.breath(pet) },
       { name: 'Sopro Ardente', desc: 'o sopro fica maior e mais forte', passive: 'breath2' },
       { name: 'Chuva de Fogo', desc: 'ruge e chove fogo na sala', cd: 14, use: (P, pet) => P.meteors(pet) },
     ] },
-  pantera: { mode: 'melee', speed: 11, rate: 0.9, dmg: 1.0, blink: true, backstab: true, sound: 'saberSwing',
+  pantera: { mode: 'melee', hp: 0.9, speed: 11, rate: 0.9, dmg: 1.0, blink: true, backstab: true, sound: 'saberSwing',
     powers: [
       { name: 'Salto Sombrio', desc: 'depois de acertar, salta para outro inimigo', passive: 'leap' },
       { name: 'Caçadora', desc: 'pelas costas o dano é triplo', passive: 'back3' },
       { name: 'Dança de Lâminas', desc: 'vira sombra e corta 6 inimigos seguidos', cd: 14, use: (P, pet) => P.bladeDance(pet) },
     ] },
-  falcao: { mode: 'ranged', speed: 11, rate: 1.0, dmg: 0.75, shot: 'blade', fan: 3, sound: 'arrow',
+  falcao: { mode: 'ranged', hp: 0.75, speed: 11, rate: 1.0, dmg: 0.75, shot: 'blade', fan: 3, sound: 'arrow',
     powers: [
       { name: 'Penas que Voltam', desc: 'as penas voltam e acertam de novo', passive: 'boomerang' },
       { name: 'Leque de Penas', desc: 'atira 5 penas', passive: 'fan5' },
       { name: 'Tempestade de Penas', desc: 'penas para todos os lados', cd: 12, use: (P, pet) => P.featherStorm(pet) },
     ] },
-  carcaju: { mode: 'melee', speed: 9, rate: 0.55, dmg: 0.65, sound: 'snap',
+  carcaju: { mode: 'melee', hp: 1.3, speed: 9, rate: 0.55, dmg: 0.65, sound: 'snap',
     powers: [
       { name: 'Sangramento', desc: 'os arranhões fazem sangrar (acumula)', passive: 'bleedStack' },
       { name: 'Garras Rápidas', desc: 'arranha ainda mais rápido', passive: 'fast' },
       { name: 'Frenesi', desc: 'frenesi de 6 s: arranha muito rápido e cura o herói', cd: 14, use: (P, pet) => P.frenzy(pet) },
     ] },
-  louva: { mode: 'melee', speed: 8.5, rate: 1.4, dmg: 1.7, reach: 2.4, sound: 'saberSwing',
+  louva: { mode: 'melee', hp: 1.0, speed: 8.5, rate: 1.4, dmg: 1.7, reach: 2.4, sound: 'saberSwing',
     powers: [
       { name: 'Aparar', desc: 'interrompe os golpes de quem atacar perto dele', passive: 'parry' },
       { name: 'Aparar Rápido', desc: 'apara com mais frequência', passive: 'parry2' },
       { name: 'Corte em Cruz', desc: 'um X de lâminas que corta tudo em volta', cd: 10, use: (P, pet) => P.crossCut(pet) },
     ] },
-  ourico: { mode: 'ranged', speed: 7, rate: 1.0, dmg: 0.8, shot: 'quill', sound: 'arrow',
+  ourico: { mode: 'ranged', hp: 0.85, speed: 7, rate: 1.0, dmg: 0.8, shot: 'quill', sound: 'arrow',
     powers: [
       { name: 'Rajada em Leque', desc: 'atira 5 espinhos em leque', passive: 'fan5' },
       { name: 'Rajada Maior', desc: 'atira 7 espinhos', passive: 'fan7' },
@@ -150,13 +156,23 @@ class Pet {
     this.powerCd = [3, 5, 6];
     this.walk = 0; this.mv = 0; this.time = Math.random() * 10;
     this.target = null;
+    // Alvo para os inimigos (combat.pickTarget/hitPlayer/enemyStrike e projectiles.js usam estes campos).
+    this.petTarget = !this.ghost; this.ally = true; this.navVel = { x: 0, z: 0 }; this.grabImmune = Infinity;
+    this.maxHp = this.hpFor(this.stage); this.hp = this.maxHp; this.dead = false;
     this.shadow = makeBlobShadow(1.4);
     this.group.add(this.shadow);
     this.build();
     sys.scene.add(this.group);
   }
 
-  get scale() { return STAGE_SCALE[this.stage] * (this.ghost ? 0.85 : 1) * (this.giant || 1); }
+  get scale() { return STAGE_SCALE[3] * (this.ghost ? 0.85 : 1) * (this.giant || 1); } // todas as fases no tamanho final
+  get alive() { return this.petTarget && !this.dead && this.group.visible && !this.sys.run.transition; }
+  get radius() { return 0.55 * this.scale; }
+  get data() { return { radius: this.radius }; }
+  get hero() { return { radius: this.radius }; }
+  hpFor(st) { return Math.round(HP[st] * (this.bh.hp || 1)); }
+  // Golpe/flecha de inimigo que mirava o pet.
+  hit(dmg, from) { this.sys.hurtPet(this, dmg, from); }
   has(p) { return !this.ghost && this.bh.powers.some((x, i) => i < this.stage && x.passive === p); }
 
   build() {
@@ -188,6 +204,7 @@ export class Pets {
   constructor({ scene, combat, hud, ui, run }) {
     preloadPetModels();
     Object.assign(this, { scene, combat, hud, ui, run });
+    combat.pets = this; // os inimigos enxergam o pet como alvo (só quem apanhou dele)
     this.list = [];
     this.shots = [];
     this.zones = [];      // gelo no chão, nevasca
@@ -234,12 +251,76 @@ export class Pets {
     this.list = this.list.filter((p) => { if (p.ttl < Infinity) { this.scene.remove(p.group); return false; } return true; });
     for (const p of this.list) {
       if (!p.ghost && node.kind !== 'nest') { p.rooms++; this.checkStage(p); }
+      if (!p.ghost && node.kind === 'rest' && p.dead) this.revive(p); // Sala de Descanso: o pet caído volta
+      else if (!p.ghost && !p.dead) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * REGEN)); // descansa um pouco entre as salas
       const o = p.owner;
       const side = p.ghost ? (p.slot === 1 ? 1.8 : -1.8) : (this.list.indexOf(p) % 2 ? 1.4 : -1.4);
       p.place(o.position.x + side, Math.min(o.position.z + 1.2, built.halfD - 1.2), Math.PI);
-      p.group.visible = o.state !== 'dead';
+      p.group.visible = o.state !== 'dead' && !p.dead;
     }
     this.drawHud();
+  }
+
+  // ---------------- vida do pet ----------------
+  // Inimigo acertou o pet (combat.hitPlayer / enemyStrike / projectiles.js).
+  hurtPet(p, dmg, from) {
+    if (p.dead || p.ghost || this.godPets) return;
+    dmg = Math.max(1, Math.round(dmg));
+    p.hp -= dmg;
+    p.hurtT = 0.18;
+    this.combat.text.add(String(dmg), p.position, 'hurt', 1.6 * p.scale);
+    this.vfx.sparks(new THREE.Vector3(p.position.x, 0.9 * p.scale, p.position.z), 0xff5040, 6);
+    audio.play('thump', p.position.x, p.position.z, { v: 0.7 });
+    if (from && from.position && !p.dash && !p.pounce && !p.air) { // empurrãozinho
+      const dx = p.position.x - from.position.x, dz = p.position.z - from.position.z, d = Math.hypot(dx, dz) || 1;
+      p.position.x += dx / d * 0.25; p.position.z += dz / d * 0.25;
+      if (this.world.clampInside) this.world.clampInside(p.position, 0.5);
+    }
+    if (p.hp <= 0) this.die(p);
+    this.drawHud();
+  }
+  // Caiu: some numa nuvem; os inimigos atrás dele voltam para o herói. Só volta na Sala de Descanso.
+  die(p) {
+    p.hp = 0; p.dead = true;
+    p.dash = p.pounce = p.air = p.ball = p.dance = p.storm = p.pending = null; p.lift = 0; p.giant = 1;
+    this.vfx.smoke(p.position.clone(), 0x2a2a30, 14);
+    this.vfx.burst(p.position, p.sp.color);
+    audio.play('thump', p.position.x, p.position.z);
+    this.combat.text.add(`${p.name} caiu!`, p.position, 'crit', 3.2);
+    this.hud.banner(`${p.name} caiu! Ele volta na Sala de Descanso`, 'small');
+    p.group.visible = false;
+    for (const e of this.combat.enemies) if (e.petAggro === p) { e.petAggro = null; if (e.target === p) e.target = null; }
+    for (const g of this.list) if (g.leader === p) g.ttl = 0.01; // lobos espectrais somem junto
+    this.drawHud();
+  }
+  revive(p) {
+    p.dead = false; p.hp = p.maxHp;
+    p.group.visible = true;
+    this.vfx.burst(p.position, p.sp.color);
+    this.combat.text.add('De volta!', p.position, 'heal', 3.0);
+    this.hud.banner(`${p.name} descansou e voltou!`, 'small');
+    if (p.has('pack')) this.spawnPack(p);
+  }
+  // Quem apanhou do pet vai atrás dele por um tempo (combat.pickTarget).
+  aggroFor(e, dt) {
+    const p = e.petAggro;
+    if (!p) return null;
+    e.petAggroT -= dt;
+    if (e.petAggroT <= 0 || !p.alive || e.undead) { e.petAggro = null; return null; }
+    return p;
+  }
+  // Golpe de corpo a corpo que mirava o pet (combat.enemyStrike).
+  strikeCheck(e, inReach, dmg) {
+    const t = e.target;
+    if (t && t.petTarget && t.alive && inReach(t.position, t.radius)) this.hurtPet(t, dmg, e);
+  }
+  // Flecha/magia de um inimigo que mira o pet (projectiles.js). Só acerta o pet que ele estava mirando.
+  shot(a) {
+    const t = a.owner && a.owner.target;
+    if (!t || !t.petTarget || !t.alive) return false;
+    if (Math.hypot(t.position.x - a.x, t.position.z - a.z) >= t.radius + (a.r || 0.3)) return false;
+    this.hurtPet(t, a.damage, { position: { x: a.x - a.vx * 0.05, z: a.z - a.vz * 0.05 } });
+    return true;
   }
 
   checkStage(p) {
@@ -251,16 +332,25 @@ export class Pets {
   // Muda de fase: aparência nova + poder novo (anúncio grande).
   evolve(p, st) {
     p.stage = st;
+    const nm = glbCfg(p.id) && glbCfg(p.id).names && glbCfg(p.id).names[st];
+    if (nm) p.name = nm; // Touro de Guerra → Touro Demônio
+    const oldMax = p.maxHp; p.maxHp = p.hpFor(st);
+    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - oldMax) + Math.round(p.maxHp * 0.3));
     p.build();
     p.evoFx = 1.2;
     const pw = p.bh.powers[st - 1];
     this.vfx.burst(p.position, p.sp.color);
     this.vfx.heavyImpact(p.position, 0.7, true);
     audio.play('blessing', p.position.x, p.position.z);
-    this.hud.banner(`${p.name} cresceu: ${STAGES[st].name}! Novo poder: ${pw.name}`, 'big');
+    this.hud.banner(`${p.name} evoluiu: ${STAGES[st].name}! Novo poder: ${pw.name} · Vida ${p.maxHp} · Dano ${p.dmg()}`, 'big');
     this.combat.text.add(STAGES[st].name + '!', p.position, 'crit', 3.2);
     // Lobo no ápice: a matilha espectral.
-    if (p.has('pack')) for (const slot of [1, 2]) {
+    if (p.has('pack') && !p.dead) this.spawnPack(p);
+    this.drawHud();
+  }
+  spawnPack(p) {
+    const st = p.stage;
+    for (const slot of [1, 2]) {
       const g = new Pet(this, p.id, p.owner, { ghost: true, stage: st });
       g.slot = slot; g.leader = p;
       g.place(p.position.x + (slot === 1 ? 1.5 : -1.5), p.position.z, p.facing);
@@ -300,8 +390,11 @@ export class Pets {
     const left = next ? ` · ${STAGES[p.stage + 1].name} em ${next.at - p.rooms} sala${next.at - p.rooms === 1 ? '' : 's'}` : '';
     const pw = p.bh.powers.slice(0, p.stage).map((x) => x.name).join(', ');
     this.hudEl.style.display = 'flex';
-    this.hudEl.title = pw ? `Poderes: ${pw}` : 'Ainda filhote';
-    this.hudEl.innerHTML = `<span style="color:${col};font-size:15px">🐾</span><b style="color:${col}">${p.name}</b><span style="color:#bfae90">${STAGES[p.stage].name}${left}</span>`;
+    this.hudEl.title = (pw ? `Poderes: ${pw}` : 'Ainda filhote') + ` · Vida ${p.maxHp} · Dano ${p.dmg()}`;
+    const k = Math.max(0, p.hp / p.maxHp);
+    const bar = p.dead ? `<span style="color:#ff7a6a">caído · volta na Sala de Descanso</span>`
+      : `<span style="position:relative;width:70px;height:7px;background:#2a1a16;border:1px solid #000;border-radius:3px;overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;width:${(k * 100).toFixed(0)}%;background:${k > 0.35 ? '#5ad46a' : '#e0603a'}"></span></span><span style="color:#cfc2a8;font-size:11px">${Math.ceil(p.hp)}/${p.maxHp}</span>`;
+    this.hudEl.innerHTML = `<span style="color:${col};font-size:15px">🐾</span><b style="color:${col}">${p.name}</b>${bar}<span style="color:#bfae90">${STAGES[p.stage].name}${left}</span>`;
   }
 
   // ---------------- ajudantes ----------------
@@ -326,6 +419,10 @@ export class Pets {
     this.combat.bonusDamage(e, dmg, dx / d, dz / d, opts.cls || 'dmg', pet.owner, !opts.stagger);
     if (opts.push && e.alive) e.vel.set(dx / d, 0, dz / d).multiplyScalar(opts.push * Math.max(0.3, e.data.knockback ?? 1));
     if (opts.daze && e.alive) e.daze(e.data.boss ? Math.min(opts.daze, 0.5) : opts.daze);
+    if (e.alive && !opts.noAggro) { // apanhou do pet: vai atrás dele
+      const main = pet.ghost ? pet.leader : pet;
+      if (main && main.petTarget && main.alive) { if (e.petAggro !== main && e.target !== main) e.target = main; e.petAggro = main; e.petAggroT = e.data.boss ? AGGRO * 0.5 : AGGRO; }
+    }
     return !e.alive;
   }
   freeze(e, t) { if (e.alive) e.freeze(e.data.boss ? Math.min(t, 1.0) : t, this.combat); }
@@ -726,8 +823,9 @@ export class Pets {
       if (p.ttl < Infinity && (p.ttl -= dt) <= 0) { this.vfx.smoke(p.position.clone(), p.sp.color, 8); this.scene.remove(p.group); this.list.splice(i, 1); continue; }
       if (p.leader && !this.list.includes(p.leader)) { this.scene.remove(p.group); this.list.splice(i, 1); continue; }
       if (run.transition) { this.animate(p, dt); continue; }
-      p.group.visible = p.owner.state !== 'dead';
+      p.group.visible = p.owner.state !== 'dead' && !p.dead;
       if (!p.group.visible) continue;
+      if (p.hurtT > 0) p.hurtT -= dt;
       if (!p.statue) this.think(p, dt, fighting);
       this.animate(p, dt);
     }
@@ -748,7 +846,7 @@ export class Pets {
       const d = this.dots[i];
       d.t -= dt; d.tick -= dt;
       if (!d.e.alive || d.t <= 0) { this.dots.splice(i, 1); continue; }
-      if (d.tick <= 0) { d.tick = 0.5; this.hit(d.pet, d.e, Math.max(1, Math.round(d.dps * 0.5)), { cls: d.cls === 'poison' ? 'poison' : 'bleed' }); }
+      if (d.tick <= 0) { d.tick = 0.5; this.hit(d.pet, d.e, Math.max(1, Math.round(d.dps * 0.5)), { cls: d.cls === 'poison' ? 'poison' : 'bleed', noAggro: true }); }
     }
     this.updateShots(dt);
     this.updateZones(dt);

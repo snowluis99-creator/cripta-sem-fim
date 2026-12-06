@@ -215,6 +215,7 @@ export class Combat {
     const bt = this.dark2.betrayTarget(e, dt); if (bt) return bt; // Traição: o marcado vai atrás de um aliado dele
     // Apanhou de um morto-vivo: vai atrás dele (só depois de apanhar).
     if (e.provokedBy) { if (e.provokedBy.alive) return e.provokedBy; e.provokedBy = null; }
+    const pa = this.pets && this.pets.aggroFor(e, dt); if (pa) return pa; // apanhou do pet: vai atrás dele
     const dec = this.rogue2.decoyFor(e); if (dec) return dec; // Substituição (Duas Adagas): todos batem no boneco de palha
     const bell = this.bolt.lureFor(e); if (bell) return bell; // Sino (Besta): vão até o sino
     // Ladino invisível (bomba de fumaça): os esqueletos procuram outro alvo, se houver.
@@ -759,6 +760,7 @@ export class Combat {
     const m = this.merchant;
     if (m && m.alive && inReach(m.position, m.radius)) m.hit(dmg, e);
     this.rogue2.decoyStrike(e, inReach, dmg); // Substituição: o boneco de palha apanha
+    if (this.pets) this.pets.strikeCheck(e, inReach, dmg); // golpe em quem estava atrás do pet
     // O golpe pega qualquer herói no alcance (co-op: pode pegar os dois).
     for (const p of this.alivePlayers) if (inReach(p.position, p.hero.radius)) this.hitPlayer(e, dmg, { target: p });
   }
@@ -786,6 +788,11 @@ export class Combat {
     if ((opts.target || e.target) && (opts.target || e.target).undead) {
       const u = opts.target || e.target;
       if (u.alive && !opts.contact && Math.hypot(u.position.x - e.position.x, u.position.z - e.position.z) < (e.data.attackRange || 2) + 2) hitUndead(this, u, base, e.position.x, e.position.z);
+      return false;
+    }
+    const pt = opts.target || e.target;
+    if (pt && pt.petTarget) { // inimigo mirando o pet: o golpe vai nele (se estiver perto), nunca no herói longe
+      if (!opts.contact && pt.alive && Math.hypot(pt.position.x - e.position.x, pt.position.z - e.position.z) < (e.data.attackRange || 2) + 2 + pt.radius) pt.hit(base, e);
       return false;
     }
     if (this.giant.enemyHit(e, base, opts)) return false; // Gigante de Aço: inimigo mirando o robô (salto, investida...): o golpe vai nele

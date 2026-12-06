@@ -238,6 +238,7 @@ export class Projectiles {
           if (e) { c.merchantShot(e, a.damage, dx, dz); this.removeA(a); done = true; }
           continue;
         }
+        if (c.pets && c.pets.shot(a)) { this.remove(i); done = true; continue; } // flecha/magia de quem mira o pet
         if (c.giant && c.giant.shot(a, dx, dz)) { this.remove(i); done = true; continue; } // Gigante de Aço: o robô leva a flecha/magia
         // Morto-vivo da Maga (Cajado das Trevas) no caminho: leva a flecha/magia.
         const ud = c.enemies.find((en) => en.undead && en.alive && en !== a.owner && Math.hypot(en.position.x - a.x, en.position.z - a.z) < en.data.radius + a.r);

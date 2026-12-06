@@ -48,9 +48,13 @@ const MODELS = {
     clips: { idle: 'Idle', walk: 'Walk', run: 'Gallop', attack: 'Attack_Headbutt', attack2: 'Attack_Kick', leap: 'Gallop_Jump', hit: 'Idle_HitReact1' },
     legs: [['FrontShoulderL', 'FrontUpperLegL', 'FrontLowerLegL', null], ['FrontShoulderR', 'FrontUpperLegR', 'FrontLowerLegR', null],
       ['BackLegL', 'BackUpperLegL', 'BackLowerLegL', null], ['BackLegR', 'BackUpperLegR', 'BackLowerLegR', null]],
-    colors: { Main: [0x84543a, 0x784a32, 0x6c402c, 0x603826], Main_Light: [0xb08868, 0xa07a5c, 0x906c50, 0x826046], Muzzle: [0x3a2a24, 0x34241e, 0x2e1e1a, 0x281816],
-      Hooves: [0x2a2420, 0x26201c, 0x3a3a40, 0x4a4a52], Horns: [0xeae0c8, 0xd8ceb6, 0xaab0ba, 0xd8dee6] },
-    glow: { Horns: [0, 0, 0.12, 0.45] }, eyes: 'Eye_Black', eyeColor: 0xff6a1a, aura: 0xff4a1a, height: 1.4,
+    // 05/12 (noite, pedido do dono: "touro comum fica esquisito"): vira uma fera — chifres enormes, argola no focinho,
+    // crina, espinhos no dorso, ombreiras de ferro e, no Ápice, o Touro Demônio: couro negro, corcunda, olhos e brasas vermelhas.
+    colors: { Main: [0x5a3426, 0x4a2a20, 0x40221a, 0x3a1a14], Main_Light: [0x8a6048, 0x76503c, 0x643c2e, 0x5a2a20], Muzzle: [0x2a1c18, 0x241814, 0x1e1210, 0x160c0a],
+      Hooves: [0x2a2420, 0x26201c, 0x3a3a40, 0x4a4a52], Horns: [0xd8ccb0, 0xc8bc9e, 0x9a9488, 0x2a2220] },
+    glow: { Horns: [0, 0, 0.12, 0.6] }, eyes: 'Eye_Black', eyeColor: 0xff2a10, aura: 0xff3a14, height: 1.4, beast: 'touro',
+    names: [null, null, null, 'Touro Demônio'],
+    bulk: { Torso3: [1, 1.05, 1.14, 1.28], FrontShoulderL: [1, 1 / 1.05, 1 / 1.14, 1 / 1.28], FrontShoulderR: [1, 1 / 1.05, 1 / 1.14, 1 / 1.28], Neck1: [1, 1.02, 1.04, 1.06] },
   },
   // Urso Feroz (era Carcaju): WildMesh 3D (CC BY). 81 animações no original; ficam 7.
   carcaju: {
@@ -90,7 +94,7 @@ const MODELS = {
   // Golem de Runas: "Drugdör" de Phons (CC BY). Pedras soltas em volta de um núcleo que brilha (runas mais fortes a cada fase).
   golem: {
     file: 'art/pets/golem.json',
-    head: 'Head_0', neck: null, jaw: null, tail: null, yaw: 0, ik: false, noLeap: true, heavy: true, walkMax: 4.2, groundFix: { walk: 0.6 }, height: 1.95,
+    head: 'Head_0', neck: null, jaw: null, tail: null, yaw: 0, ik: false, noLeap: true, heavy: true, walkMax: 5.6, groundFix: { walk: 0.88 }, height: 2.85, // 05/12: dono achou pequeno
     clips: { idle: 'Idle', walk: 'Walk', attack: 'Attack1', attack2: 'Attack3', slam: 'Attack2' },
     legs: [[null, null, 'Leglowl', null], [null, null, 'Leglowr', null]],
     tint: [0xffffff, 0xe0e4ee, 0xc8d0e0, 0xb0bcd4], emi: { Emission: [0x5ad8ff, [1.2, 1.7, 2.3, 3.0], true] },
@@ -100,7 +104,7 @@ const MODELS = {
   corvo: {
     file: 'art/pets/corvo.json',
     head: 'CROW__Head', neck: 'CROW__Neck', jaw: null, tail: 'CROW__Queue', ik: false, noLeap: true,
-    clips: { idle: 'TakeOff' }, sub: { idle: ['TakeOff', 7.95, 8.1] }, fly: 1.5, fit: 'len', height: 1.9,
+    clips: { idle: 'TakeOff' }, sub: { idle: ['TakeOff', 7.95, 8.1] }, fly: 1.5, fit: 'len', height: 1.9, center: true,
     flap: { L: ['CROW__L_UpperArm', 'CROW__L_Forearm'], R: ['CROW__R_UpperArm', 'CROW__R_Forearm'], amp: 0.55 },
     legs: [], look: [{ sat: 0.6, dark: 1.25, lift: 22, eye: 1 }, { sat: 0.45, dark: 1.3, lift: 30, eye: 1 }, { sat: 0.35, dark: 1.35, lift: 38, eye: 1 }, { sat: 0.25, dark: 1.4, lift: 46, eye: 1 }],
     eyeColor: 0xffa030, aura: 0xffa030,
@@ -109,7 +113,7 @@ const MODELS = {
   falcao: {
     file: 'art/pets/falcao.json',
     head: 'Bip01_Head', neck: 'Bip01_Neck', jaw: null, tail: 'Bip01_Tail', ik: false, noLeap: true,
-    clips: { idle: 'motion4' }, fly: 1.6, fit: 'len', height: 1.9,
+    clips: { idle: 'motion4' }, fly: 1.6, fit: 'len', height: 1.9, center: true,
     legs: [], tint: [0xffffff, 0xe2eaf2, 0xccd8e8, 0xb6c6de], eyeColor: 0x6fe3ff, aura: 0x6fe3ff,
   },
 };
@@ -273,7 +277,9 @@ function prepare(g, cfg) {
   Object.assign(ground, cfg.groundFix || {}); // passada medida errada (patas presas por IK no modelo): valor visto no teste
   const mats = new Map();
   scene.traverse((o) => { if (o.isMesh) mats.set(o.material.name, o.material); });
-  return { cfg, scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground, H: HEIGHT };
+  const ctr = box.getCenter(new THREE.Vector3()); // centro do modelo (no chão): a sombra e o anel ficam embaixo dele
+  const cx = ctr.x * Math.cos(yaw) + ctr.z * Math.sin(yaw), cz = -ctr.x * Math.sin(yaw) + ctr.z * Math.cos(yaw);
+  return { cfg, scene, clips, yaw, norm, minY: box.min.y, mats, tex: {}, ground, H: HEIGHT, cx: cx * norm, cz: cz * norm };
 }
 
 // Lobo Sombrio: o marrom do pelo vira cinza (claro o bastante para aparecer no chão do jogo), mais escuro a cada fase; olhos azul-gelo brilhando.
@@ -338,6 +344,7 @@ export function buildPetGlb(id, stage, ghost, color) {
   inner.rotation.y = M.yaw;
   inner.scale.setScalar(M.norm);
   inner.position.y = -M.minY * M.norm;
+  if (C.center) { inner.position.x = -M.cx; inner.position.z = -M.cz; } // modelo fora do centro (falcão): traz para cima da sombra
   const tilt = new THREE.Group(); // inclinação nas curvas e no bote (eixos do pet: X = lado, Z = frente)
   tilt.position.y = HEIGHT * 0.45; inner.position.y -= HEIGHT * 0.45;
   tilt.add(inner);
@@ -358,9 +365,139 @@ export function buildPetGlb(id, stage, ghost, color) {
   if (C.fly) { rig.fly = true; rig.flyH = C.fly; rig.flyCur = C.fly; }
   if (C.flap) rig.flap = { L: C.flap.L.map(bone).filter(Boolean), R: C.flap.R.map(bone).filter(Boolean), amp: C.flap.amp, ph: Math.random() * 6 };
   if (C.eyeBones && !ghost) addEyes(rig, C.eyeBones.map(bone).filter(Boolean), C.eyeColor, HEIGHT, stage, C.eyeAt);
+  if (C.bulk && !ghost) rig.bulk = Object.entries(C.bulk).map(([n, k]) => [bone(n), k[stage]]).filter(([b, k]) => b && k !== 1).map(([b, k]) => [b, b.scale.clone(), k]);
+  if (C.beast === 'touro' && !ghost) addBull(rig, stage, bone);
   if (stage >= 3 && !ghost) addAura(rig, C.aura || 0x8a5cff, HEIGHT * 1.3);
   if (C.sparks && C.sparks[stage] && !ghost) addSparks(rig, C.spine.map(bone).filter(Boolean), C.sparks[stage], C.eyeColor);
   return rig;
+}
+
+// ---------- Touro de Guerra → Touro Demônio: enfeites presos aos ossos (seguem as animações) ----------
+// Tudo é desenhado no espaço do pet (x = lado, y = alto, z = frente; medidas do modelo com 1,4 de altura) e preso ao osso.
+const _pinM = new THREE.Matrix4();
+function pinTo(rig, b, obj) { // obj desenhado em coordenadas do pet → filho do osso, no mesmo lugar
+  if (!b) return;
+  rig.root.updateMatrixWorld(true);
+  obj.updateMatrix(); // a posição/giro/tamanho que o enfeite já tem valem no espaço do pet
+  _pinM.copy(b.matrixWorld).invert().multiply(rig.root.matrixWorld).multiply(obj.matrix);
+  _pinM.decompose(obj.position, obj.quaternion, obj.scale);
+  b.add(obj);
+}
+// Chifre curvo e afinando: tubo ao longo de uma curva, cada anel encolhe até a ponta.
+function hornGeo(pts, r0) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((v) => new THREE.Vector3(...v)));
+  const seg = 18, rad = 8, g = new THREE.TubeGeometry(curve, seg, r0, rad, false);
+  const pos = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg, k = Math.max(0.04, 1 - Math.pow(t, 0.9) * 0.96);
+    curve.getPointAt(t, c);
+    for (let j = 0; j <= rad; j++) { const idx = i * (rad + 1) + j; v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(k).add(c); pos.setXYZ(idx, v.x, v.y, v.z); }
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function addBull(rig, stage, bone) {
+  const S = stage, at = (...v) => v[Math.min(S, v.length - 1)];
+  const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.6, metalness: o.m ?? 0, emissive: o.e || 0, emissiveIntensity: o.ei ?? 0 });
+  const head = bone('Head'), neck2 = bone('Neck2'), neck1 = bone('Neck1');
+  const hornM = std(at(0xe0d4b8, 0xcfc2a4, 0x6a6058, 0x1c1614), { r: 0.45, m: S >= 3 ? 0.2 : 0 });
+  const tipM = S >= 3 ? std(0x3a0a04, { e: 0xff3a10, ei: 2.2 }) : S >= 2 ? std(0xb8b0a4, { r: 0.3, m: 0.7 }) : hornM;
+  // Chifres: saem para o lado, sobem e apontam para a frente (cada fase maiores).
+  const L = at(0.62, 0.78, 0.92, 1.12);
+  for (const sx of [1, -1]) {
+    const P = (x, y, z) => [sx * (0.26 + x * L), 1.32 + y * L, 1.26 + z * L];
+    const pts = [P(0, 0, 0), P(0.22, 0.04, -0.06), P(0.44, 0.16, -0.02), P(0.56, 0.36, 0.14), P(0.52, 0.56, 0.36)];
+    const h = new THREE.Mesh(hornGeo(pts, at(0.075, 0.085, 0.095, 0.115)), hornM); h.castShadow = true;
+    pinTo(rig, head, h);
+    // ponta de aço / brasa
+    const tip = new THREE.Mesh(hornGeo([pts[3], [pts[3][0] * 0.98, (pts[3][1] + pts[4][1]) / 2, (pts[3][2] + pts[4][2]) / 2], pts[4]], 0.034), tipM);
+    pinTo(rig, head, tip);
+    if (S >= 1) { // anéis de ferro na base do chifre
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 14), std(0x8a8a92, { r: 0.35, m: 0.5 }));
+      ring.position.set(...P(0.14, 0.02, -0.04)); ring.rotation.y = Math.PI / 2; pinTo(rig, head, ring);
+      ring.rotateOnAxis(new THREE.Vector3(0, 1, 0), 0); // fica no lugar
+    }
+  }
+  // Argola no focinho.
+  if (S >= 1) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 18), std(S >= 3 ? 0xd8a848 : 0xa8a8b0, { r: 0.3, m: 0.55 }));
+    ring.position.set(0, 0.85, 1.56); pinTo(rig, head, ring);
+  }
+  // Crina desgrenhada no pescoço e na corcunda (tufos escuros apontando para trás).
+  if (S >= 1) {
+    const mane = std(at(0, 0x3a2418, 0x2e1a12, 0x22100c), { r: 0.95 });
+    const n = at(0, 7, 10, 14), cone = new THREE.ConeGeometry(1, 1, 5);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), z = 1.08 - t * 0.75, y = 1.22 - t * 0.05 + Math.sin(t * Math.PI) * 0.12;
+      for (const sx of [-1, 0, 1]) {
+        if (sx && (i % 2)) continue;
+        const m = new THREE.Mesh(cone, mane);
+        const len = (0.2 + Math.sin(t * Math.PI) * 0.16) * at(1, 0.9, 1.05, 1.3);
+        m.scale.set(0.07, len, 0.07); m.position.set(sx * 0.1, y + 0.02, z);
+        m.rotation.set(-1.15 - Math.random() * 0.25, 0, sx * 0.5 + (Math.random() - 0.5) * 0.3);
+        pinTo(rig, t < 0.4 ? neck2 : neck1, m);
+      }
+    }
+  }
+  // Espinhos de osso no dorso (a corcunda até a cauda).
+  const nSp = at(0, 0, 4, 6);
+  if (nSp) {
+    const spM = std(at(0, 0, 0xcfc4ac, 0x1e1612), { r: 0.5 }), baseM = S >= 3 ? std(0x4a0a04, { e: 0xff3a10, ei: 1.6 }) : spM;
+    const spine = [['Torso3', 0.25, 1.28], ['Torso2', -0.03, 1.27], ['Torso', -0.45, 1.27], ['Back', -0.7, 1.29]].map(([n, z, y]) => [bone(n), z, y]);
+    for (let i = 0; i < nSp; i++) {
+      const t = i / (nSp - 1), z = 0.42 - t * 1.05, y = 1.3 - t * 0.04;
+      const b = spine.reduce((a, c) => (Math.abs(c[1] - z) < Math.abs(a[1] - z) ? c : a))[0];
+      const len = (0.3 - t * 0.12) * at(1, 1, 1, 1.35);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, len, 6), spM); sp.position.set(0, y + len * 0.42, z); sp.rotation.x = -0.45; sp.castShadow = true;
+      pinTo(rig, b, sp);
+      if (S >= 3) { const g = new THREE.Mesh(new THREE.ConeGeometry(0.066, len * 0.3, 6), baseM); g.position.set(0, y + len * 0.12, z + 0.04); g.rotation.x = -0.45; pinTo(rig, b, g); }
+    }
+  }
+  // Coleira de ferro com cravos na base do pescoço (Adulto e Ápice).
+  if (S >= 2) {
+    const iron = std(S >= 3 ? 0x4a4a52 : 0x7a7c84, { r: 0.4, m: 0.5 }), stud = std(0xd0d0d8, { r: 0.3, m: 0.5 });
+    const n1 = bone('Neck1');
+    const col = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 20), iron);
+    col.position.set(0, 1.0, 0.66); col.scale.set(0.95, 1.15, 1.6); col.castShadow = true;
+    pinTo(rig, n1, col);
+    const nS = at(0, 0, 6, 8);
+    for (let k = 0; k < nS; k++) {
+      const a2 = Math.PI * (0.15 + 0.7 * k / (nS - 1)); // só a metade de cima
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.2, 6), stud);
+      c.position.set(Math.cos(a2) * 0.35, 1.0 + Math.sin(a2) * 0.4, 0.66);
+      c.rotation.z = a2 - Math.PI / 2; pinTo(rig, n1, c);
+    }
+  }
+  // Ápice: fumaça e brasas saindo das narinas de tempos em tempos (pets.js não precisa saber).
+  if (S >= 3) {
+    const marks = [-1, 1].map((sx) => { const o = new THREE.Object3D(); o.position.set(sx * 0.05, 0.93, 1.56); pinTo(rig, head, o); return o; });
+    rig.puffs = { marks, list: [], t: 0.5 };
+  }
+}
+function updatePuffs(p, r, dt) {
+  const U = r.puffs; if (!U) return;
+  U.t -= dt;
+  if (U.t <= 0 && p.group.visible) {
+    U.t = (r.move ? 0.35 : 1.4) + Math.random() * 0.6;
+    r.root.updateWorldMatrix(true, false);
+    const inv = _m4.copy(r.root.matrixWorld).invert();
+    for (const m of U.marks) for (let k = 0; k < 2; k++) {
+      const ember = k === 1;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: ember ? 0xff5a1a : 0x3a3030, transparent: true, opacity: ember ? 0.9 : 0.55, blending: ember ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false }));
+      m.getWorldPosition(s.position).applyMatrix4(inv);
+      s.scale.setScalar(ember ? 0.12 : 0.22); s.renderOrder = 5;
+      r.root.add(s);
+      U.list.push({ s, age: 0, life: ember ? 0.5 : 0.9, vy: 0.5 + Math.random() * 0.3, vz: 0.6 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 0.3, ember });
+    }
+  }
+  for (let i = U.list.length - 1; i >= 0; i--) {
+    const q = U.list[i]; q.age += dt;
+    const k = q.age / q.life;
+    if (k >= 1) { r.root.remove(q.s); q.s.material.dispose(); U.list.splice(i, 1); continue; }
+    q.s.position.x += q.vx * dt; q.s.position.y += q.vy * dt; q.s.position.z += q.vz * dt;
+    q.s.scale.setScalar((q.ember ? 0.12 : 0.22) * (1 + k * (q.ember ? 0.2 : 2.2)));
+    q.s.material.opacity = (q.ember ? 0.9 : 0.55) * (1 - k);
+  }
 }
 
 // Olhos que brilham (modelos com osso de olho/pálpebra): um pontinho de luz preso ao osso, mais forte a cada fase.
@@ -508,7 +645,9 @@ export function animateGlb(p, dt) {
     if (a) fadeTo(r, a, loco === 'idle' ? 0.3 : 0.2);
   }
   for (const [b, q] of r.rest) b.quaternion.copy(q); // a camada por código não acumula em ossos sem animação
+  if (r.bulk) for (const [b, s0] of r.bulk) b.scale.copy(s0);
   r.mixer.update(dt);
+  if (r.bulk) for (const [b, , k] of r.bulk) b.scale.multiplyScalar(k); // corpo mais musculoso (corcunda do touro)
   // ---- camada por código ----
   const t = p.time += dt;
   const turn = wrapA(p.facing - p.group.rotation.y);
@@ -563,8 +702,10 @@ export function animateGlb(p, dt) {
   }
   footLock(p, r, dt);
   updateSparks(p, r, dt);
+  updatePuffs(p, r, dt);
   if (r.aura) {
     const U = r.aura.userData;
+    r.aura.position.y = -p.group.position.y / Math.max(0.01, r.root.scale.y); // aves: o anel fica no chão, embaixo delas
     U.ring.rotation.z += dt * 0.8;
     U.ring.material.opacity = 0.35 + Math.sin(t * 2.5) * 0.15;
     for (const m of U.motes) {
@@ -620,3 +761,4 @@ function footLock(p, r, dt) {
 }
 function wrapA(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 export const __sparks = (p, r, dt) => updateSparks(p, r, dt);
+export const __center = (id) => loaded[id] && [loaded[id].cx, loaded[id].cz, loaded[id].H];

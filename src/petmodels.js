@@ -5,7 +5,7 @@ import { quad, bird, golem, scorpion, mantis } from './petparts.js';
 
 const at = (s, ...v) => v[Math.min(s, v.length - 1)];
 // Tamanho de cada fase (o modelo inteiro é escalado).
-export const STAGE_SCALE = [0.62, 0.85, 1.08, 1.32];
+export const STAGE_SCALE = [1.32, 1.32, 1.32, 1.32]; // 05/12: todos já nascem no tamanho final (antes 0,62 · 0,85 · 1,08 · 1,32)
 
 export const PET_SPECIES = {
   // ---------- Gerais ----------
