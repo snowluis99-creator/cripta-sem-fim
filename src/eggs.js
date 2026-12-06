@@ -12,21 +12,21 @@ export const EGG_LOOK = {
   lobo: { bg: ['#4a4a5a', '#2e2e3c', '#18181f'], pat: 'stripes', pc: 'rgba(8,8,14,0.6)', vein: 0x8a5cff, base: '#6a4cc0' },
   corvo: { bg: ['#5a6270', '#3a404c', '#1e2228'], pat: 'plates', pc: '#b8c0cc', vein: 0xffa030, base: '#c07020', m: 0.65, r: 0.35 },
   golem: { bg: ['#8a857a', '#625e56', '#3a3834'], pat: 'rocks', pc: 'rgba(20,18,16,0.75)', vein: 0x5ad8ff, base: '#3a90c0', vs: 'runes', ext: 'rocks', r: 0.95, w: 1.06 },
-  grifo: { bg: ['#fbf4e2', '#ead6a8', '#c8a060'], pat: 'spots', pc: 'rgba(200,150,50,0.9)', vein: 0xffd36a, base: '#e0a020', vn: 4, m: 0.25 },
+  grifo: { bg: ['#9ab4d8', '#4a6a9a', '#1a2a48'], pat: 'scales', pc: 'rgba(10,20,40,0.7)', vein: 0x8fd8ff, base: '#4aa0e0', vn: 4, m: 0.25 }, // 06/12: Cragle (azul)
   javali: { bg: ['#5a3426', '#3a2018', '#1a0c08'], pat: 'cracks', pc: 'rgba(10,4,2,0.7)', vein: 0xff3a14, base: '#c02008', ext: 'horns' },
   pangolim: { bg: ['#d8aa50', '#a87838', '#5a3a18'], pat: 'scales', pc: 'rgba(60,36,12,0.85)', vein: 0xb9a2ff, base: '#8a70e0', m: 0.6, r: 0.35 },
   escorpiao: { bg: ['#2a5a6e', '#1e3a52', '#0a141c'], pat: 'bands', pc: 'rgba(4,10,16,0.75)', vein: 0x7dff4a, base: '#4ac020', ext: 'spikes' },
   gorila: { bg: ['#77716a', '#4e4a46', '#262422'], pat: 'rocks', pc: 'rgba(16,14,12,0.7)', vein: 0xffc84a, base: '#d0a030', vs: 'runes', r: 0.9, w: 1.1, h: 0.94 },
-  coruja: { bg: ['#6a5a80', '#3a2a5a', '#140c26'], pat: 'stars', pc: 'rgba(230,210,255,0.9)', vein: 0xd080ff, base: '#a050e0' },
+  coruja: { bg: ['#8a6a54', '#5a3e30', '#241612'], pat: 'stars', pc: 'rgba(230,210,255,0.9)', vein: 0xd080ff, base: '#a050e0' }, // 06/12: Corujurso (penas marrons + estrelas arcanas)
   raposa: { bg: ['#2e5278', '#1e3a66', '#0a1428'], pat: 'speckle', pc: 'rgba(200,230,255,0.35)', vein: 0x7fd8ff, base: '#60c0ff', vs: 'zig' },
-  gato: { bg: ['#2a2238', '#14101e', '#060408'], pat: 'speckle', pc: 'rgba(150,80,255,0.35)', vein: 0x9a4dff, base: '#7a30e0', m: 0.3, r: 0.22 },
+  gato: { bg: ['#3a1418', '#1e0a10', '#080204'], pat: 'cracks', pc: 'rgba(200,30,40,0.6)', vein: 0x9a4dff, base: '#7a30e0', m: 0.3, r: 0.22, ext: 'horns' }, // 06/12: Cão Infernal
   lince: { bg: ['#f4faff', '#c8e4f4', '#7aa8c8'], pat: 'frost', pc: 'rgba(255,255,255,0.9)', vein: 0x8fe3ff, base: '#60c8ff', ext: 'crystals', r: 0.15, vn: 5 },
   dragonete: { bg: ['#b03418', '#701a0e', '#300804'], pat: 'scales', pc: 'rgba(30,6,2,0.8)', vein: 0xff6a1a, base: '#ff8a20', ext: 'horns', h: 1.05 },
   pantera: { bg: ['#2a2a36', '#121218', '#040406'], pat: 'rosettes', pc: 'rgba(0,0,0,0.75)', vein: 0xd8e4ff, base: '#b0c0e0', m: 0.35, r: 0.22, vn: 5 },
   falcao: { bg: ['#e2d6bc', '#bca684', '#7a6040'], pat: 'speckle', pc: 'rgba(90,50,20,0.8)', vein: 0x6fe3ff, base: '#40b0d0', vn: 5, sp: 2.4 },
   carcaju: { bg: ['#5a4030', '#3a2418', '#160c06'], pat: 'stripes', pc: 'rgba(8,4,2,0.5)', vein: 0xff3a4a, base: '#c01a2a', vs: 'claws' },
-  louva: { bg: ['#9ad070', '#4a8a3a', '#1e4a1e'], pat: 'leaf', pc: 'rgba(20,50,16,0.8)', vein: 0xffe27a, base: '#e0c040', w: 0.88, h: 1.14, vn: 4 },
-  ourico: { bg: ['#9a7a58', '#5a4430', '#2a1e12'], pat: 'speckle', pc: 'rgba(30,20,10,0.6)', vein: 0xffa040, base: '#e08020', ext: 'quills', vn: 5 },
+  louva: { bg: ['#d8c8a0', '#a08a60', '#5a4a30'], pat: 'speckle', pc: 'rgba(60,40,20,0.75)', vein: 0xffe27a, base: '#e0c040', w: 0.9, h: 1.12, vn: 4, sp: 2.0 }, // 06/12: Raptor
+  ourico: { bg: ['#e8dcc4', '#b8a484', '#6a5a40'], pat: 'scales', pc: 'rgba(90,60,30,0.55)', vein: 0x9aff4a, base: '#4ac020', vn: 5, w: 0.86, h: 1.12 }, // 06/12: Naja (ovo de couro)
 };
 const lookOf = (id) => EGG_LOOK[id] || EGG_LOOK._;
 

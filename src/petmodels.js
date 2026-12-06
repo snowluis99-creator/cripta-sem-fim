@@ -1,4 +1,5 @@
 // Os 18 pets (05/12, lista aprovada pelo dono): aparência de cada um nas 4 fases.
+// 06/12: todos usam modelo de artista (petglb.js); o desenho por código abaixo só serve de reserva invisível enquanto o modelo carrega.
 // Fases: 0 Filhote · 1 Jovem (sala 5) · 2 Adulto (sala 12) · 3 Ápice (sala 20). Cada fase cresce e ganha detalhes
 // (espinhos, armadura, runas, chifres, chamas, aura). O comportamento e os poderes ficam no pets.js.
 import { quad, bird, golem, scorpion, mantis } from './petparts.js';
@@ -33,7 +34,7 @@ export const PET_SPECIES = {
   }) },
 
   // ---------- Cavaleiro ----------
-  grifo: { name: 'Grifo Real', weapon: 'espada', color: 0xffd36a, build: (s) => quad({
+  grifo: { name: 'Cragle', weapon: 'espada', color: 0xffd36a, build: (s) => quad({
     len: 1.5, h: 0.66, w: 0.45, legL: at(s, 0.55, 0.68, 0.76, 0.82), legR: 0.11, head: at(s, 0.36, 0.33, 0.35, 0.37), neck: 0.38,
     color: 0xc8a060, belly: 0xe8d4a8, headColor: 0xf4f0e6, beak: 0xe8b030, crest: s >= 1 ? at(s, 0, 0xf4f0e6, 0xffd36a, 0xffe08a) : null,
     eyes: 0xffc020, legColor: 0xc8a060, paw: 0xe8b030, claw: 0x2a2620,
@@ -70,7 +71,7 @@ export const PET_SPECIES = {
   }) },
 
   // ---------- Maga ----------
-  coruja: { name: 'Coruja Arcana', weapon: 'cajado', color: 0xb070ff, flyer: true, build: (s) => bird({
+  coruja: { name: 'Corujurso Arcano', weapon: 'cajado', color: 0xb070ff, build: (s) => bird({
     size: at(s, 0.75, 0.85, 0.95, 1.05), head: 0.42, color: at(s, 0x5a4a6a, 0x4a3a62, 0x3a2a5a, 0x2a1a4e), color2: 0x8a6ab0, chest: 0x8a7aa0, face: 0xc8b8e0,
     beak: 0x3a3040, beakLen: 0.5, eyes: 0xd080ff, eyeSize: 0.28, tufts: true, crest: s >= 2 ? 0xb070ff : null, crestEmi: s >= 2 ? 0xb070ff : 0,
     span: at(s, 1.3, 1.5, 1.75, 2.0), wingEmi2: s >= 1 ? 0x6a30c0 : 0, wingEdge: s >= 3 ? 0xd080ff : null, tailEmi: s >= 2 ? 0x8040ff : 0, aura: s >= 3 ? 0xb070ff : null,
@@ -82,7 +83,7 @@ export const PET_SPECIES = {
     tail: { type: 'fox', n: at(s, 1, 2, 3, 5), len: 1.0, r: 0.13, segs: 6, color: at(s, 0x2a4a6a, 0x23436a, 0x1e3a66, 0x182e5a), tip: 0xd8f4ff, tipEmi: 0x7fd8ff, tipFx: 0x7fd8ff, lift: 0.3 },
     aura: s >= 3 ? 0x7fd8ff : null,
   }) },
-  gato: { name: 'Gato das Sombras', weapon: 'trevas', color: 0x9a4dff, build: (s) => quad({
+  gato: { name: 'Cão Infernal', weapon: 'trevas', color: 0x9a4dff, build: (s) => quad({
     len: 1.3, h: 0.5, w: 0.34, legL: at(s, 0.48, 0.58, 0.64, 0.68), legR: 0.07, head: at(s, 0.33, 0.29, 0.3, 0.31), snout: 0.55, snoutW: 0.5, neck: 0.28,
     color: 0x221c30, belly: 0x2e2640, headColor: 0x221c30, rough: 0.35, metal: 0.2, ears: 'pointy', eyes: at(s, 0x9aff4a, 0xb04dff, 0xc060ff, 0xe080ff), slit: true,
     runes: s >= 1 ? 0x9a4dff : null, spikes: s >= 2 ? { color: 0x2a1a3a, n: 6, len: 0.35, emi: 0x6a2cff } : null, collar: s >= 2 ? { color: 0x2a2030, gem: 0x9a4dff, spikes: s >= 3 } : null,
@@ -129,12 +130,12 @@ export const PET_SPECIES = {
     claw: 0xe8dcc8, clawEmi: s >= 2 ? 0xff2a3a : 0,
     tail: { type: 'bushy', len: 0.6, r: 0.11, segs: 5, color: 0x2a1a12 }, aura: s >= 3 ? 0xff3a4a : null,
   }) },
-  louva: { name: 'Louva-a-deus Duelista', weapon: 'rapieira', color: 0xffe27a, build: (s) => mantis({
+  louva: { name: 'Raptor Duelista', weapon: 'rapieira', color: 0xffe27a, build: (s) => mantis({
     size: at(s, 1.0, 1.2, 1.4, 1.55), color: at(s, 0x5a9a3a, 0x4a8a3a, 0x3a7a4a, 0x2a6a5a), color2: 0x2a4a2a, eyes: at(s, 0x9aff4a, 0xffe27a, 0xffe27a, 0xfff0a0),
     blade: at(s, 0x9ab08a, 0xc8d0d8, 0xe8e0c0, 0xffe27a), bladeEmi: s >= 2 ? 0xb09020 : 0, wing: 0xa8e0a0, wingEmi: s >= 3 ? 0xb09020 : 0,
     cape: s >= 2 ? 0x8a1a2a : null, crown: s >= 3 ? 0xffe27a : null, aura: s >= 3 ? 0xffe27a : null,
   }) },
-  ourico: { name: 'Porco-espinho Atirador', weapon: 'besta', color: 0xc99a5a, build: (s) => quad({
+  ourico: { name: 'Naja Atiradora', weapon: 'besta', color: 0x9aff4a, build: (s) => quad({
     len: 1.2, h: 0.6, w: 0.5, legL: at(s, 0.26, 0.3, 0.33, 0.36), legR: 0.08, head: 0.3, snout: 0.75, snoutW: 0.5, neck: 0.12, teeth: false,
     color: 0x5a4430, belly: 0x8a6a4a, headColor: 0x6a5038, ears: 'round', eyes: 0xffc060,
     quills: { n: at(s, 40, 60, 80, 100), len: at(s, 0.7, 0.9, 1.05, 1.2), color: at(s, 0xe8dcc0, 0xd8c8a0, 0x9aa0a8, 0xb0b8c4), tip: at(s, 0x2a2018, 0x2a2018, 0xc99a5a, 0xffc060), emi: s >= 3 ? 0xff8a20 : 0 },

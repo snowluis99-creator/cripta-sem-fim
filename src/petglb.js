@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { addBeast, updateBeast } from './petbeast.js';
 
-export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim: Seyquil (CC BY)'];
+export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim: Seyquil (CC BY)', 'Cragle: ChamberSu (CC BY)', 'Corujurso: Spinnee (CC BY)', 'Cão Infernal: Mehrus (CC BY)', 'Raptor: Ferocious Industries (CC BY)', 'Naja: Imagigoo (CC BY)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.
@@ -164,6 +164,62 @@ const MODELS = {
     procWalk: { legs: [['Left_Shoulder', 'Left_Arm', 0], ['Right_Shoulder', 'Right_Arm', Math.PI], ['Left_Upleg', 'Left_Leg', Math.PI], ['Right_Upleg', 'Right_Leg', 0]], amp: 0.42, knee: 0.45, stride: 1.25, maxRate: 9, bob: 0.025 },
     sway: { tail: ['Tail_014', 'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'], amp: 0.09, neck: 0.06 },
     ball: { color: 0xc8884a, gem: 0xb9a2ff }, restAnim: true,
+  },
+  // ---- 06/12 (tarde): pedido do dono — nenhum pet feito por código. Os 5 que faltavam viram modelos de artista
+  // (criaturas trocadas onde não havia modelo bom; licenças em PET_CREDITS) ----
+  // Grifo Real → Cragle (grifo/hipogrifo de chambersu1996, CC BY). O modelo só tem animações paradas: anda nas
+  // patas de trás com passos por código.
+  grifo: {
+    file: 'art/pets/cragle.json',
+    names: [null, null, null, 'Cragle Ancestral'],
+    head: 'spine006', neck: 'spine005', jaw: 'jaw_', tail: 'tail004', ik: false, noLeap: true, walkMax: 7, height: 1.9, center: true,
+    clips: { idle: 'Cragle Idle_Neck Simple', howl: 'Cragle Idle_Neck UpDown' },
+    legs: [],
+    procWalk: { legs: [['thighL', 'shinL', 0], ['thighR', 'shinR', Math.PI]], amp: 0.45, knee: 0.55, stride: 1.0, maxRate: 8, bob: 0.03 },
+    sway: { tail: ['tail001', 'tail002', 'tail003', 'tail004', 'tail005', 'tail006'], amp: 0.08, neck: 0.04 },
+    tint: [0xffffff, 0xeef2ff, 0xdde6ff, 0xccdaff], emi: { body: [0x9ab8ff, [0.6, 0.65, 0.72, 0.8]] } /* textura muito escura no jogo: brilho próprio leve */, eyeColor: 0x8fd8ff, aura: 0x6ab8ff,
+  },
+  // Coruja Arcana → Corujurso Arcano (Owlbear de Spinnee, CC BY): anda de pé com passos por código; lança os orbes com as garras.
+  coruja: {
+    file: 'art/pets/corujurso.json',
+    names: [null, null, null, 'Corujurso Ancestral'],
+    head: 'Head_06', neck: 'Neck_05', jaw: 'Jaw_1', tail: 'Tail_1', ik: false, noLeap: true, walkMax: 6, height: 1.7, center: true,
+    clips: { idle: 'Take 001' },
+    legs: [],
+    procWalk: { legs: [['Leg_Left', 'Knee_Left', 0], ['Leg_Right', 'Knee_Right', Math.PI]], amp: 0.4, knee: 0.5, stride: 0.9, maxRate: 8, bob: 0.03 },
+    procAtk: { L: ['Shoulder_Left', 'Elbow_Left'], R: ['Shoulder_Right', 'Elbow_Right'] },
+    tint: [0xffffff, 0xf0e8ff, 0xe2d6ff, 0xd4c4ff], eyeColor: 0xd080ff, aura: 0xb070ff,
+  },
+  // Gato das Sombras → Cão Infernal (Hell Hound de Mehrus, CC BY). Passo e rugido do modelo; a mordida é por código.
+  gato: {
+    file: 'art/pets/cao.json',
+    names: [null, null, null, 'Cérbero das Sombras'],
+    head: 'Head_018', neck: 'Neck_017', jaw: 'MandibleDown', tail: 'Tail1_', walkMax: 7, height: 1.35,
+    clips: { idle: 'IddleBreathing', walk: 'Walk', howl: 'Roar' },
+    legs: [['frontleg2_l', 'frontleg3_l', 'frontfeet_l', 'frontfeet_l_end'], ['frontleg2_r', 'frontleg3_r', 'frontfeet_r', 'frontfeet_r_end'],
+      ['backleg2_l', 'backleg3_l', 'backfeet_l', 'backfeet_l_end'], ['backleg2_r', 'backleg3_r', 'backfeet_r', 'backfeet_r_end']],
+    sway: { tail: ['Tail2_', 'Tail3_', 'Tail4_', 'Tail5_'], amp: 0.07 },
+    tint: [0xffffff, 0xeae4f4, 0xd8cef0, 0xc6b8ec], emi: { Material: [0x9a4dff, [0.3, 0.6, 1.0, 1.6]], Other: [0x9a4dff, [0.3, 0.6, 1.0, 1.6]] }, eyeColor: 0xb070ff, aura: 0x9a4dff,
+  },
+  // Louva-a-deus Duelista → Raptor Duelista (PBR Velociraptor de Ferocious Industries, CC BY): 9 animações do modelo.
+  louva: {
+    file: 'art/pets/raptor.json',
+    names: [null, null, null, 'Raptor Mestre-de-Lâminas'],
+    head: 'Head_09', neck: 'Neck_2', jaw: null, tail: 'Tail_6', height: 1.45, inPlace: ['Root_02'],
+    clips: { idle: 'Idle_01', walk: 'Walk', trot: 'Jog', run: 'Sprint', attack: 'Bite_01', attack2: 'Bite_02', leap: 'Leap_01', howl: 'Roar_01', hit: 'Hurt_01' },
+    legs: [['UpperLegL', 'LowerLegL', 'AnkleL', 'MiddleToe2L_end'], ['UpperLegR', 'LowerLegR', 'AnkleR', 'MiddleToe2R_end']],
+    tint: [0xffffff, 0xf2ecd8, 0xe6dcc0, 0xdacca8], eyeColor: 0xffe27a, aura: 0xffe27a,
+  },
+  // Porco-espinho Atirador → Naja Atiradora (cobra de Imagigoo, CC BY): cospe veneno. Uma animação longa: trechos de
+  // capelo erguido (parada) e de bote; desliza balançando o corpo por código.
+  ourico: {
+    file: 'art/pets/naja.json',
+    names: [null, null, null, 'Naja Rainha'],
+    head: 'BN_Head_01', neck: 'BN__Neck_02', jaw: 'BN_Mouth_01', tail: 'BN_Tail_07', ik: false, noLeap: true, walkMax: 6, height: 1.3, center: true,
+    clips: {}, sub: { idle: ['Animation', 14.067, 15.1], attack: ['Animation', 15.0, 15.55] /* só o empinar de boca aberta (cuspe); o bote longo atravessava a sala */ },
+    legs: [],
+    sway: { tail: ['BN_Tail_01', 'BN_Tail_02', 'BN_Tail_03', 'BN_Tail_04', 'BN_Tail_05', 'BN_Tail_06', 'BN_Tail_07'], amp: 0.14, stride: 0.8 },
+    tint: [0xffffff, 0xe4e8d8, 0xccd4b8, 0xb4c0a0], emi: { Material_1: [0x6aff2a, [0, 0.15, 0.25, 0.4]] }, eyeColor: 0x9aff4a, aura: 0x9aff4a,
   },
 };
 const DEF_H = 1.45; // altura (orelhas) no tamanho 1 → Filhote 0,9 · Jovem 1,23 · Ápice 1,9 (lobo)

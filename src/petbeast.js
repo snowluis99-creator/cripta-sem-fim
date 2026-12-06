@@ -395,24 +395,44 @@ const RECIPES = {
     if (S >= 2) { const t = K.p('Tail5'), bx = K.box('Tail5'); if (t && bx) crystals(K, 'Tail5', new THREE.Vector3(t.x, bx.max.y - 0.04 * H, t.z), at(0, 0, 4, 6), at(0, 0, 0.18, 0.24) * H, bronze, { tilt: -0.8 }); }
     if (S >= 3) for (const nm of ['Spine_02', 'Tail1']) { const p = K.p(nm), bx = K.box(nm); if (p) emitter(K, nm, new THREE.Vector3(p.x, (bx ? bx.max.y : p.y) + 0.05 * H, p.z), 'mist', 0x9a6cff, { vel: [0, 0.4, -0.1], rate: 1.4, size: 0.12 }); }
   },
-  // Louva-a-deus Duelista → Louva-a-deus Mestre: fio de ouro nas lâminas, ombreiras de quitina dourada; no Ápice
-  // olhos dourados, auréola e rastro dourado nas lâminas.
+  // ---- 06/12 (tarde): os 5 que eram feitos por código viraram modelos de artista ----
+  // Cragle → Cragle Ancestral: coleira de ouro com gema, cristais azuis no dorso; no Ápice olhos e névoa azul.
+  grifo(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const gold = std(0xffd36a, { r: 0.25, m: 0.85 }), ice = std(0xbfe8ff, { r: 0.15, e: 0x6ab8ff, ei: at(0.4, 0.6, 0.9, 1.4), op: 0.92 });
+    if (S >= 1) collar(K, 'spine005', 'spine006', gold, { studs: at(0, 0, 5, 7), studMat: gold, gem: 0x8fd8ff, k: 1.0, tube: 0.12 });
+    if (S >= 2) spikes(K, ['spine008', 'spine004', 'spine009', 'spine003', 'spine002'], at(0, 0, 5, 7), at(0, 0, 0.16, 0.22) * H, ice, { sides: 4, thick: 0.18, tilt: -0.6, sink: 0.02 });
+    if (S >= 3) { glowEyes(K, 'spine006', 0x8fd8ff, 0.05, { up: 0.6, front: 0.8 });
+      const p = K.p('spine003'), bx = K.box('spine003'); if (p) emitter(K, 'spine003', new THREE.Vector3(p.x, (bx ? bx.max.y : p.y) + 0.04 * H, p.z), 'mist', 0x8fd8ff, { vel: [0, 0.4, -0.3], rate: 1.6, size: 0.14 }); }
+  },
+  // Corujurso Arcano → Corujurso Ancestral: cristais de ametista nos ombros, coleira de runas; no Ápice olhos roxos e névoa arcana nas garras.
+  coruja(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const ame = std(0xd8b0ff, { r: 0.15, e: 0xa050ff, ei: at(0.5, 0.7, 1.0, 1.5), op: 0.92 });
+    if (S >= 1) for (const nm of ['Shoulder_Left', 'Shoulder_Right']) { const bx = K.box(nm), p = K.p(nm); if (bx && p) crystals(K, nm, new THREE.Vector3(p.x, bx.max.y - 0.03 * H, p.z), at(0, 2, 3, 4), at(0, 0.1, 0.13, 0.16) * H, ame, { side: -Math.sign(p.x) * 0.6 }); }
+    if (S >= 2) collar(K, 'Neck_05', 'Head_06', std(0x3a2a4a, { r: 0.5, m: 0.3 }), { studs: 6, studMat: ame, gem: 0xd080ff, k: 1.0, tube: 0.12 });
+    if (S >= 3) { glowEyes(K, 'Head_06', 0xd080ff, 0.06, { up: 0.6, front: 0.9, side: 0.25 });
+      for (const nm of ['Hand_Left', 'Hand_Right']) { const p = K.p(nm); if (p) emitter(K, nm, p, 'mist', 0xb070ff, { vel: [0, 0.4, 0.1], rate: 2, size: 0.12 }); } }
+  },
+  // Cão Infernal → Cérbero das Sombras: espinhos de osso no dorso; Adulto com cristais roxos; no Ápice olhos e névoa roxa saindo da boca.
+  gato(K) {
+    const S = K.S, at = K.at, H = K.H;
+    const bone = std(0x2a1a24, { r: 0.5 }), vio = std(0xc890ff, { r: 0.15, e: 0x9a4dff, ei: at(0.6, 0.8, 1.1, 1.6), op: 0.92 });
+    if (S >= 1) spikes(K, ['Neck_017', 'Body_01'], at(0, 4, 6, 8), at(0, 0.13, 0.16, 0.2) * H, S >= 2 ? vio : bone, { sides: 5, thick: 0.18, tilt: -0.7, sink: 0.02 });
+    if (S >= 3) { glowEyes(K, 'Head_018', 0xc070ff, 0.06, { up: 0.6 });
+      const p = K.p('MandibleTop'); if (p) emitter(K, 'MandibleTop', p, 'mist', 0x9a4dff, { vel: [0, 0.2, 0.6], rate: 2.2, size: 0.14 }); }
+  },
+  // Raptor Duelista → Raptor Mestre-de-Lâminas: lâminas de ouro nos antebraços, crista de espinhos dourados; no Ápice olhos e rastro dourado nas garras.
   louva(K) {
     const S = K.S, at = K.at, H = K.H;
-    const gold = std(0xffd86a, { r: 0.25, m: 0.85, e: S >= 3 ? 0xffb020 : 0, ei: 0.7 });
-    if (S >= 1) for (const [fa, tip] of [['Character1_LeftForeArm', 'Character1_LeftHandMiddle4'], ['Character1_RightForeArm', 'Character1_RightHandMiddle4']]) {
-      const a = K.p(fa), b = K.p(tip); if (!a || !b) continue; // cotovelo com espinhos de ouro; no Ápice as lâminas deixam rastro dourado
-      crystals(K, fa, a.clone(), at(0, 2, 3, 3), at(0, 0.07, 0.08, 0.1) * H, gold, { side: -Math.sign(a.x) * 1.0, tilt: -0.4 });
-      if (S >= 3) emitter(K, fa, b.clone(), 'trail', 0xffd86a, { vel: [0, 0, -0.1], rate: 5, size: 0.08 });
-    }
-    if (S >= 2) for (const nm of ['Character1_LeftArm', 'Character1_RightArm']) { const p = K.p(nm); if (p) crystals(K, nm, new THREE.Vector3(p.x, p.y + 0.03 * H, p.z), at(0, 0, 2, 3), at(0, 0, 0.09, 0.12) * H, gold, { side: -Math.sign(p.x) * 0.9 }); } // espinhos de ouro nos ombros
-    if (S >= 3) {
-      glowEyes(K, 'Character1_Head', 0xffd86a, 0.045, { up: 0.6 });
-      const bx = K.box('Character1_Head'); if (bx) { const c = bx.getCenter(new THREE.Vector3());
-        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.11 * H, 0.008 * H, 6, 32), glowMat(0xffd86a, 0.85)); halo.rotation.x = Math.PI / 2;
-        follower(K, 'Character1_Head', halo, new THREE.Vector3(0, bx.max.y - c.y + 0.08 * H, 0), (o, dt, t) => { o.position.y += Math.sin(t * 2.4) * 0.01 * H; }); }
-    }
+    const gold = std(0xffd86a, { r: 0.25, m: 0.85, e: S >= 3 ? 0xffb020 : 0, ei: 0.6 });
+    if (S >= 1) for (const nm of ['LowerArmL', 'LowerArmR']) { const p = K.p(nm); if (p) crystals(K, nm, p.clone(), at(0, 2, 3, 3), at(0, 0.08, 0.1, 0.12) * H, gold, { side: -Math.sign(p.x) * 1.0, tilt: -0.5 }); }
+    if (S >= 2) spikes(K, ['Neck_2', 'Neck_1', 'Spine_3', 'Spine_2', 'Spine_1', 'Tail_1', 'Tail_2'], at(0, 0, 7, 10), at(0, 0, 0.12, 0.16) * H, gold, { sides: 4, thick: 0.2, tilt: -0.8, sink: 0.015, peak: 0.25 });
+    if (S >= 3) { glowEyes(K, 'Head_09', 0xffd86a, 0.045, { up: 0.65, front: 0.7 });
+      for (const nm of ['HandL', 'HandR']) { const p = K.p(nm); if (p) emitter(K, nm, p, 'trail', 0xffd86a, { vel: [0, 0, -0.1], rate: 5, size: 0.08 }); } }
   },
+  // Naja Atiradora → Naja Rainha: os ossos deste modelo não ficam onde a malha está desenhada (enfeites presos a eles
+  // flutuavam longe do corpo); a evolução vem do material (escamas escurecem e brilham em verde, MODELS.ourico) e da aura.
 };
 
 // Dois pontos de luz na frente da cabeça (olhos que brilham). Posição relativa à caixa da cabeça (0–1).

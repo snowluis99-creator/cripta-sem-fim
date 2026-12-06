@@ -129,9 +129,9 @@ const BEHAVIOR = {
     ] },
   ourico: { mode: 'ranged', hp: 0.85, speed: 7, rate: 1.0, dmg: 0.8, shot: 'quill', sound: 'arrow',
     powers: [
-      { name: 'Rajada em Leque', desc: 'atira 5 espinhos em leque', passive: 'fan5' },
-      { name: 'Rajada Maior', desc: 'atira 7 espinhos', passive: 'fan7' },
-      { name: 'Ouriço Explosivo', desc: 'se enrola e explode espinhos para todo lado', cd: 12, use: (P, pet) => P.quillBurst(pet) },
+      { name: 'Cusparada em Leque', desc: 'cospe 5 jatos de veneno em leque', passive: 'fan5' },
+      { name: 'Cusparada Maior', desc: 'cospe 7 jatos de veneno', passive: 'fan7' },
+      { name: 'Chuva de Veneno', desc: 'ergue o capelo e cospe veneno para todo lado', cd: 12, use: (P, pet) => P.quillBurst(pet) },
     ] },
 };
 
@@ -179,7 +179,7 @@ class Pet {
     if (this.rig) this.group.remove(this.rig.root);
     requestPetModel(this.id); // baixa o modelo de artista só agora (na 1ª vez o pet aparece com o modelo antigo por um instante)
     if (hasPetModel(this.id)) this.rig = buildPetGlb(this.id, this.stage, this.ghost, this.sp.color); // modelo de artista (petglb.js)
-    else this.rig = mergeRig(this.sp.build(this.stage)); // junta as pecinhas (bem menos desenhos)
+    else { this.rig = mergeRig(this.sp.build(this.stage)); this.rig.root.visible = false; } // 06/12: nenhum pet aparece com o modelo feito por código — fica invisível até o modelo de artista carregar
     if (this.ghost && !this.rig.glb) {
       const gm = new THREE.MeshStandardMaterial({ color: this.sp.color, emissive: this.sp.color, emissiveIntensity: 0.9, transparent: true, opacity: 0.45, depthWrite: false });
       this.rig.root.traverse((o) => { if (o.isMesh) { o.material = gm; o.castShadow = false; } });
@@ -448,9 +448,9 @@ export class Pets {
     if (kind === 'feather' || kind === 'blade') {
       const o = add(SP, M(kind === 'blade' ? 0xc8d4e0 : 0x3a404c, kind === 'blade' ? 0x2a6a8a : 0), 0.08, 0.02, 0.42);
       if (kind === 'blade') o.material.metalness = 0.9;
-    } else if (kind === 'quill') {
-      const o = add(CN, M(0xe8dcc0), 0.05, 0.6, 0.05); o.rotation.x = Math.PI / 2;
-      const t = add(CN, M(0x2a2018), 0.05, 0.15, 0.05, 0, 0, 0.35); t.rotation.x = Math.PI / 2;
+    } else if (kind === 'quill') { // 06/12: cuspe de veneno da naja (gota verde esticada com rastro)
+      const v = new THREE.MeshStandardMaterial({ color: 0x7adf3a, emissive: 0x4aff1a, emissiveIntensity: 1.4, roughness: 0.2, transparent: true, opacity: 0.9 });
+      add(SP, v, 0.11, 0.11, 0.2); add(SP, v, 0.07, 0.07, 0.14, 0, 0, -0.22); add(SP, v, 0.045, 0.045, 0.1, 0, 0, -0.4);
     } else if (kind === 'crow') {
       add(SP, M(0x111114), 0.16, 0.13, 0.3);
       for (const sx of [-1, 1]) { const w = add(new THREE.PlaneGeometry(0.6, 0.25), new THREE.MeshStandardMaterial({ color: 0x15151a, side: THREE.DoubleSide }), 1, 1, 1, sx * 0.3, 0.05, 0); w.rotation.x = -Math.PI / 2; w.userData.wing = sx; }
@@ -740,14 +740,15 @@ export class Pets {
     for (const e of this.near(pet.position.x, pet.position.z, 4.8)) this.hit(pet, e, pet.dmg(2.2), { daze: 0.8, push: 4 });
     pet.atkT = 0.5; pet.atkKind = 'slash';
   }
-  quillBurst(pet) { // ouriço explosivo
-    this.say(pet, 'Ouriço Explosivo!');
+  quillBurst(pet) { // 06/12: Naja Atiradora — chuva de veneno (era o ouriço explosivo)
+    this.say(pet, 'Chuva de Veneno!');
     audio.play('balShot', pet.position.x, pet.position.z);
     this.vfx.heavyImpact(pet.position, 1, true);
     for (const e of this.near(pet.position.x, pet.position.z, 2.8)) this.hit(pet, e, pet.dmg(1.4), { push: 6 });
+    const venom = (s, f) => { if (f && f.alive) this.dot(pet, f, Math.max(1, Math.round(pet.dmg(0.15))), 2, 'poison'); };
     for (let i = 0; i < 30; i++) {
       const a = (i / 30) * Math.PI * 2;
-      this.shoot(pet, pet.position.x, pet.position.z, a, { kind: 'quill', speed: 20, dmg: pet.dmg(0.7), life: 0.7, pierce: true, y: 0.8, color: 0xffc060 });
+      this.shoot(pet, pet.position.x, pet.position.z, a, { kind: 'quill', speed: 20, dmg: pet.dmg(0.7), life: 0.7, pierce: true, y: 0.8, color: 0x9aff4a, onHit: venom });
     }
     pet.atkT = 0.5; pet.atkKind = 'curl';
   }
@@ -808,9 +809,9 @@ export class Pets {
     if (bh.shot === 'feather' && pet.has('coins')) o.onHit = (s, f) => { if (f && Math.random() < 0.3 && this.combat.onCoin) { this.combat.onCoin(f.position.clone().setY(0), 2 + Math.floor(Math.random() * 4)); this.combat.text.add('Moedas!', f.position, 'gold', 2.6); } };
     if (bh.shot === 'blade') { o.back = pet.has('boomerang'); o.pierce = o.back; o.life = o.back ? 1.1 : 0.8; }
     let n = 1, spread = 0;
-    if (bh.shot === 'orb' && pet.has('orb2')) { n = 2; spread = 0.25; }
+    if (bh.shot === 'orb' && pet.has('orb2')) { n = 2; spread = 0.1; } // 06/12: com 0,25 os dois orbes passavam dos lados do alvo
     if (bh.fan) { n = pet.has('fan5') ? 5 : bh.fan; spread = 0.7; }
-    if (bh.shot === 'quill') { n = pet.has('fan7') ? 7 : pet.has('fan5') ? 5 : 1; spread = 0.9; }
+    if (bh.shot === 'quill') { n = pet.has('fan7') ? 7 : pet.has('fan5') ? 5 : 1; spread = 0.9; o.y = 1.0; o.onHit = (s, f) => { if (f && f.alive) this.dot(pet, f, Math.max(1, Math.round(pet.dmg(0.15))), 2, 'poison'); }; } // naja: o cuspe envenena de leve
     for (let i = 0; i < n; i++) {
       const aa = a + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0);
       this.shoot(pet, pet.position.x + Math.sin(aa) * 0.6, pet.position.z + Math.cos(aa) * 0.6, aa, { ...o });
