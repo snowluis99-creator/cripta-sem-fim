@@ -19,7 +19,7 @@ export const CLAW = {
   agony: { every: 3 },                                           // Morte Dolorosa: o sangramento ativa sozinho a cada 3 s
   spread: { r: 3 },                                              // Contágio de Sangue
   burst: { at: 5, r: 3.5, add: 2, per: 3 },                      // Ruptura: dano = 3 por sangramento
-  puddle: { every: 1, life: 4, r: 0.85, cd: 4, down: 1.5, boss: 0.6, max: 14 }, // Poça de Sangue: escorrega (animação), cai e fica 1,5 s no chão (08/11: era 3 s)
+  puddle: { every: 1, life: 4, r: 0.85, cd: 4, down: 4, boss: 0.6, max: 14 }, // Poça de Sangue: escorrega (animação), cai e fica 1,5 s no chão (08/11: era 3 s)
   marks: { len: 3.4, gap: 0.5, w: 0.26, life: 3, tick: 0.5, dmg: 4 }, // Marcas de Garra
   wind: { n: 3, spread: 0.26, speed: 16, life: 0.32, dmg: 5 },   // Cortes de Vento
   tiger: { delay: 0.3, r: 2.4, dmg: 20, range: 6, h: 7 },        // Tigre Fantasma
@@ -463,6 +463,11 @@ export class ClawKit {
     c.vfx.dust(v3(e.position.x, 1.0, e.position.z), v3(0, 0, 0), 3);
     c.text.add('Rasgou!', e.position, 'block', 2.8);
     if (e.shieldMesh) e.shieldMesh.scale.multiplyScalar(0.9); // o escudo vai diminuindo
+    if (e.clawShred >= 3 && e.data.shield && !e.shieldBroken) { // 07/12: no 3º golpe o escudo some
+      const d = Math.hypot(e.position.x - p.position.x, e.position.z - p.position.z) || 1;
+      c.breakEnemyShield(e, (e.position.x - p.position.x) / d, (e.position.z - p.position.z) / d, p);
+      c.text.add('Rasgou o escudo!', e.position, 'crit', 3.6); this.log({ type: 'clawShredBreak', enemy: e });
+    }
     this.log({ type: 'clawShred', enemy: e, n: e.clawShred });
   }
 

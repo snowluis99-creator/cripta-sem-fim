@@ -72,8 +72,8 @@ export const BLESSINGS = [
     apply: (s) => { s.evade += 0.15; } },
   // ---- Raras ----
   { id: 'frenesi', name: 'Frenesi', icon: 'ϟ', rarity: 'rare', max: 2,
-    desc: (n) => `Inimigos acertados pelo último golpe do combo ficam ${n * 40}% mais tempo atordoados.`,
-    apply: (s) => { s.heavyStun += 0.4; } },
+    desc: (n) => `Inimigos acertados pelo último golpe do combo ficam ${n * 50}% mais tempo atordoados.`,
+    apply: (s) => { s.heavyStun += 0.5; } }, // 50% / 100% (pedido do dono, 07/12)
   { id: 'carrasco', name: 'Olho do Carrasco', icon: '◎', rarity: 'rare', max: 3,
     desc: (n) => `Golpes críticos causam ${n * 40}% mais dano.`,
     apply: (s) => { s.critDmgMul += 0.4; } },
@@ -90,14 +90,14 @@ export const BLESSINGS = [
     desc: () => 'Em cada sala, o primeiro combo que acertar causa o dobro do dano, e todos os golpes desse combo são críticos.',
     apply: (s) => { s.opener += 1; } },
   { id: 'potencia', name: 'Potência', icon: '⛉', rarity: 'common', max: 1, // Comum (pedido do dono, 06/11)
-    desc: () => 'O último golpe do combo quebra o escudo do inimigo (ele perde o escudo de vez; chefes não).',
-    apply: (s) => { s.shieldBreak = true; } },
+    desc: () => 'O último golpe do combo causa +40% de dano.', // 07/12: antes quebrava escudos
+    apply: (s) => { s.heavyDmg = (s.heavyDmg || 0) + 0.4; } },
   // ---- Épicas ----
   { id: 'fogo', name: 'Lâmina Flamejante', icon: '♨', rarity: 'epic', max: 3,
     desc: (n) => `O último golpe do combo põe fogo nos esqueletos: ${n * 4} de dano por segundo durante 3 s.`,
     apply: (s) => { s.burnDps += 4; } },
   { id: 'terremoto', name: 'Terremoto', icon: '≋', rarity: 'epic', max: 2,
-    desc: () => 'A área do último golpe do combo fica 50% maior e empurra mais.',
+    desc: () => 'A área do último golpe do combo fica 50% maior, empurra mais e racha o chão.', // rachaduras: vfx.groundCrack
     apply: (s) => { s.heavyRadiusMul += 0.5; s.heavyPushMul += 0.4; } },
   { id: 'espectral', name: 'Escudo Espectral', icon: '◈', rarity: 'epic', max: 1,
     desc: () => 'A cada 12 s ganha uma proteção que anula o próximo golpe recebido.',
@@ -196,6 +196,9 @@ export const ULT_BLESSINGS = [
   { id: 'u_onda', name: 'Explosão de Poder', icon: '✹', rarity: 'ult', max: 2,
     desc: (n) => `Ao usar a ultimate, uma explosão em volta causa ${n * 25} de dano e empurra os inimigos.`,
     apply: (s) => { s.ultBlast += 25; } },
+  { id: 'u_surto', name: 'Surto', icon: '»', rarity: 'ult', max: 1, // 07/12 (pedido do dono)
+    desc: () => 'Usar a ultimate deixa os golpes 100% mais rápidos por 5 s.',
+    apply: (s) => { s.ultSurge = true; } },
   { id: 'u_poder', name: 'Poder Acumulado', icon: '⚡', rarity: 'ult', max: 1,
     desc: () => 'Depois de usar a ultimate, os próximos 2 combos causam o dobro de dano.',
     apply: (s) => { s.ultPower = 2; } },

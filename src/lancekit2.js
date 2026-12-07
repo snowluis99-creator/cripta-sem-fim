@@ -199,6 +199,7 @@ export class LanceKit {
     for (const o of c.enemies) if (o.target === e) o.target = null;
     c.vfx.ring(v3(e.position.x, 0, e.position.z), 0x7dff8a, 1.6);
     c.vfx.smoke(e.position, 0x7dff8a, 8);
+    tameBanner(e); // 07/12: estandarte nas costas (dá para ver quem é aliado)
     c.text.add('Domado!', e.position, 'heal', 3.4);
     audio.play('rise', e.position.x, e.position.z);
     this.log({ type: 'lanceTame', enemy: e });
@@ -403,3 +404,23 @@ export class LanceKit {
 
 // Efeitos na sala (lancekit3.js): pregados, raio, fantasmas, espinhos, crânios, cemitério, bandeiras.
 Object.assign(LanceKit.prototype, LANCE_FX);
+
+// Domador: estandarte verde preso nas costas do esqueleto domado (some junto com ele).
+const BANNER_POLE = new THREE.CylinderGeometry(0.035, 0.035, 1.5, 6);
+const BANNER_CLOTH = new THREE.PlaneGeometry(0.5, 0.62);
+function tameBanner(e) {
+  if (e.tameBanner) return;
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(BANNER_POLE, new THREE.MeshLambertMaterial({ color: 0x6b4a2a }));
+  pole.position.y = 0.75;
+  const cloth = new THREE.Mesh(BANNER_CLOTH, new THREE.MeshLambertMaterial({ color: 0x2fae4a, side: THREE.DoubleSide, emissive: 0x0c3a14 }));
+  cloth.position.set(0, 1.18, -0.27); cloth.rotation.y = Math.PI / 2;
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffd36a, emissive: 0x553300 }));
+  tip.position.y = 1.52;
+  g.add(pole, cloth, tip);
+  g.position.set(0, 0.85, -0.3); g.rotation.x = -0.12;
+  const s = 1 / (e.group.scale.x || 1);
+  g.scale.setScalar(Math.max(0.6, Math.min(1.4, s * (e.group.scale.x || 1))));
+  e.group.add(g);
+  e.tameBanner = g;
+}

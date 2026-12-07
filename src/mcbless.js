@@ -50,7 +50,7 @@ export const MC = {
   calafrio: [0.3, 0.7, 1.05],                            // inimigos lentos atacam mais devagar
   // Cajado de Fogo
   pavio: { t: [1, 2, 3], r: 1.4 },
-  fumaca: [0.35, 0.7, 1.0],                              // arqueiros e magos queimando erram
+  fumaca: [1.0, 1.0, 1.0],                              // arqueiros e magos queimando erram
   fogueira: { still: 1.5, heal: [1, 2, 3] },             // cura por segundo parada
   ferro: { melt: 3 },                                    // N3: escudo derrete depois de 3 s queimando
   gulosa: { per: [0.03, 0.05, 0.08], max: 5 },
@@ -115,7 +115,7 @@ export function addMageCommon(b, add) {
 
   W = 'mage.fogo';
   b(W, 'mcf1', 'Pavio Longo', '♨', 'common', 3, (n) => `O inimigo que morre queimando deixa chamas no chão por ${n} s.`, k('mcPavio'));
-  b(W, 'mcf2', 'Fumaça nos Olhos', '☁', 'common', 3, (n) => `Arqueiros e magos queimando erram ${pc(L(MC.fumaca)(n))} dos tiros.`, k('mcFumaca'));
+  b(W, 'mcf2', 'Fumaça nos Olhos', '☁', 'common', 1, () => 'Arqueiros e magos queimando erram todos os ataques.', k('mcFumaca'));
   b(W, 'mcf3', 'Fogueira Pessoal', '♆', 'common', 3, (n) => `Ficar parada 1,5 s acende uma fogueira aos seus pés que cura ${n} de vida por segundo.`, k('mcFogueira'));
   b(W, 'mcf4', 'Ferro em Brasa', '⚒', 'common', 3, (n) => ['O fogo atravessa o escudo do guerreiro com metade do dano.', 'O fogo atravessa o escudo do guerreiro com o dano todo.', 'O fogo atravessa o escudo do guerreiro com o dano todo, e o escudo derrete e cai depois de 3 s queimando.'][n - 1], k('mcFerro'));
   b(W, 'mcf5', 'Chama Gulosa', '☀', 'common', 3, (n) => `Cada inimigo queimando na sala aumenta seu dano em ${pc(L(MC.gulosa.per)(n))} (até 5 inimigos).`, k('mcGulosa'));

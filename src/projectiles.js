@@ -274,6 +274,7 @@ export class Projectiles {
           // Barreira da Maga: rebate (flecha, orbe, onda do Ceifador...) de volta para quem atirou.
           if (p.reflects(a.x - dx * 3, a.z - dz * 3)) { this.reflect(a, p); done = true; break; }
           if (c.kc && c.kc.mirror(p, a, dx, dz)) { this.reflect(a, p); done = true; break; } // Escudo Espelhado (Espada e Escudo)
+          if (a.kind === 'arrow' && p.heroId === 'knight' && p.stats.w && p.stats.w.flameShield && p.state === 'block' && p.shield > 0 && p.blocksFrom(a.x - dx * 3, a.z - dz * 3)) { this.reflect(a, p); done = true; break; } // Escudo Flamejante: a flecha volta pegando fogo (07/12)
           // Mãos Trocadas: a espada corta a flecha sozinha.
           if (kitSwordCut(c, p, a)) { this.remove(i); done = true; break; }
           // Machado como Escudo: a lâmina larga segura flechas e magias pela frente.

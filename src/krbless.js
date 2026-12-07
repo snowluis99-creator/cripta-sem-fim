@@ -25,12 +25,12 @@ export const lv = (arr, n) => arr[Math.min(arr.length, Math.max(1, n | 0)) - 1];
 export function addKnightRare(b, add) {
   const k = (key) => (s) => add(s, key, 1);
   let W = 'knight.espada';
-  b(W, 'kre1', 'Passo de Guarda', '⛉', 'rare', 1, () => 'Você pode andar com o escudo levantado.', k('krPasso'));
+  b(W, 'kre1', 'Passo de Guarda', '⛉', 'common', 1, () => 'Você pode andar com o escudo levantado.', k('krPasso'));
   b(W, 'kre2', 'Investida de Escudo', '➠', 'rare', 1, () => `Rolar com o escudo levantado vira um avanço com o escudo na frente: segura as flechas no caminho e atordoa o 1º inimigo por ${KR.invest.stun} s (gasta 1 carga do escudo).`, k('krInvest'));
-  b(W, 'kre3', 'Guarda Total', '◎', 'rare', 1, () => `O escudo bloqueia golpes de qualquer lado. Bloquear ${KR.total.n} ou mais ataques dentro de 1 s faz você bater o escudo no chão e atordoar a sala inteira por ${KR.total.stun} s.`, k('krTotal'));
-  b(W, 'kre4', 'Adaptação', '⚔', 'rare', 1, () => `Quando o escudo é destruído, você ganha +${pc(KR.adapt.dmg)} de dano e +${pc(KR.adapt.spd)} de velocidade de ataque enquanto estiver sem o escudo.`, k('krAdapt'));
-  b(W, 'kre5', 'Resposta Rápida', '⚡', 'rare', 1, () => 'Em cada onda, na 1ª vez que você receberia dano, o Cavaleiro bloqueia sozinho (gasta 1 carga do escudo; sem carga, não funciona).', k('krResp'));
-  b(W, 'kre6', 'Postura Firme', '⛨', 'rare', 1, () => `Todo golpe forte tem ${pc(KR.postura)} de chance de restaurar 1 carga do escudo.`, k('krPostura'));
+  b(W, 'kre3', 'Guarda Total', '◎', 'common', 1, () => `O escudo bloqueia golpes de qualquer lado. Bloquear ${KR.total.n} ou mais ataques dentro de 1 s faz você bater o escudo no chão e atordoar a sala inteira por ${KR.total.stun} s.`, k('krTotal'));
+  b(W, 'kre4', 'Adaptação', '⚔', 'common', 1, () => `Quando o escudo é destruído, você ganha +${pc(KR.adapt.dmg)} de dano e +${pc(KR.adapt.spd)} de velocidade de ataque enquanto estiver sem o escudo.`, k('krAdapt'));
+  b(W, 'kre5', 'Resposta Rápida', '⚡', 'common', 1, () => 'Em cada onda, na 1ª vez que você receberia dano, o Cavaleiro bloqueia sozinho (gasta 1 carga do escudo; sem carga, não funciona).', k('krResp'));
+  b(W, 'kre6', 'Postura Firme', '⛨', 'common', 1, () => `Todo golpe forte tem ${pc(KR.postura)} de chance de restaurar 1 carga do escudo.`, k('krPostura'));
 
   W = 'knight.mangual';
   b(W, 'krf1', 'Bola de Guarda', '◉', 'rare', 1, () => 'Enquanto você bloqueia, a bola gira atrás de você e acerta quem chega pelas costas.', k('krBolaG'));

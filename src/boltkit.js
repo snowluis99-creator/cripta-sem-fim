@@ -16,7 +16,7 @@ export const BES = {
   echo: { range: 18, mul: 0.7, max: 4 },                                 // Eco do Tiro
   hook: { speed: 42, range: 15, pull: 30, cd: 0.5, dmg: 6, daze: 0.6, maxT: 1.0 }, // Gancho
   recoil: { dist: 3.2, time: 0.2 },                                      // Recuo
-  nail: { t: 2, boss: 0.8, scan: 2.6 },                                  // Prego
+  nail: { t: 4, boss: 0.8, scan: 2.6 },                                  // Prego
   net: { r: 2.4, t: 2, boss: 0.8 },                                      // Rede
   anchor: { r: 2.0, t: 6, boss: 3 },                                     // Âncora (07/11 noite: o dobro do tempo)
   trap: { r: 0.8, t: 2.5, boss: 1, dmg: 8 },                             // Armadilha de Urso

@@ -187,6 +187,19 @@ export class FistKit {
     this.log({ type: 'fistMeat', enemy: e });
   }
   meatOf(p) { return this.helds.find((h) => h.p === p && h.kind === 'meat'); }
+  // Escudo de Carne (07/12): golpes comuns vindos da frente também batem no esqueleto agarrado. true = segurou.
+  meatGuard(p, foe, base) {
+    const it = p.state === 'fistMeat' ? this.meatOf(p) : null;
+    if (!it || !it.e.alive || foe === it.e) return false;
+    const dx = foe.position.x - p.position.x, dz = foe.position.z - p.position.z;
+    let da = Math.atan2(dx, dz) - p.facing; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.abs(da) > Math.PI * 0.55) return false; // pelas costas: passa
+    this.c.vfx.sparks(v3(it.e.position.x, 1.2, it.e.position.z), 0xffe6a0, 8);
+    audio.play('hit', it.e.position.x, it.e.position.z, { v: 0.6 });
+    this.log({ type: 'fistMeatBlock', kind: 'melee' });
+    this.raw(it.e, Math.max(1, Math.round(base)), p, Math.sin(p.facing), Math.cos(p.facing));
+    return true;
+  }
   // Fim do Escudo de Carne: o Cavaleiro chuta o agarrado para longe (como o Arremesso).
   kickMeat(p) {
     const it = this.meatOf(p);
@@ -537,6 +550,7 @@ export class FistKit {
       if (d > K.r + e.data.radius) continue;
       c.bonusDamage(e, Math.max(1, Math.round(K.dmg * this.mul(p))), dx / d, dz / d, 'dmg big', p);
       if (e.alive && e.vel && !e.data.boss) e.vel.set(dx / d, 0, dz / d).multiplyScalar(K.push * Math.max(0.4, e.data.knockback ?? 1));
+      if (e.alive && !e.data.boss && e.daze(K.zap.time)) (this.zaps ||= []).push({ e, p, t: K.zap.time, tick: 0 }); // 07/12: eletrocutado
       n++;
     }
     c.vfx.ring(at, 0xffd36a, K.r);
@@ -718,6 +732,24 @@ export class FistKit {
     this.updateDiscs(dt);
     this.updateRockets(dt);
     this.updateFuse(dt);
+    this.updateZaps(dt);
+  }
+
+  // Contador de Combo: eletrocutados ficam parados levando choque (FIST.combo.zap).
+  updateZaps(dt) {
+    if (!this.zaps || !this.zaps.length) return;
+    const Z = FIST.combo.zap;
+    for (let i = this.zaps.length - 1; i >= 0; i--) {
+      const z = this.zaps[i], e = z.e;
+      z.t -= dt; z.tick -= dt;
+      if (!e.alive || z.t <= 0) { this.zaps.splice(i, 1); continue; }
+      if (z.tick <= 0) {
+        z.tick = Z.every;
+        const a = v3(e.position.x + (Math.random() - 0.5) * 0.6, 2.0, e.position.z + (Math.random() - 0.5) * 0.6);
+        this.c.vfx.bolt(a, v3(e.position.x, 0.3, e.position.z), 0x9fdcff);
+        this.c.bonusDamage(e, Math.max(1, Math.round(Z.dmg * this.mul(z.p))), 0, 0, 'dmg', z.p, true);
+      }
+    }
   }
 
   // Troca de arma / nova partida: tudo deste herói some.
@@ -737,7 +769,7 @@ export class FistKit {
     for (const it of [...this.helds]) this.dropHeld(it);
     for (const it of this.discs) this.scene.remove(it.g);
     for (const [, g] of this.fuseFx) this.scene.remove(g);
-    this.flyers = []; this.helds = []; this.bounces = []; this.discs = []; this.fuseFx.clear();
+    this.flyers = []; this.helds = []; this.bounces = []; this.discs = []; this.fuseFx.clear(); this.zaps = [];
     for (const p of this.c.players) { if (p.fistDuel) this.endDuel(p); p.fistLeapReq = false; }
   }
 }

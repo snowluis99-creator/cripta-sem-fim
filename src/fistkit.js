@@ -15,7 +15,7 @@ export const FIST = {
   disc: { speed: 21, hits: 4, dmg: 18, seek: 8, r: 0.7, life: 3 },    // Quebra-Escudo
   strike: { speed: 17, dist: 10, dmg: 14 },                         // Strike: corpo nocauteado voando
   pinball: { wall: 2.4, in: 15, out: 11, dmg: 6, near: 0.8, hold: 0.8 },
-  quake: { r: 3.6, sit: 1.0, boss: 0.4 },                           // Soco Sísmico
+  quake: { r: 3.6, sit: 2.0, boss: 0.4 },                           // Soco Sísmico (07/12: 2 s)
   wind: { speed: 20, life: 0.25, mul: 0.6 },                        // Soco de Vento: chega a ~5
   rocket: { speed: 24, range: 14, back: 28, r: 2.6, dmg: 30 },      // Punho Foguete
   dash: { after: 0.45, range: 9, arc: 55, speed: 26, near: 2.2 },   // Investida de Punho
@@ -24,7 +24,7 @@ export const FIST = {
   sway: { time: 4, push: 3.5, daze: 1.2, boss: 0.4 },               // Gingado
   zap: { window: 0.3, reach: 4.5 },                                 // Contragolpe Relâmpago
   charge: { delay: 0.11, full: 1.4, min: 0.15, dmg0: 10, dmg1: 34, d0: 2, d1: 12, speed: 18, path: 10 }, // Soco Carregado
-  combo: { every: 10, r: 4, dmg: 20, push: 12 },                    // Contador de Combo
+  combo: { every: 10, r: 4, dmg: 20, push: 12, zap: { time: 2, every: 0.4, dmg: 3 } }, // Contador de Combo (zap: eletrocutados 2 s, 07/12)
   fuse: { max: 5, dmg: 6 },                                         // Pavio: dano por faísca
   bag: { n: 8, gap: 2.5, r: 3.5, dmg: 25, boss: 40 },               // Saco de Pancadas
   duel: { time: 4 },                                                // Duelo
@@ -205,7 +205,7 @@ export function fistGuard(c, p, e, opts = {}) {
 
 // Pegar no Ar: escudinho levantado no instante certo pega a flecha/magia. Devolve true se pegou.
 export function fistCatch(c, p, a, dx, dz) {
-  if (!isFist(p) || !W(p).catchShot || p.fistCaught || p.state !== 'block' || p.stateTime > FIST.catchT) return false;
+  if (!isFist(p) || !W(p).catchShot || p.fistCaught || p.state !== 'block') return false; // 07/12: basta defender (sem tempo certo)
   if (!p.blocksFrom(a.x - dx * 3, a.z - dz * 3)) return false;
   p.fistCaught = { kind: a.kind === 'wave' ? 'orb' : a.kind, color: a.color, damage: a.damage || 8, scale: Math.min(1.4, a.scale || 1) };
   c.fist.showCaught(p, true);
@@ -373,6 +373,7 @@ export function fistAirTick(p, dt, world) {
   p.model.position.y = 0;
   world.resolveCircle(p.position, p.hero.radius);
   p.fistAir = null;
+  p.iframes = Math.max(p.iframes || 0, 1); // Corrente de Nocautes: 1 s invulnerável ao chegar (07/12)
   if (C) C.vfx.dust(new THREE.Vector3(p.position.x, 0.1, p.position.z), new THREE.Vector3(0, 0, 0), 5);
   return LEAP_STEP;
 }

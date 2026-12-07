@@ -128,6 +128,50 @@ export class Vfx {
     this.flashTime = 0.18;
   }
 
+  // Terremoto: rachaduras escuras que saem do impacto + pedras que pulam do chão + poeira.
+  groundCrack(pos, scale = 1) {
+    if (!this.crackMat) {
+      this.crackMat = new THREE.MeshBasicMaterial({ color: 0x120c08, transparent: true, depthWrite: false });
+      this.rockMat = new THREE.MeshLambertMaterial({ color: 0x6d655c });
+      this.crackGeo = new THREE.BoxGeometry(1, 0.02, 1);
+      this.rockGeo = new THREE.DodecahedronGeometry(0.12, 0);
+    }
+    const n = 6 + Math.floor(Math.random() * 3), R = 2.6 * scale;
+    for (let i = 0; i < n; i++) { // cada rachadura: 3 pedaços em zigue-zague, finos na ponta
+      let a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5, x = pos.x, z = pos.z;
+      const segs = 3, len = R * (0.6 + Math.random() * 0.5) / segs;
+      for (let k = 0; k < segs; k++) {
+        a += (Math.random() - 0.5) * 0.7;
+        const nx = x + Math.sin(a) * len, nz = z + Math.cos(a) * len;
+        const m = new THREE.Mesh(this.crackGeo, this.crackMat.clone());
+        m.position.set((x + nx) / 2, 0.24 + k * 0.001, (z + nz) / 2);
+        m.rotation.y = a; m.scale.set(0.16 * (1 - k * 0.28), 1, len * 1.05);
+        const delay = k * 0.05;
+        this.add(m, 1.8, (o, kk, dt, age) => {
+          const t = kk * 1.8;
+          o.visible = t >= delay;
+          o.material.opacity = t < 1.2 ? 0.85 : 0.85 * (1 - (t - 1.2) / 0.6);
+        });
+        x = nx; z = nz;
+      }
+    }
+    for (let i = 0; i < 10; i++) { // pedras que pulam
+      const r = new THREE.Mesh(this.rockGeo, this.rockMat.clone());
+      const a = Math.random() * Math.PI * 2, d = Math.random() * R * 0.6, sp = 2 + Math.random() * 3;
+      r.position.set(pos.x + Math.sin(a) * d, 0.3, pos.z + Math.cos(a) * d);
+      r.scale.setScalar(0.7 + Math.random() * 0.9);
+      const vel = new THREE.Vector3(Math.sin(a) * sp, 4 + Math.random() * 4, Math.cos(a) * sp);
+      const spin = new THREE.Vector3(Math.random() * 10, Math.random() * 10, 0);
+      this.add(r, 0.9, (o, k, dt) => {
+        vel.y -= 22 * dt; o.position.addScaledVector(vel, dt);
+        o.rotation.x += spin.x * dt; o.rotation.y += spin.y * dt;
+        if (o.position.y < 0.3) { o.position.y = 0.3; vel.y *= -0.3; vel.x *= 0.6; vel.z *= 0.6; }
+        o.scale.multiplyScalar(k > 0.7 ? 0.9 : 1);
+      });
+    }
+    this.dust(pos, { x: 0, z: 0 }, 10);
+  }
+
   // Poeira no chão (começo e fim do rolamento).
   dust(pos, dir, count = 6) {
     for (let i = 0; i < count; i++) {

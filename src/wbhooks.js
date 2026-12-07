@@ -73,7 +73,7 @@ export function wbOnHit(combat, p, e, step, r) {
   if (p.wbDodgeT > 0 && (w.dodgeDmg || w.dodgeCrit)) p.wbDodgeT = Math.min(p.wbDodgeT, w.dodgeCrit ? p.wbDodgeT : 0.05); // Pés Ligeiros: vale para este golpe
   if (crit) {
     healP(combat, p, w.critHeal);
-    if (w.critHaste) p.hasteT = 2;
+    if (w.critHaste) p.hasteT = 4; // Sangue Frio (07/12: 4 s)
   }
   healCd(combat, p, w.hitHeal);
   if (e.burn > 0) healCd(combat, p, w.burnHeal);

@@ -1,4 +1,5 @@
 // Herói controlado pelo jogador: andar, mirar, combo, esquiva e bloqueio.
+import { coopPotionRevive } from './coopbless.js';
 import { capeFix } from './capefix.js';
 import * as THREE from 'three';
 import { SwingTrail } from './combatfx.js';
@@ -360,14 +361,15 @@ export class Player {
     this.spectralGlow.visible = m.opacity > 0.01;
   }
 
-  get maxHp() { return Math.max(10, Math.round(this.hero.maxHp * (this.stats.hpMul || 1)) + this.stats.bonusHp + (this.rapCrown ? 30 : 0) + e1HpBonus(this)); } // Sangue de Gigante (Machado) // Xeque-Mate (Rapieira): coroa +30
+  get maxHp() { return this.sharedMax || this.rawMaxHp; } // co-op: Vida Partilhada (uma vida só)
+  get rawMaxHp() { return Math.max(10, Math.round(this.hero.maxHp * (this.stats.hpMul || 1)) + this.stats.bonusHp + (this.rapCrown ? 30 : 0) + e1HpBonus(this)); } // Sangue de Gigante (Machado) // Xeque-Mate (Rapieira): coroa +30
   // Ultimate: quantos inimigos derrotados enchem a barra (Pacto do Ceifador: 6).
   get ultNeed() { return Math.max(3, this.stats.ultNeed || 10); }
   // Bênçãos com efeito por tempo/condição (M4).
   get lowHp() { return this.hp < this.maxHp * 0.4; }
   // Reflexo: +30% durante o combo depois de escapar rolando. Fúria Desesperada: +30% com pouca vida.
-  get atkSpeed() { return (this.maestry ? 2 : 1) * (this.stats.attackSpeed + (this.reflexCombo === 'active' ? 0.3 : 0) + (this.stats.fury && this.lowHp ? 0.3 : 0) + (this.hasteT > 0 ? (this.stats.w.critHaste || 0) : 0)) * rap2Mul(this) * kcAtkMul(this) * rcAtkMul(this) * krAtkMul(this) * e1AtkMul(this) * e2AtkMul(this) * wolfAtkMul(this); } // Lua Cheia (Garras, épica) // Levante / Sangue de Gigante / Lenhador Obstinado (épicas) // Maestria (Machado): golpe 2× mais rápido // Embalo / Campeão / Esquiva Pesada (comuns do Cavaleiro)
-  get moveMul() { return this.stats.speedMul * (this.bannerBoost || 1) * eleSpeedMul(this) * iceSpeedMul(this) * (this.clawScentMul || 1) * rap2Mul(this) * rcMoveMul(this) * r2MoveMul(this) * e2MoveMul(this) * wolfMoveMul(this); } // Lua Cheia (Garras, épica) // Leveza (Rapieira, rara) // Faro de Sangue (Garras) // Estandarte de Guerra (Lança)
+  get atkSpeed() { return (this.maestry ? 2 : 1) * (this.stats.attackSpeed + (this.reflexCombo === 'active' ? 0.3 : 0) + (this.stats.fury && this.lowHp ? 0.3 : 0) + (this.hasteT > 0 ? (this.stats.w.critHaste || 0) : 0) + (this.surgeT > 0 ? 1 : 0) + (this.coopRage ? 0.5 : 0)) * rap2Mul(this) * kcAtkMul(this) * rcAtkMul(this) * krAtkMul(this) * e1AtkMul(this) * e2AtkMul(this) * wolfAtkMul(this); } // Lua Cheia (Garras, épica) // Levante / Sangue de Gigante / Lenhador Obstinado (épicas) // Maestria (Machado): golpe 2× mais rápido // Embalo / Campeão / Esquiva Pesada (comuns do Cavaleiro)
+  get moveMul() { return this.stats.speedMul * (this.coopRage ? 1.5 : 1) * (this.bannerBoost || 1) * eleSpeedMul(this) * iceSpeedMul(this) * (this.clawScentMul || 1) * rap2Mul(this) * rcMoveMul(this) * r2MoveMul(this) * e2MoveMul(this) * wolfMoveMul(this); } // Lua Cheia (Garras, épica) // Leveza (Rapieira, rara) // Faro de Sangue (Garras) // Estandarte de Guerra (Lança)
   get ctl() { return this.frozen || this.choosing ? NO_INPUT : this.input; }
 
   heal(n) {
@@ -805,6 +807,7 @@ export class Player {
   clearRoll() { this.model.rotation.set(0, 0, 0); this.model.position.set(0, 0, 0); }
 
   update(dt, camera, world) {
+    if (this.surgeT > 0) this.surgeT -= dt; // Surto (ultimate)
     if (this.grabImmune > 0) this.grabImmune -= dt;
     this.updateBody(dt, camera, world);
     if (this.weapon && this.weapon.userData.flail) updateFlail(this.weapon, dt);
@@ -1178,10 +1181,12 @@ export class Player {
           if (this.stats.potionGuard) this.potionGuard = true; // Poção Concentrada: anula o próximo dano
           audio.play('potion', this.position.x, this.position.z);
           const before = this.hp, total = Math.round((h.potionHeal + this.stats.potionBonus) * this.stats.potionMul);
+          if (this.stats.cMao && coopPotionRevive(this, total)) { /* Mão Amiga: a cura foi para o parceiro caído */ } else {
           this.hp = Math.min(this.maxHp, this.hp + total);
           if (this.onHeal && this.hp > before) this.onHeal(this, this.hp - before);
           // Co-op: a cura que sobrou vai para o parceiro.
           if (this.onHealOverflow && total > this.hp - before) this.onHealOverflow(this, total - (this.hp - before));
+          }
         }
         if (this.anim.progress() >= 0.85) {
           this.setState(moving ? 'run' : 'idle');

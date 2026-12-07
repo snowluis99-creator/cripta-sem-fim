@@ -10,7 +10,7 @@ export const ICE = {
   statue: { life: 10, freeze: 2.2, touch: 0.25 },                    // Estátua: clone de gelo (armadilha) de quem morre
   sticky: { t: 5, cd: 6, pad: 0.15 },                                 // Grudento: preso 5 s
   flake: { n: 6, dmg: 6, speed: 15, life: 0.6 },                      // Floco Gigante: 6 lascas
-  fatal: 0.2,                                                         // Quebra Fatal: menos de 20% de vida
+  fatal: 0.5,                                                         // Quebra Fatal: menos de 50% de vida (07/12)
   rink: { r: 2.6, life: 5, grip: 1.4 },                               // Pista de Gelo (grip: quanto conseguem mudar de direção)
   wall: { time: 4, dist: 2.4, width: 4.2, blocks: 5 },                // Parede de Gelo
   spikes: { n: 7, r: 1.6, hitR: 2.3, dmg: 8, slow: 2, delay: 0.2 },   // Estalagmites

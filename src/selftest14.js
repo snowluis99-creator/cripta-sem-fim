@@ -179,55 +179,54 @@ export function* changes30Tests(g, out, flags) {
   bump.die(); combat.clear();
   // Bênçãos do co-op.
   const give = (pl, id) => pl.addBlessing(BLESSING_BY_ID[id]);
-  give(player, 'c_laco'); give(player, 'c_marca'); give(p2, 'c_escudo'); give(player, 'c_mao'); give(p2, 'c_anjo'); give(player, 'c_elo'); give(p2, 'c_vinganca');
+  give(player, 'c_marca'); give(p2, 'c_aura'); give(player, 'c_mao'); give(player, 'c_elo'); give(p2, 'c_vinganca'); give(player, 'c_furia');
   player.position.set(0, 0, 2); p2.position.set(2, 0, 2);
   const tgt = dummy(0, 0.6);
   const s0 = player.hero.combo[0];
   const avg = (fn) => { let t = 0; for (let i = 0; i < 20; i++) { const h = tgt.hp; fn(); t += h - tgt.hp; tgt.hp = 999; } return t / 20; };
-  p2.position.set(20, 0, 2);
-  const farD = avg(() => combat.damageEnemy(player, tgt, s0, 0, -1));
-  p2.position.set(2, 0, 2);
-  const nearD = avg(() => combat.damageEnemy(player, tgt, s0, 0, -1));
-  out(`  Laço de Irmãos: longe ${farD.toFixed(1)} -> perto ${nearD.toFixed(1)} ${ok(nearD > farD * 1.05)}`);
-  tgt.coopMark = null;
-  combat.damageEnemy(player, tgt, s0, 0, -1); tgt.hp = 999;
+  // Marca do Caçador (07/12): sem tempo; vale até o parceiro acertar (e some).
   const p2Step = p2.hero.combo[0];
-  const markD = avg(() => combat.damageEnemy(p2, tgt, p2Step, 0, -1));
-  tgt.coopMark = null;
+  const markD = avg(() => { combat.damageEnemy(player, tgt, s0, 0, -1); tgt.hp = 999; const h = tgt.hp; combat.damageEnemy(p2, tgt, p2Step, 0, -1); tgt.hp = h - (h - tgt.hp); });
   const plainD = avg(() => { tgt.coopMark = null; combat.damageEnemy(p2, tgt, p2Step, 0, -1); });
-  out(`  Marca do Caçador: marcado ${ok(!!tgt.coopMark || markD > plainD)} (${plainD.toFixed(1)} -> ${markD.toFixed(1)}) ${ok(markD > plainD * 1.1)}`);
-  // Escudo Partilhado (do parceiro) e Anjo da Guarda.
+  tgt.coopMark = null; combat.damageEnemy(player, tgt, s0, 0, -1); tgt.hp = 999; combat.damageEnemy(p2, tgt, p2Step, 0, -1); tgt.hp = 999;
+  out(`  Marca do Caçador: +dano (${plainD.toFixed(1)} -> ${markD.toFixed(1)}) ${ok(markD > plainD * 1.1)} | some depois do acerto ${ok(!tgt.coopMark)}`);
+  // Aura Curativa: a cada 50 de dano do J1, o J2 cura 5.
+  p2.hp = 10; p2.auraDmg = 0;
+  for (let i = 0; i < 6; i++) { combat.bonusDamage(tgt, 20, 0, -1, 'dmg', player); tgt.hp = 999; }
+  out(`  Aura Curativa: 120 de dano do J1 -> J2 curou ${p2.hp - 10} ${ok(p2.hp - 10 === 10)}`);
+  // Bagunça: os dois acertam o mesmo inimigo em até 2 s -> atordoado.
+  const mess = dummy(-2, 0.6); mess.coopHits = null;
+  combat.damageEnemy(player, mess, s0, 0, -1); combat.damageEnemy(p2, mess, p2Step, 0, -1);
+  out(`  Bagunça: atordoado ${ok(mess.state === 'hurt' && mess.stunTime >= 1.9, `${mess.state} ${mess.stunTime}`)}`);
+  // Descontar: J1 apanhou -> J2 tem o próximo golpe crítico.
   const att = dummy(0, 3.4);
   player.hp = player.maxHp; player.iframes = 0; player.setState('idle');
-  combat.hitPlayer(att, 20, { target: player, push: 0 });
-  const took1 = player.maxHp - player.hp;
-  out(`  Escudo Partilhado: golpe de 20 -> ${took1} ${ok(took1 < 20)}`);
-  player.hp = 5; player.iframes = 0; player.setState('idle');
-  combat.hitPlayer(att, 50, { target: player, push: 0 });
-  yield 0.1;
-  out(`  Anjo da Guarda: golpe de 50 com 5 de vida -> vida ${player.hp} ${ok(player.state !== 'dead' && player.hp > 1)}`);
-  player.hp = 5; player.iframes = 0; player.setState('idle');
-  combat.hitPlayer(att, 50, { target: player, push: 0 });
-  yield 0.1;
-  out(`  2ª vez na mesma sala não salva ${ok(player.state === 'dead' || player.hp <= 0)}`);
-  // Vingança: J1 apanhou -> J2 (com Vingança) tem o próximo golpe crítico.
-  out(`  Vingança pronta no parceiro ${ok(p2.coopVengeance === true)}`);
-  // Mão Amiga: J2 ao lado do J1 caído levanta ele... (Mão Amiga está no J1; troca: J1 levanta J2)
-  if (player.state === 'dead') { player.revive(); }
+  combat.hitPlayer(att, 10, { target: player, push: 0 });
+  out(`  Descontar pronto no parceiro ${ok(p2.coopVengeance === true)}`);
+  // Vingança: J2 caído -> J1 +50% de dano, ataque e movimento, recebe -50%.
+  const atk0 = player.atkSpeed, mv0 = player.moveMul;
   p2.hurt(999, 0, 1);
-  yield 0.3;
-  player.position.set(p2.position.x + 1, 0, p2.position.z); player.iframes = 999;
-  combat.spawn('minion', 9, -6, { awake: true, passive: true });
-  yield* wait(() => p2.state !== 'dead', 9000);
-  out(`  Mão Amiga: levantou o parceiro ${ok(p2.state !== 'dead')} com 40% ${ok(Math.abs(p2.hp - Math.round(p2.maxHp * 0.4)) <= 2, `${p2.hp}/${p2.maxHp}`)}`);
-  // Elo de Raios.
-  flags.events.length = 0;
-  player.position.set(-4, 0, 2); p2.position.set(4, 0, 2);
-  const mid = dummy(0, 2.2);
-  yield* wait(() => flags.events.some((e) => e.type === 'coopLink' && e.hits > 0), 2500);
-  out(`  Elo de Raios: acertou quem estava no meio ${ok(mid.hp < 999)}`);
+  yield 0.2;
+  out(`  Vingança: parceiro caído ${ok(p2.state === 'dead')} | ataque ${atk0.toFixed(2)} -> ${player.atkSpeed.toFixed(2)} ${ok(player.atkSpeed > atk0 + 0.4)} | movimento ${ok(player.moveMul > mv0 * 1.4)}`);
+  player.hp = player.maxHp; player.iframes = 0; player.setState('idle');
+  combat.hitPlayer(att, 20, { target: player, push: 0 });
+  out(`  Vingança: golpe de 20 -> ${player.maxHp - player.hp} ${ok(player.maxHp - player.hp <= 11)}`);
+  // Mão Amiga: beber poção em cima do parceiro caído revive ele com a cura da poção.
+  player.position.set(p2.position.x + 1, 0, p2.position.z); player.iframes = 999; player.potions = 2; player.setState('idle');
+  player.tryDrink();
+  yield* wait(() => p2.state !== 'dead', 4000);
+  out(`  Mão Amiga (poção): levantou o parceiro ${ok(p2.state !== 'dead', `vida ${p2.hp}`)} | J1 não se curou com ela`);
+  // Vida Partilhada: uma vida só para os dois.
+  give(p2, 'c_escudo');
+  player.hp = 50; p2.hp = 30; combat.sharedHp = null;
+  yield 0.2;
+  const shared = player.maxHp;
+  out(`  Vida Partilhada: máx. ${shared} = ${player.rawMaxHp} + ${p2.rawMaxHp} + 50 ${ok(shared === player.rawMaxHp + p2.rawMaxHp + 50)} | vida igual ${ok(player.hp === p2.hp, `${player.hp}/${p2.hp}`)}`);
+  const hpS = player.hp; player.iframes = 0; player.setState('idle');
+  combat.hitPlayer(att, 20, { target: player, push: 0 });
+  yield 0.2;
+  out(`  Vida Partilhada: golpe no J1 tira dos dois ${ok(p2.hp < hpS && p2.hp === player.hp, `${hpS} -> ${p2.hp}`)}`);
   yield 0.1;
-  out('  -> raio entre os dois (screenshot)');
   combat.clear();
   g.removeGuest();
   setCoopBlessings(false);

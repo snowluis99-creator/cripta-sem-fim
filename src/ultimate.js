@@ -135,6 +135,7 @@ export class Ultimates {
     const st = p.stats;
     p.ult = st.ultRefund ? Math.floor(p.ultNeed * st.ultRefund) : 0; // Carga Guardada
     if (st.ultPower > 0) { p.powerLeft = st.ultPower; p.powerActive = false; p.combo = 0; } // Poder Acumulado: os 2 próximos combos
+    if (st.ultSurge) { p.surgeT = 5; this.combat.text.add('Surto!', p.position, 'crit', 3.2); } // Surto: +100% vel. de ataque por 5 s
     const kind = ULT[p.heroId] ? p.heroId : 'knight';
     const say = (t) => this.combat.text.add(t, p.position, 'crit', 3.6);
     this.boons(p);

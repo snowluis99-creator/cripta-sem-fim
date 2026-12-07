@@ -14,13 +14,13 @@ export const DARK2 = {
   corpse: { dmg: 15, r: 3 },                   // Cadáver Explosivo: dano e raio da explosão
   ghost: { range: 14, speed: 9 },              // Último Suspiro: o fantasma procura até 14 de distância
   guard: { range: 6, cd: 2 },                  // Guarda-Costas: morto-vivo até 6 de distância; no máximo 1 a cada 2 s
-  link: 0.5,                                   // Elo de Almas: metade do dano vai para os mortos-vivos
+  link: 1.0,                                   // Elo de Almas: todo o dano vai para os mortos-vivos (07/12: era metade)
   fear: 2,                                     // Pavor: foge por 2 s
   possess: 0.25,                               // Possessão: menos de 25% de vida
   souls: { max: 5, dmg: 6, speed: 16, range: 16 }, // Coletora de Almas
   heir: { hp: 0.5, guardR: 5 },                // Herança: levanta com metade da vida; guarda protege num raio de 5 da Maga
   giant: { n: 3, scale: 1.6, hp: 40, dmg: 2.5, merge: 0.6 }, // Gigante de Ossos
-  hands: { r: 3, t: 1.5 },                     // Mãos da Cova
+  hands: { r: 3, t: 5 },                       // Mãos da Cova (07/12: 5 s)
   dark: { n: 3, every: 3 },                    // Escuridão: com 3 mortos-vivos, 1 de cada 3 ataques erra
   betray: { every: 2.5, chance: 0.4, time: 3, range: 10, grudge: 3 }, // Traição
   shadow: { r: 1.7, dmg: 2, tick: 0.5 },       // Sombra Faminta

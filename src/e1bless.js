@@ -24,7 +24,7 @@ export const E1 = {
 export function addEpicLote1(b, add) {
   const k = (key) => (s) => add(s, key, 1);
   let W = 'knight.manopla';
-  b(W, 'e1m1', 'Levante pelos que acreditam em você', '✊', 'epic', 1, () => `Toda vez que você morrer, a tela fica preta e aparece o botão de ataque: aperte sem parar por ${E1.levante.time} s. Se conseguir, você levanta com metade da vida, +${pc(E1.levante.dmg)} de dano e +${pc(E1.levante.spd)} de velocidade de ataque (acumula). A cada morte o desafio fica mais difícil.`, k('e1Levante'));
+  b(W, 'e1m1', 'Levante por aqueles que acreditam em você', '✊', 'epic', 1, () => `Toda vez que você morrer, a tela fica preta e aparece o botão de ataque: aperte sem parar por ${E1.levante.time} s. Se conseguir, você levanta com metade da vida, +${pc(E1.levante.dmg)} de dano e +${pc(E1.levante.spd)} de velocidade de ataque (acumula). A cada morte o desafio fica mais difícil.`, k('e1Levante'));
 
   W = 'knight.machado';
   b(W, 'e1a1', 'Lenhador Obstinado', '♨', 'epic', 1, () => `A cada ${E1.lenhador.hits} acertos do 1º golpe do combo, o Cavaleiro pisca em vermelho e solta fumaça: fica imune a dano por ${E1.lenhador.time} s e dá o 1º golpe sem parar, +${pc(E1.lenhador.spd)} mais rápido. Nesse modo você só anda para mirar.`, k('e1Lenhador'));

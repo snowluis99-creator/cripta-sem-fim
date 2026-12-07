@@ -1,7 +1,7 @@
 // Combate: quem acerta quem, dano, empurrão, pausa no impacto (hitstop), números de dano e tremida.
 import { statDamage, statKill } from './runstats.js';
 import { Breakables } from './props.js';
-import { coopDamageMul, coopAfterHit, coopTakeCrit, coopTakenMul, coopAngel, coopOnHurt } from './coopbless.js';
+import { coopDamageMul, coopAfterHit, coopTakeCrit, coopTakenMul, coopAngel, coopOnHurt, coopDealt } from './coopbless.js';
 import * as THREE from 'three';
 import { tactics } from './brain.js';
 import { Enemy } from './enemies.js';
@@ -29,7 +29,7 @@ import { Demolisher } from './demolish.js';
 import { KnightKit, isKit, kitStrike, kitOnSwing, kitGuard, kitOnRepel, kitFlameBlock, kitBumpSafe } from './knightkit.js';
 import { KnightKit2 } from './knightkit2.js';
 import { AxeKit, axeStrike, axeRangeMul, axeAfterStrike, axeWhirlGuard, isAxe } from './axekit.js';
-import { AxeKit2, axeDecap, axe2OnHit, axe2AfterStrike, axeShieldShards } from './axekit2.js';
+import { AxeKit2, axeDecap, axe2OnHit, axe2AfterStrike, axeShieldShards , axeShards } from './axekit2.js';
 import { AxeKit3, axe3Strike, axe3AfterStrike, axe3OnHit, axe3Unstoppable, AXE3 } from './axekit3.js';
 import { lanceStrike, lanceShove } from './lancekit.js';
 import { LanceKit } from './lancekit2.js';
@@ -314,6 +314,7 @@ export class Combat {
     if (e.frozenT > 0) dmg *= 2; // congelado: dano dobrado em qualquer ataque
     if (e.acidT > 0) dmg = Math.round(dmg * (1 + (e.acidMul || 0))); // Chuva Ácida
     const died = e.takeDamage(dmg, nx, nz, 2, false, noStagger); // noStagger: dano contínuo (Contágio Gélido)
+    if (by) coopDealt(this, by, dmg); // co-op: Aura Curativa
     this.text.add(String(dmg), e.position, cls, 2.0);
     if (this.log) this.log({ type: 'bonus', enemy: e, dmg, died });
     if (died) this.killed(e, nx, nz);
@@ -414,6 +415,7 @@ export class Combat {
     const heavyRadius = single ? 0 : FEEL.heavyRadius * blastMul; // lança: o golpe forte também acerta só 1
     const arc = (step.arc || h.attackArc) / 2 * DEG;
     if (step.heavy) { this.vfx.heavyImpact(impact, single ? 0.6 : blastMul); this.shakeFor(p, FEEL.shakeHeavy); }
+    if (step.heavy && !single && p.blessings && p.blessings.terremoto) this.vfx.groundCrack(impact, blastMul); // Terremoto: o chão racha
     let hits = 0, kills = 0;
     const blocked = []; // Faíscas: escudos acertados
     // Lança: só o inimigo mais perto dentro da faixa da frente.
@@ -581,6 +583,7 @@ export class Combat {
       this.claw2.onBlocked(p, e, step); // Rasgar Escudo (Garras)
       this.rap.onBlocked(p, e, step); // Precisão Cirúrgica (Rapieira)
       this.kc.onBlocked(p, e, step, nx, nz); // Rachador (Machado)
+      if (axeShards(this, p, e, step, nx, nz)) return 'hit'; // Estilhaços de Escudo (Machado): o 1º golpe quebra o escudo
       this.addHitstop(0.04);
       this.shakeFor(p, 0.08);
       if (this.log) this.log({ type: 'blocked', enemy: e });
@@ -596,7 +599,7 @@ export class Combat {
     const opener = p.openerReady && st.opener > 0 ? 2 : 1; // Quebra-Gelo: 1º combo da sala com dano dobrado (e crítico, abaixo)
     const rage = st.rage > 0 && p.hp < p.maxHp * 0.5 ? 1 + st.rage : 1;
     const power = (p.powerActive ? 2 : 1) * this.rap2.dmgMul(p) * this.flail2.dmgMul(p); // Xeque-Mate (Rapieira): coroa +30% // Bola de Ossos (Mangual)
-    const baseMul = st.damageMul * (st.fury && p.lowHp ? 1.6 : 1) * (st.domeFury && p.ultTime > 0 ? 1.6 : 1) * (1 + Math.min(0.75, st.reaperStacks * 0.02)) * counter * opener * rage * power;
+    const baseMul = st.damageMul * (step.heavy && st.heavyDmg ? 1 + st.heavyDmg : 1) * (st.fury && p.lowHp ? 1.6 : 1) * (st.domeFury && p.ultTime > 0 ? 1.6 : 1) * (1 + Math.min(0.75, st.reaperStacks * 0.02)) * counter * opener * rage * power;
     const guardBreak = step.heavy && e.data.staggerOnlyHeavy && e.shieldCovers(p.position.x, p.position.z);
     // Crítico: chance das bênçãos + a do herói (Ladino 25%). Sempre crítico: Precisão Invejável (ultimate do Ladino),
     // saindo da fumaça, logo depois de aparar, e a Rapieira acertando pelas costas.
@@ -642,8 +645,9 @@ export class Combat {
     if (!opts.spell) this.vfx.cfx.hit(chest, nx, nz, { heavy: !!step.heavy, crit: crit2, kill: died }); // faíscas riscadas + lascas de osso
     if (this.log) this.log({ type: 'hit', enemy: e, dmg, died, spell: !!opts.spell });
     if (opts.ranged) this.endCounter(p, 1); // kunai/virote: o bônus do próximo golpe vale para este acerto
+    coopDealt(this, p, held ? 0 : dmg); // co-op: Aura Curativa (conta o dano do parceiro)
     if (died) this.killed(e, nx, nz, p);
-    else coopAfterHit(this, p, e); // co-op: Marca do Caçador
+    else coopAfterHit(this, p, e); // co-op: Marca do Caçador / Bagunça
     wbOnHit(this, p, e, step, { dmg, died, crit: crit2, spell: !!opts.spell, ranged: !!opts.ranged, nx, nz }); // bênçãos exclusivas da arma
     axe2OnHit(this, p, e, step, died, nx, nz); // Machado: Corte ao Meio, Desmembrar, Estilhaços de Escudo
     axe3OnHit(this, p, e); // Machado Faminto: acertou, a fome passa
@@ -820,6 +824,7 @@ export class Combat {
     if (this.rogue2.foeMiss(e, p, opts)) return false; // Areia nos Olhos (cego erra) / Desarmar (só empurra)
     base *= this.arcane.enemyDmgMul(opts.shooter || e); // Encolher (Cajado Arcano): metade do dano
     if (fistIgnore(this, e, p, opts)) return false; // Manopla: Duelo (os outros não machucam) / Desmontar (só empurra)
+    if (!opts.shooter && this.fist.meatGuard(p, e, base)) return false; // Escudo de Carne: golpe da frente bate no esqueleto agarrado (07/12)
     if (this.kit2.duelBlocks(e, p)) return false; // Duelo Sagrado: golpe de fora do círculo não entra
     if (this.rap.autoParry(p, e, opts)) return false; // En Garde / Aparar em Cadeia (Rapieira): apara sozinho
     if (this.rc.fence(p, e, opts)) return false; // Esgrima Defensiva (Rapieira, comum): desvia durante a estocada
@@ -880,7 +885,7 @@ export class Combat {
           if (this.log) this.log({ type: 'offBalance', enemy: e });
         }
       } else if (res === 'parry' && e.alive && e.repelled && !opts.noRepel) { e.repelled(-nx, -nz); if (e.data.boss) e.stunTime = 0.35; }
-      if (!opts.contact && !opts.bossSkill && res !== 'break') kitOnRepel(this, p, e, -nx, -nz); // Bilhar de Ossos: quem bateu no escudo vira bola
+      if (!opts.contact && !opts.shooter) kitOnRepel(this, p, e, -nx, -nz); // Bilhar de Ossos: qualquer golpe no escudo vira bola (07/12)
       if (!opts.contact) wbOnBlock(this, p, e, nx, nz); // Escudo Pesado, Guarda Curativa...
       if (opts.shooter) flailShotBlocked(this, p, opts.shooter); // Corrente (Mangual): puxa quem atirou
       this.flail2.onBlock(p, e, opts, res); // Mangual: Escudo Coletor, Panela de Pressão

@@ -10,7 +10,7 @@ export const DAG = {
   smoke: { r: 9, lost: 1.5, cd: 3, cloud: 2.4 },            // Bomba de Fumaça
   sub: { cd: 10, back: 3, time: 2, iframes: 0.6 },           // Substituição
   vanish: 1,                                                 // Sumir no Abate
-  sand: 2,                                                   // Areia nos Olhos
+  sand: 4,                                                   // Areia nos Olhos
   exec: { hp: 0.3, back: 110 },                              // Execução Silenciosa
   shadow: { range: 8, cone: 32 },                            // Passo das Sombras
   rollCut: 7,                                                // Cambalhota Cortante

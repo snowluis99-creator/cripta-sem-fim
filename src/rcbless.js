@@ -38,9 +38,9 @@ export const RC = {
   instinto: { back: 100, range: 7 },                     // aviso de ataque por trás
   // Rapieira
   luz: [0.5, 1, 2],                                      // rolar por dentro: o 1º perde você de vista
-  duelista: { n: 3, t: [0.5, 1, 1.5] },                  // 3 acertos seguidos: desequilibra
+  duelista: { n: 3, t: [1.5, 3, 4.5] }, // 07/12                  // 3 acertos seguidos: desequilibra
   floreio: { mul: [0.5, 1, 1.5], t: 4 },                 // abate: mais rápido
-  ponta: [0.35, 0.7, 1.0],                               // estocada passa pelo escudo
+  ponta: [1.0, 1.0, 1.0],                               // estocada passa pelo escudo
   contorno: { r: 2.4, gap: 0.45, inv: 0.5 },            // rolar ao lado: termina nas costas
   saudacao: { still: 1, mul: [0.5, 1, 2] },              // parado antes da 1ª onda: 1º golpe crítico e mais forte
   cicatriz: [0.02, 0.03, 0.05],                          // por abate com crítico (até sair da sala)
@@ -107,7 +107,7 @@ export function addRogueCommon(b, add) {
   b(W, 'rcr2', 'Velocidade da Luz', '☄', 'common', 3, (n) => `Rolar por dentro de um inimigo faz o primeiro atravessado perder você de vista por ${n1(L(RC.luz)(n))} s (chefes não).`, k('rcLuz'));
   b(W, 'rcr3', 'Marca do Duelista', '⚜', 'common', 3, (n) => `3 acertos seguidos no mesmo inimigo o desequilibram por ${n1(L(RC.duelista.t)(n))} s.`, k('rcDuelista'));
   b(W, 'rcr4', 'Floreio', '❧', 'common', 3, (n) => `Derrotar um inimigo deixa você ${pc(L(RC.floreio.mul)(n))} mais rápido por 4 s.`, k('rcFloreio'));
-  b(W, 'rcr5', 'Ponta Fina', '⌁', 'common', 3, (n) => `${pc(L(RC.ponta)(n))} de chance de a estocada passar pelo escudo.`, k('rcPonta'));
+  b(W, 'rcr5', 'Ponta Fina', '⌁', 'common', 1, () => 'A estocada sempre passa pelo escudo.', k('rcPonta'));
   b(W, 'rcr6', 'Contorno', '↺', 'common', 3, (n) => [
     'Rolar ao lado de um lacaio termina nas costas dele.',
     'Rolar ao lado de um lacaio, guerreiro ou arqueiro termina nas costas dele.',

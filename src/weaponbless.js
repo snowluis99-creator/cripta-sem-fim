@@ -22,22 +22,22 @@ const b = (weapon, id, name, icon, rarity, max, desc, apply) => LIST.push({ id: 
 // ---------------- Cavaleiro ----------------
 let W = 'knight.espada';
 // Lista do dono (02/11/2026). As que mudam o jeito de jogar ficam em knightkit.js.
-b(W, 'esp11', 'Aparar', '⛉', 'rare', 1, () => 'Bloquear no instante certo (logo ao levantar o escudo) não gasta o escudo e atordoa quem atacou.', (s) => { s.parry = true; });
-b(W, 'esp13', 'Placas de Mitral', '◈', 'rare', 2, (n) => `${n * 25}% de chance de um bloqueio não gastar o escudo.`, (s) => { s.mithril += 0.25; });
+b(W, 'esp11', 'Aparar', '⛉', 'common', 1, () => 'Bloquear no instante certo (logo ao levantar o escudo) não gasta o escudo e atordoa quem atacou.', (s) => { s.parry = true; });
+b(W, 'esp13', 'Placas de Mitral', '◈', 'common', 2, (n) => `${n * 25}% de chance de um bloqueio não gastar o escudo.`, (s) => { s.mithril += 0.25; });
 b(W, 'esp14', 'Escudo de Espinhos', '✶', 'common', 3, (n) => `Bloquear um golpe devolve ${n * 15} de dano ao atacante.`, (s) => { s.thorns += 15; });
 b(W, 'esp15', 'Escudo Reforçado', '⛨', 'common', 3, (n) => `O escudo aguenta +5 bloqueios e fica novo agora. (total: ${10 + n * 5} bloqueios)`, (s, p) => { s.shieldBonus += 5; if (p) repairShield(p); });
 b(W, 'esp16', 'Arremesso', '➚', 'epic', 1, () => 'O combo ganha um 4º golpe que arremessa o escudo (14 de dano). Ele para no 1º inimigo ou parede e cai no chão: vá buscá-lo. Sem o escudo, não dá para bloquear.', (s) => add(s, 'shieldThrow', 1));
-b(W, 'esp17', 'Pancada', '✦', 'epic', 2, (n) => `O golpe forte (3º do combo) atordoa por ${n} segundo${n > 1 ? 's' : ''}.`, (s) => add(s, 'heavyDaze', 1));
+b(W, 'esp17', 'Pancada', '✦', 'rare', 2, (n) => `O golpe forte (3º do combo) atordoa por ${n} segundo${n > 1 ? 's' : ''}.`, (s) => add(s, 'heavyDaze', 1));
 b(W, 'esp18', 'Lâmina Afiada', '♦', 'epic', 3, (n) => `Cada golpe do Cavaleiro tem ${n * 15}% de chance de causar sangramento.`, (s) => add(s, 'bleedHit', 0.15));
 b(W, 'esp6', 'Guarda Curativa', '✚', 'rare', 2, (n) => `Cada golpe bloqueado cura ${n * 3} de vida.`, (s) => add(s, 'blockHeal', 3));
 b(W, 'esp7', 'Lâmina Justa', '⚖', 'rare', 2, (n) => `+${n * 40}% de dano em inimigos atordoados, desequilibrados ou congelados.`, (s) => add(s, 'vsStun', 0.4));
-b(W, 'esp8', 'Golpe Duplo', '⚔', 'epic', 1, () => 'O golpe forte acerta duas vezes (o 2º impacto com metade do dano).', (s) => add(s, 'twiceH', 0.5));
+b(W, 'esp8', 'Golpe Duplo', '⚔', 'rare', 1, () => 'O golpe forte acerta duas vezes (o 2º impacto com metade do dano).', (s) => add(s, 'twiceH', 0.5));
 b(W, 'esp9', 'Lâmina Sagrada', '✧', 'epic', 1, () => '+10% de chance de crítico; cada crítico cura 4 de vida.', (s) => { s.critChance += 0.1; add(s, 'critHeal', 4); });
 b(W, 'esp10', 'Juramento do Paladino', '↯', 'epic', 1, () => 'O golpe forte solta um raio que pula para 3 inimigos perto (12 de dano cada).', (s) => add(s, 'heavyChain', 3));
-b(W, 'esp19', 'Bilhar de Ossos', '◉', 'epic', 1, () => 'Todo inimigo que bater no seu escudo enquanto você bloqueia voa como uma bola e derruba os outros em cadeia. Bater na parede causa 25 de dano (chefes não voam).', (s) => add(s, 'billiard', 1));
+b(W, 'esp19', 'Bilhar de Ossos', '◉', 'epic', 1, () => 'Todo golpe inimigo que bater no seu escudo faz o atacante voar como uma bola e derrubar os outros em cadeia. Bater na parede causa 25 de dano (chefes não voam).', (s) => add(s, 'billiard', 1));
 b(W, 'esp20', 'Espada Arremessada', '†', 'epic', 1, () => 'O combo ganha um golpe depois do 3º que atira a espada: ela atravessa todos e fica cravada onde cair. Sem ela, você luta com pancadas de escudo e o mesmo golpe chama a espada de volta, cortando tudo no caminho (ou passe por cima dela para pegar).', (s) => add(s, 'swordThrow', 1));
 b(W, 'esp21', 'Trenó de Escudo', '⛷', 'epic', 1, () => 'Segure o bloqueio e aperte rolar: você desliza sentado no escudo enquanto segura (até 2 s), sem levar dano, e quem for atropelado pega fogo. Sem recarga: cada deslizada gasta 1 carga do escudo. (Não vem junto com o Cavalo Fantasma.)', (s) => add(s, 'sled', 1));
-b(W, 'esp31', 'Escudo Flamejante', '♨', 'epic', 1, () => 'O escudo fica envolto em chamas: todo inimigo que bater nele pega fogo.', (s) => add(s, 'flameShield', 1));
+b(W, 'esp31', 'Escudo Flamejante', '♨', 'epic', 1, () => 'O escudo fica envolto em chamas: todo inimigo que atacar o escudo pega fogo, e as flechas defendidas voltam pegando fogo.', (s) => add(s, 'flameShield', 1));
 b(W, 'esp23', 'Corrente no Escudo', '⛓', 'epic', 1, () => 'Levantar o escudo lança um gancho que puxa até você o 1º inimigo da frente, até arqueiros e magos lá de trás (a cada 2 s). O inimigo puxado não te machuca no esbarrão.', (s) => add(s, 'hook', 1));
 b(W, 'esp24', 'Mãos Trocadas', '⇄', 'epic', 1, () => 'O escudo passa a atacar, com pancadas que empurram longe e atordoam pelo dobro do tempo. A espada passa a defender: corta sozinha as flechas que iam te acertar e quem atacar enquanto você bloqueia leva dano (12). Toda defesa da espada gasta 1 carga do escudo.', (s) => add(s, 'swap', 1));
 b(W, 'esp25', 'Rastro Fantasma', '≈', 'epic', 1, () => 'Cada golpe deixa um corte brilhando no ar, que corta de novo 1 s depois (60% do dano). Atraia os inimigos para eles.', (s) => add(s, 'trail', 1));
@@ -66,7 +66,7 @@ b(W, 'mac19', 'Corte ao Meio', '⚔', 'rare', 1, () => 'A machadada forte que de
 b(W, 'mac20', 'Decapitar', '☠', 'epic', 1, () => 'A machadada forte num inimigo com 30% da vida ou menos arranca a cabeça dele. O corpo sem cabeça anda sem rumo por 3 s batendo nos próprios aliados e depois cai (chefes não).', (s) => add(s, 'decap', 1));
 b(W, 'mac21', 'Desmembrar', '✂', 'rare', 1, () => 'A machadada forte arranca o braço da arma do esqueleto. Desarmado, ele perde os ataques especiais e só consegue tentar morder (metade do dano; chefes não).', (s) => add(s, 'dismember', 1));
 b(W, 'mac22', 'Derrubar Pilar', '♜', 'epic', 1, () => 'A machadada forte num pilar, coluna ou estrutura da sala derruba ele em cima dos inimigos, na direção do maior grupo. Quem for esmagado perde 50% da vida máxima (chefes: 20%).', (s) => add(s, 'pillar', 1));
-b(W, 'mac23', 'Estilhaços de Escudo', '✹', 'rare', 1, () => 'A machadada forte quebra o escudo dos esqueletos, e os pedaços voam para todo lado acertando os vizinhos (12 de dano cada).', (s) => add(s, 'shieldShards', 1));
+b(W, 'mac23', 'Estilhaços de Escudo', '✹', 'rare', 1, () => 'O 1º golpe do combo quebra o escudo dos esqueletos, e os pedaços voam para todo lado acertando os vizinhos (12 de dano cada).', (s) => add(s, 'shieldShards', 1));
 b(W, 'mac24', 'Faíscas', '✦', 'rare', 1, () => 'Bater o machado em parede ou em escudo solta faíscas que põem fogo em quem estiver perto (5 de dano por segundo, 3 s).', (s) => add(s, 'sparks', 1));
 // 3ª leva (06/11/2026) — axekit3.js.
 b(W, 'mac25', 'Imparável', '⛨', 'epic', 1, () => 'Durante o giro e a machadada forte, nenhum golpe interrompe você (o dano ainda entra), e quem encostar em você é empurrado.', (s) => add(s, 'unstoppable', 1));
@@ -90,7 +90,7 @@ b(W, 'man12', 'Equilíbrio', '⚖', 'rare', 1, () => 'É possível atacar enquan
 b(W, 'man13', 'Reflexo', '↺', 'rare', 1, () => 'Bloquear um golpe faz o Cavaleiro lançar sozinho a bola do mangual, esticando a corrente até o inimigo mais distante. Não leva dano durante o lançamento nem no segundo seguinte.', (s) => add(s, 'autoCounter', 1));
 b(W, 'man8', 'Impacto Sísmico', '≋', 'epic', 3, (n) => `O golpe forte deixa marcados (6 s) todos os inimigos atingidos. Inimigos marcados sofrem ${n * 25}% mais dano.`, (s) => add(s, 'seismic', 0.25));
 b(W, 'man14', 'Corrente', '⇐', 'epic', 1, () => 'Ao defender uma flecha ou magia com o escudo, o Cavaleiro joga a corrente do mangual em quem atirou e puxa ele para perto.', (s) => add(s, 'chainPull', 1));
-b(W, 'man10', 'Estrela da Manhã', '✺', 'epic', 1, () => 'O primeiro e o segundo golpe do combo atordoam por 1 segundo.', (s) => add(s, 'morningStar', 1));
+b(W, 'man10', 'Estrela da Manhã', '✺', 'rare', 1, () => 'O primeiro e o segundo golpe do combo atordoam por 1 segundo.', (s) => add(s, 'morningStar', 1));
 // Lista do dono (09/11/2026), 2ª leva: as que mudam o jeito de jogar. Regras em flailkit2.js, visual em flailprops2.js.
 b(W, 'man15', 'Laço de Ferro', '➰', 'epic', 1, () => 'O golpe forte enrola a corrente no inimigo mais perto: você gira com ele preso, batendo nele em quem estiver em volta, e no fim o arremessa para onde mirar.', (s) => add(s, 'fLasso', 1));
 b(W, 'man16', 'Algemas', '⛓', 'rare', 1, () => 'Um golpe que acerta 2 inimigos acorrenta os dois por 5 s: eles se puxam e dão cabeçada um no outro, e metade do dano que um leva vai para o outro.', (s) => add(s, 'fCuffs', 1));
@@ -110,9 +110,9 @@ b(W, 'man28', 'Hidra', 'ψ', 'epic', 1, () => 'O mangual ganha 3 cabeças. No go
 W = 'knight.lanca';
 // Lista do dono (06/11/2026). Os efeitos ficam em lancekit.js / lancekit2.js.
 b(W, 'lan11', 'Ponta Doce', '◎', 'rare', 1, () => 'Acertar com a pontinha, no limite do alcance, é sempre crítico. De perto a lança só empurra (sem dano).', (s) => add(s, 'sweet', 1));
-b(W, 'lan12', 'Pregar na Parede', '⊣', 'rare', 1, () => 'Se a estocada empurra o esqueleto contra uma parede ou pilar, ele fica pregado ali, atordoado, por 2 s.', (s) => add(s, 'nail', 1));
-b(W, 'lan13', 'Contra-Carga', '⇤', 'epic', 1, () => 'Inimigo que vem correndo na sua direção (investida do Guerreiro, salto) e leva a ponta para na hora e toma o triplo de dano.', (s) => add(s, 'counterCharge', 1));
-b(W, 'lan14', 'Muralha de Pontas', '⩚', 'epic', 1, () => 'Ficar parado 1 s com a lança apontada põe você em guarda: qualquer inimigo que entrar na frente é espetado sozinho.', (s) => add(s, 'spearWall', 1));
+b(W, 'lan12', 'Pregar na Parede', '⊣', 'common', 1, () => 'Se a estocada empurra o esqueleto contra uma parede ou pilar, ele fica pregado ali, atordoado, por 2 s.', (s) => add(s, 'nail', 1));
+b(W, 'lan13', 'Contra-Carga', '⇤', 'common', 1, () => 'Inimigo que vem correndo na sua direção (investida do Guerreiro, salto) e leva a ponta para na hora e toma o triplo de dano.', (s) => add(s, 'counterCharge', 1));
+b(W, 'lan14', 'Muralha de Pontas', '⩚', 'rare', 1, () => 'Ficar parado 1 s com a lança apontada põe você em guarda: qualquer inimigo que entrar na frente é espetado sozinho.', (s) => add(s, 'spearWall', 1));
 b(W, 'lan15', 'Arpão', '⥢', 'rare', 1, () => 'O golpe forte lança um arpão que puxa até você o inimigo atingido, até o mago lá de trás.', (s) => add(s, 'harpoon', 1));
 b(W, 'lan16', 'Espetinho', '⚲', 'epic', 1, () => 'O golpe forte deixa o esqueleto preso na ponta da lança. O próximo golpe arremessa o corpo como projétil contra os outros.', (s) => add(s, 'skewer', 1));
 b(W, 'lan17', 'Lança Bumerangue', '↺', 'epic', 1, () => 'O golpe forte arremessa a lança para a frente: ela atravessa todo mundo e volta para a sua mão, acertando de novo na volta.', (s) => add(s, 'lanceBoomer', 1));
@@ -128,28 +128,28 @@ b(W, 'lan26', 'Estocada Fantasma', '⇉', 'rare', 1, () => 'Meio segundo depois 
 b(W, 'lan27', 'Mil Lanças', '⁂', 'epic', 1, () => 'Se os 3 golpes do combo acertarem o mesmo inimigo, sai um 4º golpe extra: uma rajada de estocadas rapidíssimas.', (s) => add(s, 'flurry', 1));
 b(W, 'lan28', 'Molinete', '✇', 'rare', 1, () => 'Apertar ataque logo depois do golpe forte faz você girar a lança, rebatendo flechas e magias dos esqueletos de volta.', (s) => add(s, 'molinete', 1));
 b(W, 'lan29', 'Lança de Troféus', '☠', 'epic', 1, () => 'Cada inimigo morto deixa um crânio espetado na lança, até 3. O golpe forte arremessa os crânios como bombas.', (s) => add(s, 'trophy', 1));
-b(W, 'lan30', 'Domador', '❦', 'epic', 1, () => 'O golpe forte num esqueleto com pouca vida faz ele mudar de lado e lutar por você até o fim da sala. Depois ele vira pó.', (s) => add(s, 'tame', 1));
+b(W, 'lan30', 'Domador', '❦', 'epic', 1, () => 'O golpe forte num esqueleto com pouca vida faz ele mudar de lado e lutar por você até o fim da sala, com um estandarte nas costas. Depois ele vira pó.', (s) => add(s, 'tame', 1));
 b(W, 'lan10', 'Lança do Dragão', '♨', 'epic', 1, () => 'O golpe forte solta uma rajada de fogo em linha reta que atravessa todos (20 de dano e queima).', (s) => add(s, 'fireLine', 20));
 
 W = 'knight.manopla';
 // Lista do dono (06/11/2026). Os efeitos ficam em fistkit.js / fistkit2.js.
 b(W, 'mnp11', 'Arremesso', '➚', 'rare', 1, () => 'O golpe forte agarra o esqueleto e joga ele para a frente. Quem estiver no caminho leva dano e cai.', (s) => add(s, 'fistToss', 1));
 b(W, 'mnp12', 'Suplex', '⤾', 'epic', 1, () => 'O golpe forte agarra o inimigo e bate ele no chão atrás de você, com um impacto em área. Serve para quando você está cercado.', (s) => add(s, 'suplex', 1));
-b(W, 'mnp13', 'Escudo de Carne', '☗', 'rare', 1, () => 'Atacar enquanto bloqueia agarra o esqueleto mais perto e usa ele como escudo contra flechas e magias por 2 s. No fim, o Cavaleiro chuta ele para longe (sem levar dano no chute nem no segundo seguinte).', (s) => add(s, 'meat', 1));
-b(W, 'mnp14', 'Quebra-Escudo', '⛨', 'epic', 1, () => 'Socar um esqueleto com escudo arranca o escudo da mão dele. O próximo golpe forte arremessa esse escudo como um disco que quica entre inimigos.', (s) => add(s, 'shieldRip', 1));
+b(W, 'mnp13', 'Escudo de Carne', '☗', 'rare', 1, () => 'Atacar enquanto bloqueia agarra o esqueleto mais perto e usa ele como escudo contra flechas, magias e golpes vindos da frente por 2 s. No fim, o Cavaleiro chuta ele para longe (sem levar dano no chute nem no segundo seguinte).', (s) => add(s, 'meat', 1));
+b(W, 'mnp14', 'Quebra-Escudo', '⛨', 'rare', 1, () => 'Socar um esqueleto com escudo arranca o escudo da mão dele. O próximo golpe forte arremessa esse escudo como um disco que quica entre inimigos.', (s) => add(s, 'shieldRip', 1));
 b(W, 'mnp15', 'Strike', '◉', 'rare', 1, () => 'Inimigo nocauteado pelo golpe forte sai voando como bola de boliche e derruba todo mundo que acertar.', (s) => add(s, 'strike', 1));
-b(W, 'mnp16', 'Pinball', '⇋', 'epic', 1, () => 'Inimigo socado contra a parede quica de volta direto para o seu próximo soco. Dá para fazer combo infinito na parede.', (s) => add(s, 'pinball', 1));
-b(W, 'mnp17', 'Soco Sísmico', '≋', 'epic', 1, () => 'O golpe forte vira um soco no chão. Todos em volta caem sentados por 1 s.', (s) => add(s, 'quake', 1));
+b(W, 'mnp16', 'Pinball', '⇋', 'rare', 1, () => 'Inimigo socado contra a parede quica de volta direto para o seu próximo soco. Dá para fazer combo infinito na parede.', (s) => add(s, 'pinball', 1));
+b(W, 'mnp17', 'Soco Sísmico', '≋', 'epic', 1, () => 'O golpe forte vira um soco no chão. Todos em volta caem sentados por 2 s.', (s) => add(s, 'quake', 1));
 b(W, 'mnp18', 'Soco de Vento', '≈', 'rare', 1, () => 'O golpe forte solta uma onda de ar que acerta inimigos até 5 de distância.', (s) => add(s, 'wind', 1));
 b(W, 'mnp19', 'Punho Foguete', '☄', 'epic', 1, () => 'O golpe forte dispara a manopla como um foguete que explode no 1º inimigo e volta voando para a sua mão.', (s) => add(s, 'rocket', 1));
 b(W, 'mnp20', 'Investida de Punho', '»', 'rare', 1, () => 'Atacar logo depois de rolar vira um soco que avança até o inimigo mais próximo à frente, mesmo longe.', (s) => add(s, 'fistDash', 1));
-b(W, 'mnp21', 'Corrente de Nocautes', '⤳', 'epic', 1, () => 'Ao derrubar um inimigo com um soco, você salta sozinho até o próximo inimigo perto e já chega batendo. Dá para limpar a sala pulando de um em um.', (s) => add(s, 'koChain', 1));
-b(W, 'mnp22', 'Pegar no Ar', '✋', 'epic', 1, () => 'Levantar o escudinho no instante em que uma flecha ou magia chega faz você pegar ela no ar. O próximo soco joga ela de volta.', (s) => add(s, 'catchShot', 1));
-b(W, 'mnp24', 'Contragolpe Relâmpago', '↯', 'epic', 1, () => 'Bloquear no tempo certo devolve na hora um soco automático, sem gastar o escudo.', (s) => add(s, 'zap', 1));
+b(W, 'mnp21', 'Corrente de Nocautes', '⤳', 'epic', 1, () => 'Ao derrubar um inimigo com um soco, você salta sozinho até o próximo inimigo perto e já chega batendo, invulnerável por 1 s. Dá para limpar a sala pulando de um em um.', (s) => add(s, 'koChain', 1));
+b(W, 'mnp22', 'Pegar no Ar', '✋', 'rare', 1, () => 'Defender uma flecha ou magia com o escudinho faz você pegar ela no ar. O próximo soco joga ela de volta.', (s) => add(s, 'catchShot', 1));
+b(W, 'mnp24', 'Contragolpe Relâmpago', '↯', 'common', 1, () => 'Bloquear no tempo certo devolve na hora um soco automático, sem gastar o escudo.', (s) => add(s, 'zap', 1));
 b(W, 'mnp25', 'Soco Carregado', '✊', 'epic', 1, () => 'Segurar o botão carrega um único soco gigante. Quanto mais tempo segurando, mais longe o inimigo voa (e quem ele acertar no caminho também).', (s) => add(s, 'chargePunch', 1));
-b(W, 'mnp26', 'Contador de Combo', '#', 'epic', 1, () => 'Um contador de acertos seguidos aparece na tela. A cada 10 sem tomar dano, sai uma onda de choque em volta. Se tomar dano, o contador zera.', (s) => add(s, 'comboCount', 1));
+b(W, 'mnp26', 'Contador de Combo', '#', 'epic', 1, () => 'Um contador de acertos seguidos aparece na tela. A cada 10 sem tomar dano, sai uma onda de choque em volta, e os inimigos atingidos ficam eletrocutados por 2 s: parados e levando choque. Se tomar dano, o contador zera.', (s) => add(s, 'comboCount', 1));
 b(W, 'mnp27', 'Pavio', '✹', 'epic', 1, () => 'Cada soco gruda uma faísca no inimigo, até 5. O golpe forte detona todas de uma vez.', (s) => add(s, 'fuse', 1));
-b(W, 'mnp28', 'Desmontar', '☠', 'rare', 1, () => 'Cada combo completo no mesmo esqueleto arranca um pedaço dele. No 2º, ele perde a arma e só consegue empurrar.', (s) => add(s, 'dismantle', 1));
+b(W, 'mnp28', 'Desmontar', '☠', 'common', 1, () => 'Cada combo completo no mesmo esqueleto arranca um pedaço dele. No 2º, ele perde a arma e só consegue empurrar.', (s) => add(s, 'dismantle', 1));
 b(W, 'mnp29', 'Duelo', '⚔', 'epic', 1, () => 'O golpe forte desafia o inimigo atingido. Os outros param de atacar você por 4 s ou até ele cair.', (s) => add(s, 'duel', 1));
 b(W, 'mnp30', 'Saco de Pancadas', '♨', 'epic', 1, () => 'Esqueleto que leva 8 socos seguidos explode em ossos para todos os lados, acertando quem estiver em volta.', (s) => add(s, 'punchBag', 1));
 
@@ -182,7 +182,7 @@ b(W, 'caj29', 'Gêmea Arcana', '♊', 'epic', 1, () => 'A cada combo completo ap
 b(W, 'caj30', 'Caos Arcano', '✶', 'epic', 1, () => 'A cada 8 orbes, o próximo sai de um tipo aleatório (gelo, fogo, raio, sombra ou veneno), com o efeito daquele cajado.', (s) => add(s, 'aChaos', 1));
 
 W = 'mage.eletrico';
-b(W, 'ele5', 'Estática', '✦', 'rare', 2, (n) => `Os inimigos atingidos ficam atordoados ${n * 40}% mais tempo.`, (s) => add(s, 'stun', 0.4));
+b(W, 'ele5', 'Estática', '✦', 'common', 2, (n) => `Os inimigos atingidos ficam atordoados ${n * 40}% mais tempo.`, (s) => add(s, 'stun', 0.4));
 b(W, 'ele6', 'Tempestade', '☈', 'rare', 2, (n) => `O raio do 3º golpe em toda a sala causa +${n} de dano.`, (s) => add(s, 'zapAdd', 1));
 b(W, 'ele7', 'Raio Duplo', '⁑', 'rare', 1, () => 'O 1º e o 2º golpe soltam 2 raios cada.', (s) => add(s, 'boltNL', 1));
 b(W, 'ele8', 'Trovão', '✹', 'epic', 1, () => 'O raio do 3º golpe explode em área ao acertar (raio 2).', (s) => add(s, 'blastLast', 2));
@@ -200,7 +200,7 @@ b(W, 'ele18', 'Marionete', '♟', 'epic', 1, () => 'O inimigo atordoado pelo rai
 b(W, 'ele19', 'Curto-Circuito', '⛉', 'rare', 1, () => 'Esqueleto com escudo leva choque em dobro (o escudo não segura o raio), e o escudo passa o choque para quem estiver encostado nele.', (s) => add(s, 'eShort', 1));
 b(W, 'ele20', 'Sobrecarga', '✺', 'epic', 1, () => 'Inimigo atingido 5 vezes começa a faiscar e explode 2 s depois, dando choque em volta (18 de dano).', (s) => add(s, 'eOver', 1));
 b(W, 'ele21', 'Blecaute', '◑', 'epic', 1, () => 'O 3º golpe apaga as tochas da sala por 3 s. Os esqueletos ficam perdidos no escuro, andando sem rumo, e só a Maga brilha (recarrega em 10 s).', (s) => add(s, 'eBlack', 1));
-b(W, 'ele22', 'Passo Relâmpago', '⌁', 'rare', 1, () => 'Rolar vira um avanço em forma de raio que dá choque em quem estiver no caminho e deixa um rastro elétrico no chão por 3 s.', (s) => add(s, 'eDash', 1));
+b(W, 'ele22', 'Passo Relâmpago', '⌁', 'rare', 1, () => 'Rolar vira um avanço em forma de raio que dá choque em quem estiver no caminho, soma 1 marca do trovão no 1º inimigo atravessado e deixa um rastro elétrico no chão por 3 s.', (s) => add(s, 'eDash', 1));
 b(W, 'ele23', 'Para-choque', '⊕', 'rare', 1, () => 'Inimigo que encosta na Maga leva um choque e é jogado para trás (e o esbarrão não machuca).', (s) => add(s, 'eBump', 1));
 b(W, 'ele24', 'Gerador', '⚙', 'epic', 1, () => 'Andar sem parar enche uma barra de energia (cheia em 3 s). O próximo ataque solta tudo de uma vez, num raio mais forte quanto mais cheia a barra estiver (até o triplo do dano).', (s) => add(s, 'eGen', 1));
 b(W, 'ele25', 'Bateria', '▮', 'epic', 1, () => 'Cada raio que acerta guarda 1 carga, até 10. Quando a Maga toma dano, as cargas descarregam todas em quem atacou (3 de dano cada).', (s) => add(s, 'eBat', 1));
@@ -212,10 +212,10 @@ b(W, 'ele30', 'Choque Amigo', '♥', 'epic', 1, () => 'O raio também pula para 
 
 W = 'mage.trevas';
 b(W, 'tre4', 'Orbe Gêmeo', '⁑', 'rare', 1, () => 'O 1º e o 2º golpe soltam 2 orbes cada.', (s) => add(s, 'boltNL', 1));
-b(W, 'tre5', 'Maldição', '◈', 'rare', 2, (n) => `Inimigos atingidos levam +${n * 15}% de dano de tudo por 3 s.`, (s) => add(s, 'markHit', 0.15));
+b(W, 'tre5', 'Maldição', '◈', 'common', 2, (n) => `Inimigos atingidos levam +${n * 15}% de dano de tudo por 3 s.`, (s) => add(s, 'markHit', 0.15));
 b(W, 'tre6', 'Pacto Sombrio', '✚', 'rare', 2, (n) => `Marcar um inimigo cura ${n * 2} de vida.`, (s) => add(s, 'markHeal', 2));
 b(W, 'tre7', 'Ossos Fortes', '⛨', 'rare', 2, (n) => `Os mortos-vivos levantam com +${n * 6} de vida.`, (s) => add(s, 'undeadHp', 6));
-b(W, 'tre8', 'Marca em Área', '✺', 'epic', 1, () => 'O 3º golpe explode em área (raio 2) e marca todos que pegar.', (s) => add(s, 'blastLast', 2));
+b(W, 'tre8', 'Marca em Área', '✺', 'rare', 1, () => 'O 3º golpe explode em área (raio 2) e marca todos que pegar.', (s) => add(s, 'blastLast', 2));
 b(W, 'tre9', 'Fúria dos Mortos', '⚔', 'epic', 1, () => 'Os mortos-vivos causam o dobro de dano.', (s) => add(s, 'undeadDmg', 1));
 b(W, 'tre10', 'Exército das Trevas', '♛', 'epic', 1, () => 'Todos os golpes marcam os inimigos (não só o 3º).', (s) => add(s, 'markAll', 1));
 // Lista do dono (06/11/2026) — as fáceis (darkkit.js).
@@ -223,19 +223,19 @@ b(W, 'tre11', 'Tambores de Guerra', '♫', 'rare', 1, () => 'Quando a Maga dá o
 b(W, 'tre12', 'Praga', '☣', 'rare', 1, () => 'Quando um inimigo marcado morre, a marca passa para o inimigo mais perto dele.', (s) => add(s, 'dPlague', 1));
 b(W, 'tre13', 'Dízimo', '⚱', 'rare', 1, () => 'No fim da sala, cada morto-vivo que sobrou se desfaz e cura 4 de vida da Maga.', (s) => add(s, 'dTithe', 1));
 b(W, 'tre14', 'Banquete', '❦', 'epic', 1, () => 'Cada inimigo derrubado por um morto-vivo cura 2 de vida da Maga.', (s) => add(s, 'dFeast', 1));
-b(W, 'tre15', 'Pacto de Sangue Sombrio', '⚰', 'rare', 1, () => 'Segurar o ataque gasta 8 de vida para levantar um esqueleto do chão (10 de vida), mesmo sem nenhum inimigo ter morrido.', (s) => add(s, 'dBlood', 1));
+b(W, 'tre15', 'Pacto de Sangue Sombrio', '⚰', 'common', 1, () => 'Segurar o ataque gasta 8 de vida para levantar um esqueleto do chão (10 de vida), mesmo sem nenhum inimigo ter morrido.', (s) => add(s, 'dBlood', 1));
 b(W, 'tre16', 'Rei dos Mortos', '♚', 'epic', 1, () => 'Os mortos-vivos não desmoronam mais quando a sala fica vazia e acompanham a Maga até a sala seguinte.', (s) => add(s, 'dKing', 1));
 // Lista do dono (07/11/2026), parte 2: médias e difíceis (darkkit2.js).
 b(W, 'tre18', 'Cadáver Explosivo', '✹', 'epic', 1, () => 'O golpe forte num morto-vivo aliado faz ele explodir em sombras: 15 de dano em todos os inimigos em volta (raio 3).', (s) => add(s, 'dCorpse', 1));
 b(W, 'tre19', 'Último Suspiro', '☁', 'rare', 1, () => 'Quando um morto-vivo aliado cai, sai dele um fantasma que voa até o inimigo mais perto e marca ele.', (s) => add(s, 'dGhost', 1));
 b(W, 'tre20', 'Guarda-Costas', '⛉', 'rare', 1, () => 'Quando um golpe vai acertar a Maga, o morto-vivo mais perto (até 6 de distância) se joga na frente e leva o golpe no lugar dela. No máximo 1 vez a cada 2 s.', (s) => add(s, 'dGuard', 1));
-b(W, 'tre21', 'Elo de Almas', '∞', 'epic', 1, () => 'Metade do dano que a Maga recebe vai para os mortos-vivos dela (para o que tem mais vida).', (s) => add(s, 'dLink', 1));
+b(W, 'tre21', 'Elo de Almas', '∞', 'epic', 1, () => 'Todo o dano que a Maga recebe vai para os mortos-vivos dela (para o que tem mais vida).', (s) => add(s, 'dLink', 1));
 b(W, 'tre22', 'Pavor', '☹', 'epic', 1, () => 'O 3º golpe faz o inimigo marcado fugir de medo por 2 s (chefes não).', (s) => add(s, 'dFear', 1));
 b(W, 'tre23', 'Possessão', '♆', 'epic', 1, () => 'O golpe forte num inimigo com menos de 25% de vida faz ele passar para o seu lado na hora, sem precisar morrer antes (com metade da vida). Chefes não.', (s) => add(s, 'dPossess', 1));
 b(W, 'tre24', 'Coletora de Almas', '❂', 'epic', 1, () => 'Cada inimigo marcado que morre solta uma alma que fica girando em volta da Maga (até 5). O golpe forte dispara todas as almas nos inimigos mais perto (6 de dano cada).', (s) => add(s, 'dSouls', 1));
 b(W, 'tre25', 'Herança', '⚜', 'epic', 1, () => 'Os mortos-vivos levantam com metade da vida que tinham em vida, com a arma de antes: arqueiro vira arqueiro aliado, e esqueleto com escudo vira guarda que fica do lado da Maga e segura golpes e flechas com o escudo.', (s) => add(s, 'dHeir', 1));
 b(W, 'tre26', 'Gigante de Ossos', '☗', 'epic', 1, () => 'Ao juntar 3 mortos-vivos, eles se fundem num esqueleto gigante, bem mais forte e mais resistente.', (s) => add(s, 'dGiant', 1));
-b(W, 'tre27', 'Mãos da Cova', '✋', 'epic', 1, () => 'Quando um morto-vivo levanta, mãos de esqueleto saem do chão em volta e prendem os inimigos perto (raio 3) por 1,5 s. Chefes não.', (s) => add(s, 'dHands', 1));
+b(W, 'tre27', 'Mãos da Cova', '✋', 'epic', 1, () => 'Quando um morto-vivo levanta, mãos de esqueleto saem do chão em volta e prendem os inimigos perto (raio 3) por 5 s. Chefes não.', (s) => add(s, 'dHands', 1));
 b(W, 'tre28', 'Escuridão', '◐', 'epic', 1, () => 'Com 3 ou mais mortos-vivos em campo (o Gigante conta como 3), a sala escurece e os inimigos erram 1 de cada 3 ataques na Maga.', (s) => add(s, 'dDark', 1));
 b(W, 'tre29', 'Traição', '⚔', 'epic', 1, () => 'O inimigo marcado tem chance de virar contra um aliado dele por 3 s em vez de atacar você (e quem apanha revida nele).', (s) => add(s, 'dBetray', 1));
 b(W, 'tre30', 'Sombra Faminta', '◉', 'rare', 1, () => 'A sombra da Maga no chão morde quem pisar nela: 2 de dano a cada 0,5 s (sem atordoar).', (s) => add(s, 'dShadow', 1));
@@ -253,7 +253,7 @@ b(W, 'gel12', 'Estátua', '♜', 'rare', 1, () => 'Quando um inimigo morre, um c
 b(W, 'gel13', 'Espelho de Gelo', '◇', 'epic', 1, () => 'Inimigo congelado rebate as flechas e magias que batem nele. Dá para se esconder atrás dele.', (s) => add(s, 'iMirror', 1));
 b(W, 'gel14', 'Grudento', '❉', 'rare', 1, () => 'Inimigo que encosta num congelado fica com os pés grudados no gelo por 5 s.', (s) => add(s, 'iSticky', 1));
 b(W, 'gel15', 'Floco Gigante', '❄', 'epic', 1, () => 'Estilhaçar um congelado solta 6 lascas de gelo para todos os lados.', (s) => add(s, 'iFlake', 1));
-b(W, 'gel16', 'Quebra Fatal', '☠', 'epic', 1, () => 'Inimigo com menos de 20% de vida que é congelado se quebra na hora (chefes não).', (s) => add(s, 'iFatal', 1));
+b(W, 'gel16', 'Quebra Fatal', '☠', 'epic', 1, () => 'Inimigo com menos de 50% de vida que é congelado se quebra na hora (chefes não).', (s) => add(s, 'iFatal', 1));
 b(W, 'gel17', 'Pista de Gelo', '⛸', 'rare', 1, () => 'O 3º golpe congela o chão em volta do alvo. Inimigos que entram ali escorregam e andam sem controle.', (s) => add(s, 'iRink', 1));
 b(W, 'gel18', 'Parede de Gelo', '▦', 'epic', 1, () => 'O golpe forte levanta uma parede de gelo na frente da Maga que segura inimigos e flechas por 4 s. Os orbes dela passam.', (s) => add(s, 'iWall', 1));
 b(W, 'gel19', 'Estalagmites', '▲', 'rare', 1, () => 'Estilhaçar um congelado faz estacas de gelo brotarem do chão em volta dele (8 de dano e lentidão).', (s) => add(s, 'iSpikes', 1));
@@ -271,7 +271,7 @@ b(W, 'gel30', 'Tempo Congelado', '⌛', 'epic', 1, () => 'Ter 3 inimigos congela
 
 W = 'mage.fogo';
 b(W, 'fog5', 'Combustão', '✹', 'rare', 2, (n) => `+${n * 35}% de dano em inimigos queimando.`, (s) => add(s, 'vsBurn', 0.35));
-b(W, 'fog7', 'Explosão Maior', '◎', 'rare', 2, (n) => `A explosão (3º golpe) fica ${n * 25}% maior.`, (s) => add(s, 'novaR', 0.25));
+b(W, 'fog7', 'Explosão Maior', '◎', 'rare', 2, (n) => `A explosão (3º golpe) fica ${n * 50}% maior.`, (s) => add(s, 'novaR', 0.5)); // 07/12: 50% / 100%
 b(W, 'fog8', 'Contágio', '☣', 'epic', 1, () => 'Inimigo que morre queimando explode em fogo: 10 de dano e põe fogo em quem estiver perto.', (s) => add(s, 'spreadBurn', 10));
 b(W, 'fog9', 'Coração de Brasa', '✚', 'epic', 1, () => 'Acertar um inimigo queimando cura 1 de vida (no máximo a cada 0,3 s).', (s) => add(s, 'burnHeal', 1));
 b(W, 'fog10', 'Inferno', '☀', 'epic', 1, () => 'A explosão do 3º golpe deixa um círculo de fogo no chão por 3 s que queima quem passar.', (s) => add(s, 'fireField', 1));
@@ -289,15 +289,15 @@ b(W, 'fog21', 'Rastro de Chamas', '≋', 'rare', 1, () => 'Rolar deixa uma trilh
 b(W, 'fog23', 'Liberação Ardente', '⟿', 'epic', 1, () => 'A linha de fogo do 2º golpe vai até a primeira parede e atravessa todos os inimigos no caminho.', (s) => add(s, 'fRelease', 1));
 b(W, 'fog24', 'Filha do Fogo', '✚', 'epic', 1, () => 'Pisar no fogo do chão (Inferno, Rastro de Chamas, lava, barril) cura a Maga: 2 de vida a cada 0,5 s.', (s) => add(s, 'fChild', 1));
 b(W, 'fog25', 'Anel de Chamas', '◌', 'epic', 1, () => 'Depois da explosão do 3º golpe, 3 bolas de fogo ficam girando em volta da Maga por 3 s, queimando quem encostar.', (s) => add(s, 'fRing', 1));
-b(W, 'fog27', 'Chama Interior', '♥', 'epic', 1, () => 'Quanto menos vida a Maga tiver, maior fica a explosão do 3º golpe (até +90%).', (s) => add(s, 'fInner', 1));
-b(W, 'fog28', 'Sopro do Dragão', '»', 'epic', 1, () => 'O sopro de fogo do 1º golpe do combo alcança o dobro da distância.', (s) => add(s, 'fDragon', 1));
+b(W, 'fog27', 'Chama Interior', '♥', 'rare', 1, () => 'Quanto menos vida a Maga tiver, maior fica a explosão do 3º golpe (até +90%).', (s) => add(s, 'fInner', 1));
+b(W, 'fog28', 'Sopro do Dragão', '»', 'rare', 1, () => 'O sopro de fogo do 1º golpe do combo alcança o dobro da distância.', (s) => add(s, 'fDragon', 1));
 b(W, 'fog29', 'Salamandra', '∿', 'epic', 1, () => 'Uma salamandra de fogo segue a Maga e cospe fogo nos inimigos que já estão queimando.', (s) => add(s, 'fSala', 1));
 b(W, 'fog30', 'Cinzas', '✧', 'epic', 1, () => 'Cada inimigo que morre queimando deixa uma brasa para a Maga. Com 10 brasas, o próximo golpe forte vira uma explosão gigante (raio ×2,2 e dano ×3).', (s) => add(s, 'fAsh', 1));
 
 // ---------------- Ladino ----------------
 W = 'rogue.adagas';
 b(W, 'ada5', 'Golpe Cruel', '☠', 'rare', 2, (n) => `Críticos causam +${n * 50}% de dano (${n1(2 + n * 0.5)}× em vez de 2×).`, (s) => add(s, 'critDmg', 0.5));
-b(W, 'ada6', 'Sangue Frio', '❄', 'rare', 1, () => 'Cada crítico deixa os golpes 25% mais rápidos por 2 s.', (s) => add(s, 'critHaste', 0.25));
+b(W, 'ada6', 'Sangue Frio', '❄', 'rare', 1, () => 'Cada crítico deixa os golpes 25% mais rápidos por 4 s.', (s) => add(s, 'critHaste', 0.25));
 b(W, 'ada7', 'Hemorragia', '♦', 'rare', 2, (n) => `${n * 20}% de chance por golpe de somar 1 de sangramento.`, (s) => add(s, 'bleedHit', 0.2));
 b(W, 'ada8', 'Dança das Lâminas', '»', 'epic', 1, () => 'Depois de rolar, os golpes saem sempre críticos por 1,5 s.', (s) => add(s, 'dodgeCrit', 1));
 b(W, 'ada9', 'Vampiro', '✚', 'epic', 1, () => 'Cada crítico cura 3 de vida.', (s) => add(s, 'critHeal', 3));
@@ -306,16 +306,16 @@ b(W, 'ada10', 'Mil Cortes', '✶', 'epic', 1, () => 'Cada crítico corta de novo
 b(W, 'ada11', 'Bomba de Fumaça', '☁', 'epic', 1, () => 'Rolar solta uma nuvem de fumaça. Os inimigos perdem o Ladino de vista por 1,5 s e ficam procurando (no máximo a cada 3 s; chefes não).', (s) => add(s, 'dSmoke', 1));
 b(W, 'ada12', 'Substituição', '♙', 'epic', 1, () => 'Ao tomar um golpe, o Ladino some e no lugar fica um boneco de palha. Ele reaparece 3 passos para trás, e os inimigos continuam batendo no boneco por 2 s (1 vez a cada 10 s).', (s) => add(s, 'dSub', 1));
 b(W, 'ada13', 'Sumir no Abate', '◌', 'rare', 1, () => 'Ao derrotar um inimigo, o Ladino fica invisível por 1 s e ninguém ataca ele.', (s) => add(s, 'dVanish', 1));
-b(W, 'ada14', 'Areia nos Olhos', '⁂', 'rare', 1, () => 'O golpe forte cega o inimigo por 2 s: ele ataca a esmo e erra.', (s) => add(s, 'dSand', 1));
+b(W, 'ada14', 'Areia nos Olhos', '⁂', 'rare', 1, () => 'O golpe forte cega o inimigo por 4 s: ele ataca a esmo e erra.', (s) => add(s, 'dSand', 1));
 b(W, 'ada15', 'Execução Silenciosa', '†', 'epic', 1, () => 'Atacar pelas costas um inimigo com menos de 30% de vida derrota ele na hora (chefes não).', (s) => add(s, 'dExec', 1));
-b(W, 'ada16', 'Passo das Sombras', '☾', 'epic', 1, () => 'Rolar na direção de um inimigo leva o Ladino direto para as costas dele. (Não vem junto com a Cambalhota Cortante.)', (s) => add(s, 'dShadow', 1));
+b(W, 'ada16', 'Passo das Sombras', '☾', 'rare', 1, () => 'Rolar na direção de um inimigo leva o Ladino direto para as costas dele. (Não vem junto com a Cambalhota Cortante.)', (s) => add(s, 'dShadow', 1));
 b(W, 'ada19', 'Adaga Cravada', '⚔', 'epic', 1, () => 'O golpe forte deixa uma adaga cravada no inimigo. Cada golpe seguinte nele gira a adaga e machuca de novo. Quando ele morre, a adaga volta para o Ladino.', (s) => add(s, 'dStuck', 1));
 b(W, 'ada20', 'Leque de Facas', '✺', 'rare', 1, () => 'O golpe forte solta facas curtas para todos os lados, em volta do Ladino.', (s) => add(s, 'dFan', 1));
 b(W, 'ada21', 'Lâminas Voadoras', '❂', 'epic', 1, () => 'Duas adagas fantasmas ficam girando em volta do Ladino e cortam quem chega perto.', (s) => add(s, 'dOrbit', 1));
 b(W, 'ada22', 'Cortar Flechas', '➶', 'rare', 1, () => 'Atacando, o Ladino corta no ar as flechas e magias que chegarem perto, de qualquer lado e durante o golpe inteiro.', (s) => add(s, 'dCut', 1));
-b(W, 'ada24', 'Desarmar', '⚒', 'epic', 1, () => 'O golpe forte arranca a arma do esqueleto. Desarmado, ele só consegue empurrar (chefes não).', (s) => add(s, 'dDisarm', 1));
+b(W, 'ada24', 'Desarmar', '⚒', 'rare', 1, () => 'O golpe forte arranca a arma do esqueleto. Desarmado, ele só consegue empurrar (chefes não).', (s) => add(s, 'dDisarm', 1));
 b(W, 'ada25', 'Bolsos Fundos', '⚱', 'rare', 1, () => 'Inimigos derrotados às vezes deixam um frasco no chão (veneno, fumaça ou fogo). Pegar o frasco passa o efeito para o próximo golpe.', (s) => add(s, 'dFlask', 1));
-b(W, 'ada26', 'Marca da Morte', '◎', 'epic', 1, () => 'O golpe forte marca o inimigo (+30% de dano nele). Ao derrotar o marcado, a marca pula sozinha para o inimigo mais perto. O Ladino vai caçando um por um.', (s) => add(s, 'dMark', 1));
+b(W, 'ada26', 'Marca da Morte', '◎', 'rare', 1, () => 'O golpe forte marca o inimigo (+30% de dano nele). Ao derrotar o marcado, a marca pula sozinha para o inimigo mais perto. O Ladino vai caçando um por um.', (s) => add(s, 'dMark', 1));
 b(W, 'ada28', 'Golpe de Misericórdia', '☠', 'epic', 1, () => 'Inimigos com pouca vida ganham uma caveira em cima da cabeça. O golpe forte perto de um deles faz uma execução que derrota na hora e cura 5 de vida.', (s) => add(s, 'dMercy', 1));
 b(W, 'ada29', 'Veneno Paralisante', '≈', 'rare', 1, () => 'As adagas envenenam. A cada 5 acertos no mesmo inimigo, ele fica paralisado por 1 s.', (s) => add(s, 'dPara', 1));
 b(W, 'ada30', 'Veneno de Cobra', '∿', 'epic', 1, () => 'As adagas envenenam. O inimigo envenenado que morre solta uma nuvem de veneno que pega os vizinhos.', (s) => add(s, 'dCobra', 1));
@@ -342,37 +342,37 @@ b(W, 'kun25', 'Pegada Heroica', '✚', 'rare', 1, () => 'Pegar uma kunai no ar c
 b(W, 'kun26', 'Passar a Corrente', '⇉', 'epic', 1, () => 'Ao pegar uma kunai no ar, a corrente dela passa também para as outras kunais da mão (a próxima arremessada já sai com ela).', (s) => add(s, 'kPass', 1));
 b(W, 'kun27', 'Kunai Fantasma', '◌', 'rare', 1, () => 'Quando uma kunai cai no chão, uma cópia fantasma dela voa sozinha até o inimigo mais perto.', (s) => add(s, 'kGhost', 1));
 b(W, 'kun28', 'Sanguessuga', '♥', 'epic', 1, () => 'A kunai crava no inimigo (uma por vez) e vai sugando a vida dele para o Ladino (2 de dano e cura 1 por segundo) até ser pega de volta: chegue perto dele.', (s) => add(s, 'kLeech', 1));
-b(W, 'kun29', 'Mãos Vazias', '○', 'epic', 1, () => 'Com todas as kunais arremessadas, o Ladino rola o dobro da distância e os inimigos de longe perdem ele de vista.', (s) => add(s, 'kEmpty', 1));
+b(W, 'kun29', 'Mãos Vazias', '○', 'rare', 1, () => 'Com todas as kunais arremessadas, o Ladino rola o dobro da distância e os inimigos de longe perdem ele de vista.', (s) => add(s, 'kEmpty', 1));
 
 W = 'rogue.garras';
 b(W, 'gar4', 'Ferida Aberta', '♦', 'common', 2, (n) => `+${n * 30}% de dano em inimigos sangrando.`, (s) => add(s, 'vsBleed', 0.3));
 b(W, 'gar5', 'Dilacerar', '✠', 'rare', 2, (n) => `O 5º golpe soma +${n} de sangramento a mais (total: ${1 + n}).`, (s) => add(s, 'bleedH', 1));
 b(W, 'gar6', 'Arranhão', '⁘', 'rare', 2, (n) => `${n * 15}% de chance por golpe de somar 1 de sangramento.`, (s) => add(s, 'bleedHit', 0.15));
 b(W, 'gar7', 'Hemofilia', '☠', 'rare', 2, (n) => `Cada sangramento tira ${1 + n} de vida em vez de 1.`, (s) => add(s, 'bleedDmg', 1));
-b(W, 'gar8', 'Caçador', '✚', 'epic', 1, () => 'Acertar um inimigo sangrando cura 1 de vida (no máximo a cada 0,3 s).', (s) => add(s, 'bleedHeal', 1));
+b(W, 'gar8', 'Caçador', '✚', 'rare', 1, () => 'Acertar um inimigo sangrando cura 1 de vida (no máximo a cada 0,3 s).', (s) => add(s, 'bleedHeal', 1));
 b(W, 'gar9', 'Garras Duplas', '⚔', 'epic', 1, () => 'Cada acerto tem 25% de chance de um 2º arranhão com metade do dano.', (s) => add(s, 'twiceChance', 0.25));
 // Lista do dono (07/11/2026) — clawkit.js / clawprops.js.
 b(W, 'gar11', 'Investida do Leão', '⤳', 'epic', 1, () => 'Apertar ataque e rolamento juntos: o Ladino cruza os braços, some e reaparece à frente (a distância de um rolamento), cortando todos os inimigos no caminho. Recarga de 10 s.', (s) => add(s, 'cLion', 1));
-b(W, 'gar12', 'Rugido', '☊', 'rare', 1, () => 'O 5º golpe solta um rugido que faz os inimigos em volta fugirem de medo por 1,5 s (chefes não).', (s) => add(s, 'cRoar', 1));
+b(W, 'gar12', 'Rugido', '☊', 'common', 1, () => 'O 5º golpe solta um rugido que faz os inimigos em volta fugirem de medo por 1,5 s (chefes não).', (s) => add(s, 'cRoar', 1));
 b(W, 'gar13', 'Montaria', '♞', 'epic', 1, () => 'O golpe forte num chefe ou num inimigo grande faz o Ladino pular nas costas dele e ficar arranhando sem parar até ser jogado longe (rolar pula fora).', (s) => add(s, 'cMount', 1));
 b(W, 'gar14', 'Revide', '↺', 'epic', 1, () => 'Ao tomar dano, o Ladino some, reaparece atrás de quem bateu e o executa (chefes: o triplo do dano de um golpe). Fica 1 s sem tomar dano.', (s) => add(s, 'cRevenge', 1));
 b(W, 'gar15', 'Cair de Pé', '⇡', 'rare', 1, () => 'Ser empurrado ou derrubado não atordoa o Ladino. Ele cai de pé e já ataca.', (s) => add(s, 'cLand', 1));
 b(W, 'gar18', 'Morte Dolorosa', '✟', 'rare', 1, () => 'Inimigos sangrando também perdem vida pelo sangramento a cada 3 s, mesmo sem atacar.', (s) => add(s, 'cAgony', 1));
-b(W, 'gar19', 'Contágio de Sangue', '⁂', 'epic', 1, () => 'O 5º golpe passa os sangramentos do alvo para os inimigos em volta dele.', (s) => add(s, 'cSpread', 1));
-b(W, 'gar21', 'Poça de Sangue', '◉', 'rare', 1, () => 'Inimigo sangrando deixa uma poça no chão. Quem pisar nela escorrega, cai e fica no chão por 1,5 s.', (s) => add(s, 'cPuddle', 1));
+b(W, 'gar19', 'Contágio de Sangue', '⁂', 'rare', 1, () => 'O 5º golpe passa os sangramentos do alvo para os inimigos em volta dele.', (s) => add(s, 'cSpread', 1));
+b(W, 'gar21', 'Poça de Sangue', '◉', 'rare', 1, () => 'Inimigo sangrando deixa uma poça no chão. Quem pisar nela escorrega, cai e fica no chão por 4 s.', (s) => add(s, 'cPuddle', 1));
 b(W, 'gar22', 'Marcas de Garra', '≡', 'epic', 1, () => 'O 5º golpe deixa três riscos brilhando no chão que cortam quem passar por cima por 3 s.', (s) => add(s, 'cMarks', 1));
 b(W, 'gar23', 'Cortes de Vento', '≋', 'rare', 1, () => 'O 5º golpe solta 3 cortes de vento curtos para a frente.', (s) => add(s, 'cWind', 1));
 b(W, 'gar24', 'Tigre Fantasma', '❂', 'epic', 1, () => 'A cada combo completo, uma garra fantasma gigante desce do alto em cima do alvo (20 de dano em volta e sangramento).', (s) => add(s, 'cTiger', 1));
 b(W, 'gar25', 'Afiar na Parede', '⚒', 'rare', 1, () => 'Atacar encostado numa parede afia as garras, e os próximos 5 golpes já causam sangramento.', (s) => add(s, 'cWhet', 1));
-b(W, 'gar26', 'Rasgar Escudo', '⛉', 'rare', 1, () => 'Golpes no escudo de um esqueleto rasgam pedaços dele, e no 5º golpe o escudo some.', (s) => add(s, 'cShred', 1));
+b(W, 'gar26', 'Rasgar Escudo', '⛉', 'rare', 1, () => 'Golpes no escudo de um esqueleto rasgam pedaços dele, e no 3º golpe o escudo some.', (s) => add(s, 'cShred', 1));
 b(W, 'gar27', 'Armadilha de Urso', '⊓', 'rare', 1, () => 'A cada 15 s, o Ladino deixa cair uma armadilha de urso no chão. Ela fica lá até um inimigo pisar, e quem pisar fica atordoado por 5 s.', (s) => add(s, 'cTrap', 1));
 b(W, 'gar28', 'Fúria da Fera', '☀', 'epic', 1, () => '10 acertos seguidos sem tomar dano deixam o Ladino imune a dano por 5 s. A contagem só recomeça depois que a imunidade acaba.', (s) => add(s, 'cBeast', 1));
-b(W, 'gar29', 'Sete Vidas', '☥', 'epic', 1, () => 'A primeira vez em cada sala que um golpe deixaria o Ladino com pouca vida, ele se esquiva sozinho e escapa.', (s) => add(s, 'cNine', 1));
+b(W, 'gar29', 'Sete Vidas', '☥', 'rare', 1, () => 'A primeira vez em cada sala que um golpe deixaria o Ladino com pouca vida, ele se esquiva sozinho e escapa.', (s) => add(s, 'cNine', 1));
 b(W, 'gar30', 'Matilha', '☫', 'epic', 1, () => 'Inimigo que morre sangrando solta um lobo fantasma que luta ao lado do Ladino por 5 s: combo de 3 garradas e, se o alvo estiver longe, pulo com mordida.', (s) => add(s, 'cPack', 1));
 
 W = 'rogue.rapieira';
 b(W, 'rap7', 'Golpe Traiçoeiro', '☠', 'rare', 2, (n) => `Ataques pelas costas causam +${n * 50}% de dano.`, (s) => add(s, 'backDmg', 0.5));
-b(W, 'rap9', 'Duelista', '⇶', 'epic', 1, () => 'As estocadas atravessam e acertam mais 1 inimigo atrás do primeiro.', (s) => add(s, 'pierceMelee', 1));
+b(W, 'rap9', 'Duelista', '⇶', 'common', 1, () => 'As estocadas atravessam e acertam mais 1 inimigo atrás do primeiro.', (s) => add(s, 'pierceMelee', 1));
 // Lista do dono (07/11/2026) — rapkit.js / rapprops.js.
 b(W, 'rap23', 'Assinatura', '✍', 'rare', 1, () => 'O 3º golpe risca uma marca no inimigo. Com 3 marcas, a marca brilha e o inimigo sangra muito.', (s) => add(s, 'rSign', 1));
 b(W, 'rap24', 'Ponto Fraco', '✧', 'epic', 1, () => 'A cada 4 s, um ponto brilhante aparece num inimigo. Estocar ele nesse momento dá um golpe perfeito, que atravessa e atordoa.', (s) => add(s, 'rWeak', 1));
@@ -407,7 +407,7 @@ b(W, 'bes10', 'Disparo Mortal', '☠', 'epic', 1, () => '+25% de chance de crít
 b(W, 'bes12', 'Recarga no Pulo', '⤴', 'rare', 1, () => 'Pegar um virote do chão já dispara ele na hora contra o inimigo mais perto.', (s) => add(s, 'bAuto', 1));
 b(W, 'bes13', 'Eco do Tiro', '≫', 'rare', 1, () => 'Quando o virote mata, um virote fantasma sai sozinho na direção do próximo inimigo (70% do dano).', (s) => add(s, 'bEcho', 1));
 b(W, 'bes16', 'Tiro Acrobático', '↻', 'epic', 1, () => 'Rolar não interrompe a recarga do disparo: a besta continua armando durante a rolagem e atira assim que estiver pronta.', (s) => add(s, 'bRollShot', 1));
-b(W, 'bes17', 'Prego', '⊣', 'epic', 1, () => 'Inimigo empurrado contra a parede pelo virote fica pregado ali por 2 s.', (s) => add(s, 'bNail', 1));
+b(W, 'bes17', 'Prego', '⊣', 'epic', 1, () => 'Inimigo empurrado contra a parede pelo virote fica pregado ali por 4 s.', (s) => add(s, 'bNail', 1));
 b(W, 'bes18', 'Rede', '#', 'epic', 1, () => 'O tiro solta uma rede onde o virote cair, que prende todos os inimigos ali por 2 s.', (s) => add(s, 'bNet', 1));
 b(W, 'bes19', 'Âncora', '⚲', 'rare', 1, () => 'O virote prende o inimigo ao chão por uma corda: por 6 s ele só consegue andar em volta do ponto.', (s) => add(s, 'bAnchor', 1));
 b(W, 'bes20', 'Armadilha de Urso', '⊓', 'rare', 1, () => 'O virote que erra vira uma armadilha no chão, que prende o primeiro inimigo que pisar nela.', (s) => add(s, 'bTrap', 1));
@@ -466,6 +466,12 @@ for (const [k, v] of Object.entries(E1_EXCLUDES)) EXCLUDES[k] = [...(EXCLUDES[k]
 for (const [k, v] of Object.entries(KR_EXCLUDES)) EXCLUDES[k] = [...(EXCLUDES[k] || []), ...v]; // raras do Cavaleiro (krbless.js)
 for (const it of LIST) if (EXCLUDES[it.id]) it.excludes = EXCLUDES[it.id];
 for (const it of LIST) if (it.id === 'w_ele30') it.coop = true; // Choque Amigo: só com 2 heróis
+// 07/12 (pedido do dono): bênçãos de arma tiradas do jogo (o código delas fica, mas nunca aparecem).
+export const REMOVED_BLESSINGS = new Set([
+  'w_kce5', 'w_esp7', 'w_mac20', 'w_mac22', 'w_mac25', 'w_kcf2', 'w_kcf5', 'w_kcf9', 'w_kcl3', 'w_lan22', 'w_kcp2', 'w_kcp4', 'w_mnp27', 'w_mnp30', 'w_caj27', 'w_tre30', 'w_tre18', 'w_tre22', 'w_gel25', 'w_gel28', 'w_fog21', 'w_fog24', 'w_rca1', 'w_rca9', 'w_ada15', 'w_rck1', 'w_kun7', 'w_kun15', 'w_kun21', 'w_kun24', 'w_kun14', 'w_kun17', 'w_kun19', 'w_kun26', 'w_rcg3', 'w_gar15', 'w_rcr9', 'w_rap25', 'w_rap24', 'w_rap33', 'w_rcb8', 'w_bes12', 'w_bes18',
+]);
+for (let i = LIST.length - 1; i >= 0; i--) if (REMOVED_BLESSINGS.has(LIST[i].id)) LIST.splice(i, 1);
+for (const it of LIST) if (it.excludes) it.excludes = it.excludes.filter((id) => !REMOVED_BLESSINGS.has(id));
 export const WEAPON_BLESSINGS = LIST;
 export const weaponKey = (hero) => `${hero.id}.${hero.weaponId}`;
 

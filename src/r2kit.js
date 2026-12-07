@@ -104,7 +104,7 @@ export class R2Kit {
 
   // ---------- Barreira rebateu um tiro: Defesa Ardente ----------
   onReflect(p, a) {
-    if (!W(p).r2Ardente || !wpn(p, 'mage', 'fogo')) return;
+    if (!(W(p).r2Ardente && wpn(p, 'mage', 'fogo')) && !(W(p).flameShield && p.heroId === 'knight')) return; // + Escudo Flamejante (07/12)
     a.r2Fire = true;
     this.c.vfx.sparks(v3(a.x, 1.3, a.z), 0xff7a2a, 12);
     // o tiro fica alaranjado
@@ -113,9 +113,10 @@ export class R2Kit {
   }
   // O tiro rebatido acertou alguém.
   onReflectHit(a, e) {
-    if (!a.r2Fire || !e.alive || !this.c.fire2) return;
+    if (!a.r2Fire || !e.alive) return;
     const p = a.by, A = R2.ardente;
-    this.c.fire2.ignite(e, p, A.dps * (p && p.stats ? p.stats.damageMul : 1), A.t);
+    if (this.c.fire2) this.c.fire2.ignite(e, p, A.dps * (p && p.stats ? p.stats.damageMul : 1), A.t);
+    else { e.burn = A.t; e.burnDps = A.dps * (p && p.stats ? p.stats.damageMul : 1); e.burnTick = 0.5; e.burnBy = p; }
     this.c.vfx.sparks(v3(e.position.x, 1.2, e.position.z), 0xff7a2a, 12);
     this.c.text.add('Queimando!', e.position, 'crit', 2.8);
     this.log({ type: 'r2ArdenteHit', enemy: e });
@@ -233,6 +234,7 @@ export class R2Kit {
             const base = (p.hero.combo[0] && p.hero.combo[0].damage) || 7;
             const r = c.damageEnemy(p, e, { ...THROW, damage: base, r2Knife: true }, k.dx, k.dz);
             c.vfx.sparks(v3(k.x, 1.2, k.z), 0xdfe8ff, 10);
+            if (e.alive && r && r !== 'blocked' && r !== 'immune') { e.bleedStacks = (e.bleedStacks || 0) + 1; e.bleedBy = p; c.text.add(e.bleedStacks > 1 ? `Sangramento ×${e.bleedStacks}` : 'Sangrando!', e.position, 'bleed', 3.0); } // Proficiência: a adaga cravada faz sangrar (07/12)
             if (e.alive && r !== 'blocked') this.stickIn(k, e);
             else this.ground(k, k.x, k.z);
             this.log({ type: 'r2KnifeHit', enemy: e, r });

@@ -62,7 +62,7 @@ export class KCKit {
     if (w.kcUmDois && ((idx === 1 && s.hits[0].has(e)) || (w.kcUmDois >= 3 && idx === 2 && s.hits[0].has(e) && s.hits[1].has(e)))) crit = true;
     if (w.kcSeq && s.seqN > 0) mul *= 1 + KC.sequencia.per * s.seqN;
     if (w.kcBoxe && s.boxe) { crit = true; s.boxeUse = true; }
-    if (w.kcNos && step.heavy && s.nos >= 1) { mul *= 2; s.nosUse = true; }
+    if (w.kcNos && s.nos >= 1) { mul *= 2; s.nosUse = true; } // 07/12: qualquer golpe (antes só o forte)
     return { mul, crit };
   }
 

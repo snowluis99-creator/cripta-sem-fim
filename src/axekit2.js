@@ -66,7 +66,16 @@ function hideParts(e, re) {
 }
 
 // ---------- Depois do dano ----------
+// Estilhaços de Escudo (07/12: no 1º golpe do combo, mesmo batendo no escudo). true = quebrou.
+export function axeShards(c, p, e, step, nx, nz) {
+  if (!p || !isAxe(p) || !W(p).shieldShards || step !== p.hero.combo[0]) return false;
+  if (!e.alive || !e.data.shield || e.shieldBroken || e.data.boss) return false;
+  c.breakEnemyShield(e, nx, nz, p);
+  return true;
+}
+
 export function axe2OnHit(c, p, e, step, died, nx, nz) {
+  if (!died) axeShards(c, p, e, step, nx, nz);
   if (!isAxe(p) || !step.heavy) return;
   const w = W(p);
   if (died) {
@@ -75,7 +84,6 @@ export function axe2OnHit(c, p, e, step, died, nx, nz) {
   }
   if (!e.alive) return;
   if (w.dismember && !e.data.boss && !e.disarmed) dismember(c, p, e, nx, nz);
-  if (w.shieldShards && e.data.shield && !e.shieldBroken && !e.data.boss) c.breakEnemyShield(e, nx, nz, p);
 }
 
 // Desmembrar: o braço da arma cai; ele perde as habilidades e só tenta morder.

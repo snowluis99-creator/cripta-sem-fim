@@ -13,7 +13,7 @@ export const KC = {
   brasao: [3, 6, Infinity],         // bloqueios recuperados ao entrar na sala
   fio: [0.4, 0.8, 1.5],             // 3º golpe no mesmo inimigo dos 2 primeiros
   grito: { t: [1, 2, 3], r: 5 },    // medo em volta
-  espelho: [0.25, 0.5, 1.0],        // chance de devolver a flecha bloqueada
+  espelho: [0.33, 0.66, 1.0],      // 33/66/100% (07/12)        // chance de devolver a flecha bloqueada
   cacador: [0.4, 0.8, 1.2],         // dano em arqueiros e magos
   // Machado
   ventos: { n: 4, t: 2, h: 1.6 },   // giro que acerta 4 de uma vez: levanta por 2 s
@@ -55,7 +55,7 @@ export const KC = {
   nos: [0.1, 0.2, 0.3],
   empurra: [4, 8, 12],
   ringue: { speed: 24, h: 2.2, after: 1 },
-  campeao: { spd: [0.3, 0.5, 0.8], n: 3, win: 4, t: 3 },
+  campeao: { spd: [0.3, 0.5, 0.8], n: 1, win: 4, t: 3 }, // 07/12: basta 1 abate
 };
 export const lv = (arr, n) => arr[Math.min(arr.length, Math.max(1, n | 0)) - 1];
 
@@ -114,9 +114,9 @@ export function addKnightCommon(b, add) {
   b(W, 'kcp3', 'Esquiva de Boxe', '↶', 'common', 3, (n) => ['Rolar perto de um inimigo que está atacando deixa o próximo soco crítico.', 'Rolar perto de um inimigo que está atacando deixa o próximo soco crítico e cura 3.', 'Rolar perto de um inimigo que está atacando deixa o próximo soco crítico, cura 3 e atordoa.'][n - 1], k('kcBoxe'));
   b(W, 'kcp4', 'Nocaute', '✊', 'common', 3, (n) => `O golpe forte arremessa e derrota o inimigo comum que ficar com menos de ${pc(KC.nocaute[n - 1])} da vida.`, k('kcNocaute'));
   b(W, 'kcp5', 'Cotovelada', '↩', 'common', 3, (n) => `Ser acertado por trás dispara uma cotovelada automática de ${KC.cotovelada[n - 1]} de dano.`, k('kcCotovelo'));
-  b(W, 'kcp6', 'Sangue nos Nós', '♥', 'common', 3, (n) => `Cada inimigo derrotado enche ${pc(KC.nos[n - 1])} de uma barra. Cheia, o próximo golpe forte causa o dobro.`, k('kcNos'));
+  b(W, 'kcp6', 'Sangue nos Nós', '♥', 'common', 3, (n) => `Cada inimigo derrotado enche ${pc(KC.nos[n - 1])} de uma barra. Cheia, o próximo golpe causa o dobro.`, k('kcNos'));
   b(W, 'kcp7', 'Empurra-Empurra', '⇄', 'common', 3, (n) => `Inimigos empurrados pelo soco que batem em outros causam ${KC.empurra[n - 1]} de dano em ambos.`, k('kcEmpurra'));
   b(W, 'kcp8', 'Ringue', '▢', 'common', 1, () => 'Rolar contra uma parede te joga até a parede do outro lado (sem tomar dano no trajeto nem por 1 s ao aterrissar).', k('kcRingue'));
-  b(W, 'kcp9', 'Campeão', '♛', 'common', 3, (n) => `Derrotar 3 inimigos em 4 s deixa os socos ${pc(KC.campeao.spd[n - 1])} mais rápidos por 3 s.`, k('kcCampeao'));
+  b(W, 'kcp9', 'Campeão', '♛', 'common', 3, (n) => `Derrotar um inimigo deixa os socos ${pc(KC.campeao.spd[n - 1])} mais rápidos por 3 s.`, k('kcCampeao'));
   b(W, 'kcp10', 'Gancho de Esquerda', '↪', 'common', 1, () => 'O chute (3º golpe) puxa o inimigo para perto em vez de empurrar, para emendar o golpe forte.', k('kcGancho'));
 }

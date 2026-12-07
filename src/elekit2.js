@@ -569,11 +569,14 @@ export class EleKit {
     const a = { x: x0, z: z0 }, b = { x: p.position.x, z: p.position.z };
     c.vfx.lightning(v3(x0, 1.1, z0), v3(b.x, 1.1, b.z), BLUE, 0.3);
     // Quem estava no caminho leva o choque na hora.
-    let n = 0;
+    let n = 0, first = null, fd = Infinity;
     for (const e of [...c.enemies]) {
       if (!e.targetable || segDist(e.position.x, e.position.z, a, b) > e.data.radius + 0.6) continue;
+      const along = (e.position.x - x0) * dx + (e.position.z - z0) * dz;
+      if (along < fd) { fd = along; first = e; }
       if (this.zap(p, e, D.hit, dx, dz, true)) n++;
     }
+    if (first && first.alive && c.mc && c.mc.thunder) c.mc.thunder(p, first); // 07/12: 1 marca do trovão no 1º atravessado
     // Rastro no chão.
     const m = new THREE.Mesh(LINE_GEO, addMat(BLUE, 0.7));
     placeSeg(m, a, b, 0.07, D.w);
