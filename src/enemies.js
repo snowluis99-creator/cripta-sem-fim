@@ -14,6 +14,7 @@ import { meleeMove, leadAngle, targetBusy } from './brain.js';
 import { checkPhase } from './necro.js';
 import { voiceState, voiceHit, voiceTick } from './voice.js';
 import { GHOST_STATES, HIDDEN_STATES, setGhost, shadowTick } from './shadow.js';
+import { RIVAL_ENEMIES, rivalTick, crimsonCloth } from './rival.js';
 
 const SKELETON_ANIMS = {
   spawn: 'Skeletons_Awaken_Floor',
@@ -346,6 +347,7 @@ export const ENEMIES = {
     anims: { spawn: 'Spawn_Air', idle: 'Idle_B', walk: 'Running_A', hit: 'Hit_A', death: 'Death_A', block: 'Hit_B' },
   },
 };
+Object.assign(ENEMIES, RIVAL_ENEMIES); // Sala do Duelo: Cavaleiro, Maga e Ladino rivais (rival.js)
 applyDifficulty(ENEMIES); // modo brutal (difficulty.js)
 // Cópia falsa do Ceifador: igual por fora, some com 1 golpe e depois de "life" segundos. Machuca menos.
 ENEMIES.reaperClone = {
@@ -422,6 +424,14 @@ export class Enemy {
       if (tx) o.material.map = tx; else o.material.color.setHex(data.cloth); // capuz verde vira preto (o rosto fica)
       o.material.needsUpdate = true;
     });
+    // Rival do Duelo: roupa do herói puxada para o vermelho (rosto normal).
+    if (data.crimson) model.traverse((o) => {
+      if (!o.isMesh) return;
+      const tx = o.material.map && crimsonCloth(o.material.map);
+      o.material = o.material.clone();
+      if (tx) o.material.map = tx; else o.material.color.multiply(new THREE.Color(0xd06070));
+      o.material.needsUpdate = true;
+    });
     this.weapons = [];
     if (data.weapons.right) this.weapons.push(attachWeapon(model, 'handslot.r', data.weapons.right));
     if (data.weapons.alt) { this.altWeapon = attachWeapon(model, 'handslot.r', data.weapons.alt); this.weapons.push(this.altWeapon); } // besta (Contrabandista)
@@ -462,7 +472,7 @@ export class Enemy {
   get alive() { return this.state !== 'dead'; }
   // Pode ser acertado? (enquanto levanta do chão, só no fim da animação)
   // Imune: o Rei Skullbone indo para o meio da sala montar a Lâmina dos Mortos (pedido do dono).
-  get immune() { return this.state === 'spinMove'; }
+  get immune() { return this.state === 'spinMove' || this.state === 'rdodge'; } // rdodge: rival do Duelo esquivando
   // Bolha brilhante em volta enquanto está imune.
   updateImmuneFx(dt, on = this.immune) {
     if (!on && !this.bubble) return;
@@ -698,6 +708,7 @@ export class Enemy {
     const dist = Math.max(Math.hypot(dx, dz), 0.001);
     const toPlayer = Math.atan2(dx, dz);
     let turn = 0, target = this.facing;
+    if (d.rival && this.alive && rivalTick(this, dt, ctx, dist)) return; // Rival do Duelo: esquiva de lado (rival.js)
 
     switch (this.state) {
       case 'spawn':
@@ -775,7 +786,7 @@ export class Enemy {
     }
     this.anim.update(dt);
     if (this.state === 'cast') raiseRightArm(this);
-    if (d.boss) this.updateImmuneFx(dt);
+    if (d.boss) this.updateImmuneFx(dt, this.state === 'spinMove');
     // Contrabandista: besta na mão quando mira/atira/recarrega ou está longe; adaga de perto.
     if (this.altWeapon && this.alive) {
       const st = this.state, gun = st === 'aim' || st === 'shot' || st === 'reload' || (st !== 'attack' && dist >= (d.dagger ? d.dagger.near : 0) + 0.8);
@@ -784,7 +795,8 @@ export class Enemy {
     }
   }
 
-  startAttack(a = this.data.attack) {
+  startAttack(a) {
+    if (!a) { a = this.data.combo ? this.data.combo[0] : this.data.attack; this.comboI = 0; } // combo (Rival do Duelo): começa pelo 1º golpe
     this.atk = a;
     this.setState('attack');
     this.hitDone = false;
@@ -792,6 +804,18 @@ export class Enemy {
   }
 
   endAttack() {
+    // Combo (Rival do Duelo): emenda o próximo golpe se o alvo ainda está perto.
+    const cb = this.data.combo, tg = this.target;
+    if (cb && this.alive && tg && tg.position && this.atk === cb[this.comboI || 0] && (this.comboI || 0) < cb.length - 1 && tg.state !== 'dead'
+      && Math.hypot(tg.position.x - this.position.x, tg.position.z - this.position.z) < (this.data.attackRange || 2) + 1.4) {
+      this.comboI = (this.comboI || 0) + 1;
+      this.atk = cb[this.comboI];
+      this.hitDone = false;
+      this.t = 0;
+      this.anim.play(this.atk.clip, { once: true, speed: this.atk.speed, restart: true, fade: 0.08 });
+      return;
+    }
+    this.comboI = 0;
     this.releaseToken();
     const [c0, c1] = this.data.cooldown;
     this.cooldown = c0 + Math.random() * (c1 - c0);

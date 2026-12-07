@@ -575,6 +575,7 @@ export class Player {
   }
 
   die() {
+    if (this.duelSpare && this.duelSpare(this)) return; // Sala do Duelo: perder o duelo não mata (run.duelLost)
     if (!this.e1Dying && e1Die(this)) return; // Levante (Manopla, épica): tela preta e o botão de ataque
     if (this.stats.phoenix > 0) {
       // Coração de Fênix: volta com metade da vida.

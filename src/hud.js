@@ -212,7 +212,7 @@ export class Hud {
   // Minimapa: as salas do andar em fila (visitadas com ícone, a atual em destaque, as próximas vazias).
   setMinimap(history, total, current, floorNum = 1) {
     this.mm = [history.slice(), total, current, floorNum]; // co-op: vai para o outro computador
-    const ICON = { blessing: '✦', gold: '●', potion: '♥', ult: '★', treasure: '▣', merchant: '$', rest: '☾', elite: '☠', boss: '♛', smuggler: '⚿' };
+    const ICON = { blessing: '✦', gold: '●', potion: '♥', ult: '★', treasure: '▣', merchant: '$', rest: '☾', elite: '☠', boss: '♛', smuggler: '⚿', duel: '⚔' };
     if (!floorNum) { this.mapEl.innerHTML = ''; return; } // 01/12: sem a plaquinha "Taverna"
     let html = `<span class="fl">A${floorNum}</span>`;
     for (let i = 0; i < total; i++) {

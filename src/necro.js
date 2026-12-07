@@ -173,10 +173,10 @@ export function checkPhase(e, combat) {
   e.setState('rage');
   e.vel.set(0, 0, 0);
   e.group.scale.setScalar(from);
-  e.anim.play('Skeletons_Taunt', { once: true, restart: true, speed: 1.1, fade: 0.15 });
+  e.anim.play(e.data.anims.taunt || 'Skeletons_Taunt', { once: true, restart: true, speed: 1.1, fade: 0.15 }); // Rival do Duelo: pose de herói
   combat.cam.shake(0.7);
-  combat.vfx.burst(e.position, 0xa040ff);
-  combat.vfx.smoke(e.position, 0xa040ff, 18);
+  combat.vfx.burst(e.position, ph.color || 0xa040ff);
+  combat.vfx.smoke(e.position, ph.color || 0xa040ff, 18);
   combat.hud.banner(ph.banner, 'big');
   audio.play('boom', e.position.x, e.position.z);
   if (combat.log) combat.log({ type: 'phase', enemy: e, phase: e.phaseIdx + 1 });

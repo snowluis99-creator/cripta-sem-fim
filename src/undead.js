@@ -147,7 +147,7 @@ export function undeadTick(combat, dt) {
       if (!u.alive) continue;
       const foe = combat.enemies.some((o) => !o.undead && o.alive);
       u.idleT = foe ? 0 : (u.idleT || 0) + dt;
-      if (u.idleT > IDLE_CRUMBLE && !u.vassal && !u.bro && !u.skullKing && !u.yeti && !u.pupMar && !darkKeeps(u)) { u.die(); undeadDied(combat, u); } // Vassalo: fica até o fim da sala
+      if (u.idleT > IDLE_CRUMBLE && !u.vassal && !u.bro && !u.skullKing && !u.yeti && !u.pupMar && !u.rivalAlly && !darkKeeps(u)) { u.die(); undeadDied(combat, u); } // Vassalo: fica até o fim da sala
       continue;
     }
     // Marca pulsando em cima da cabeça.

@@ -8,6 +8,7 @@ import { buildWeapon, attachWeapon } from './characters.js';
 import { getClip } from './animation.js';
 import { tickWeaponFx } from './weaponfx.js';
 import { smugglerFigure, keyModel, padlockModel, nestWithEgg } from './smuggler.js';
+import { duelIcon } from './rival.js';
 
 export const REWARD_MODELS = [
   'dungeon/coin_stack_medium.gltf', 'dungeon/coin_stack_small.gltf', 'dungeon/bottle_B_green.gltf',
@@ -125,6 +126,7 @@ export function iconFor(kind) {
     case 'exit': g.add(model('dungeon/keyring.gltf', 1.1), glow(0xffffff, 1.8)); break;
     case 'smuggler': g.add(smugglerFigure(0.8)); break; // Sala Perdida dos Clandestinos
     case 'nest': g.add(keyModel(1.3)); break; // saída com cadeado (Clandestinos)
+    case 'duel': g.add(duelIcon()); break; // Sala do Duelo: espadas cruzadas
     default: g.add(glow(0xffffff, 1.5));
   }
   g.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });

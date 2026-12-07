@@ -25,7 +25,7 @@ import { Ui } from './ui.js';
 import { Run, PLAYER_COLORS } from './run.js';
 import { REWARD_MODELS, ownerRing } from './rewards.js';
 import { SMUGGLER_MODELS } from './smuggler.js';
-import { smugglerNode } from './dungeon/generator.js';
+import { smugglerNode, duelNode } from './dungeon/generator.js';
 import { SWORD_MODELS } from './swordskins.js';
 import { MERCHANT_MODELS } from './merchant.js';
 import { PROJECTILE_MODELS } from './projectiles.js';
@@ -492,6 +492,9 @@ async function start() {
       if (ui.modal) ui.pick(0);
     };
   };
+  // Sala do Duelo (teste): Alt + F1, ou window.__duel('knight' | 'mage' | 'rogue') no console com o modo debug.
+  const goDuel = (cls) => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; run.go(duelNode(base.level ?? 2, run.floorNum, cls)); };
+  window.__duel = (cls = null) => { if (DEBUG && run.built && !run.inTavern && !run.transition) goDuel(cls); };
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyI') { DEBUG = !DEBUG; showDebug(); e.preventDefault(); return; }
     if (!DEBUG || mode === 'client') return;
@@ -508,6 +511,7 @@ async function start() {
     if (e.code === 'F1') e.preventDefault();
     if (e.code === 'F1' && e.shiftKey) run.pets.debugGrow();
     else if (e.code === 'F1' && e.ctrlKey) { if (run.built && !run.inTavern && !run.transition) run.go({ kind: 'nest', room: 'ninho', label: 'Cadeado' }); }
+    else if (e.code === 'F1' && e.altKey) { if (run.built && !run.inTavern && !run.transition && !run.coop) goDuel(null); } // Alt + F1 = Sala do Duelo (rival sorteado)
     else if (e.code === 'F1' && run.built && !run.inTavern && !run.transition) {
       const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first;
       run.go(smugglerNode(base.level ?? 2, base.waves || run.floor.first.waves, run.floorNum));

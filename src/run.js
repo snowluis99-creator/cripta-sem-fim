@@ -24,6 +24,7 @@ import { undeadDied } from './undead.js';
 import { makeEnemyDummies } from './prewarm.js';
 import { padlockOpen, eggShards, shakeEgg, eggColor } from './smuggler.js';
 import { Pets } from './pets.js';
+import { rivalData, RIVAL_CLASSES, RIVAL_TYPE, RIVAL_NAME, RIVAL_SHORT, DUEL, rivalAura, CRIMSON } from './rival.js';
 
 const PRICES = { potion: 150 };
 const GOLD_REWARD = [600, 600]; // sala do ouro
@@ -109,6 +110,7 @@ export class Run {
     this.pendingChoice = null;
     this.doorAsk = null;
     this.hired = false;       // mercador contratado para a próxima luta de chefe
+    this.rivalAlly = null;    // Duelo vencido: o rival ajuda na próxima luta de chefe
     this.banked = false;
     for (const p of this.players) { this.equipSaved(p); p.reset(0, 0); }
     this.pets.reset(); // pet só dura a descida
@@ -138,7 +140,8 @@ export class Run {
     this.inTavern = false;
     this.floorNum = 1;
     this.victoryTimer = 0;
-    this.floor = generateFloor(1);
+    this.floor = generateFloor(1, Math.random, { coop: this.coop });
+    this.rivalAlly = null;
     this.step = 0;            // quantas salas já passou
     this.history = [];        // tipos das salas visitadas (minimapa)
     this.startTime = performance.now();
@@ -178,6 +181,7 @@ export class Run {
   // ---------- Montar uma sala ----------
   enter(node, instant = false) {
     this.clearRoom();
+    this.endDuel();
     this.node = node;
     this.doorsOpen = false;
     this.cleared = !node.waves; // névoa da sala (atmos.js): some quando a luta acaba
@@ -279,8 +283,10 @@ export class Run {
     if (node.kind === 'tavern') this.tavern.build((p) => this.addPickup(p), this.world, this.player.heroId, (h) => ownsHero(save.data.ups, h));
     if (node.kind === 'smuggler') this.startSmuggler(built);
     if (node.kind === 'nest') this.startNest(built);
+    if (node.kind === 'duel') this.startDuel(built, node);
+    if ((node.kind === 'boss' || node.kind === 'elite') && this.rivalAlly) this.addRivalAlly(built);
     if (node.kind !== 'tavern') this.pets.enterRoom(built, node); // pets entram junto (e crescem a cada sala)
-    if (!this.waves.active && node.kind !== 'nest') this.openDoors(false); // salas sem combate: pode sair quando quiser (Ninho: depois do ovo)
+    if (!this.waves.active && node.kind !== 'nest' && node.kind !== 'duel') this.openDoors(false); // salas sem combate: pode sair quando quiser (Ninho: depois do ovo)
   }
 
   // ---------- Sala Perdida dos Clandestinos ----------
@@ -334,6 +340,152 @@ export class Run {
     padlockOpen(p, this.vfx, () => { this.removePickup(p); });
     this.lockOpen = true;
     this.timers.push({ t: 0.7, fn: () => { if (this.node && this.node.kind === 'smuggler') this.checkDoors(); } });
+  }
+
+  // ---------- Sala do Duelo (X1) ----------
+  // Grade cai na entrada; o rival (Cavaleiro, Maga ou Ladino, sorteado) cai do alto do outro lado com o mesmo
+  // número de bênçãos do herói. Pets ficam assistindo. A recompensa só vem depois, e só para quem vencer.
+  startDuel(built, node) {
+    const p = this.player;
+    const cls = node.rival || RIVAL_CLASSES[Math.floor(Math.random() * RIVAL_CLASSES.length)];
+    const n = Object.values(p.blessings || {}).reduce((a, b) => a + (b || 0), 0);
+    const { data, moves } = rivalData(cls, n);
+    data.name = `${RIVAL_SHORT[cls]} · ${n} ${n === 1 ? 'bênção' : 'bênçãos'}`;
+    const F = FLOORS[this.floorNum] || FLOORS[1];
+    this.duel = { cls, n, data, moves, phase: 'intro', t: 0, e: null, done: false, built, hpScale: F.hp * (1 + (node.level || 0) * 0.04), dmgScale: F.dmg };
+    this.cleared = false;
+    this.pets.bench = true;
+    p.duelSpare = (pl) => this.duelLost(pl);
+    built.liftGate();
+    this.timers.push({ t: 0.55, fn: () => {
+      if (this.built !== built) return;
+      built.dropGate(() => {
+        audio.play('clang', built.entrance.x, built.entrance.z + 2);
+        this.cam.shake(0.45);
+        this.vfx.dust(new THREE.Vector3(built.entrance.x, 0, built.entrance.z + 2), new THREE.Vector3(0, 0, -1), 12);
+      });
+    } });
+  }
+
+  updateDuel(dt) {
+    const D = this.duel;
+    if (!D || !this.built || D.built !== this.built) return;
+    D.t += dt;
+    if (D.phase === 'intro' && D.t >= 1.2) {
+      const b = this.built, z = -b.halfD + 5.5;
+      const e = this.combat.spawn(RIVAL_TYPE[D.cls], 0, z, { data: D.data, hpScale: D.hpScale, dmgScale: D.dmgScale, facing: 0 });
+      e.noGrave = true;
+      rivalAura(e);
+      D.e = e; D.phase = 'fight'; D.t = 0;
+      this.hud.showBoss(e);
+      this.hud.banner(`Duelo! ${RIVAL_NAME[D.cls]}`, 'big');
+      this.vfx.burst(new THREE.Vector3(0, 0.2, z), CRIMSON);
+      audio.play('rise', 0, z);
+      this.timers.push({ t: 2.2, fn: () => { if (this.duel === D && D.phase === 'fight') this.hud.banner(D.moves ? `${D.n} bênçãos: ${D.moves} ${D.moves === 1 ? 'golpe novo' : 'golpes novos'}` : 'Sem bênçãos: só o básico', 'small'); } });
+      return;
+    }
+    if (D.phase === 'fight' && D.e && !D.e.alive) this.duelWon();
+    if (D.phase === 'lost' && D.t >= 2.6 && D.e) {
+      const e = D.e;
+      this.vfx.smoke(e.position.clone(), CRIMSON, 16);
+      audio.play('dodge', e.position.x, e.position.z);
+      const i = this.combat.enemies.indexOf(e);
+      if (i >= 0) { e.releaseToken(); this.combat.enemies.splice(i, 1); }
+      this.scene.remove(e.group);
+      D.e = null;
+      this.hud.hideBoss();
+      this.hud.banner('Sem recompensa. A porta se abriu.', 'small');
+      this.openDoors(true);
+    }
+  }
+
+  duelWon() {
+    const D = this.duel;
+    D.phase = 'won'; D.done = true; D.t = 0;
+    this.cleared = true;
+    this.pets.bench = false;
+    this.player.duelSpare = null;
+    this.hud.hideBoss();
+    this.hud.banner('Você venceu o duelo!', 'big');
+    audio.play('clear', null, null);
+    this.rivalAlly = { cls: D.cls, n: D.n, hpScale: D.hpScale, dmgScale: D.dmgScale };
+    const at = this.built.reward, built = this.built;
+    this.timers.push({ t: 1.6, fn: () => {
+      if (this.built !== built) return;
+      const p = this.player;
+      this.ownPickup('blessing', this.spot(at, p), { minRarity: 'rare', color: 0xc27bff, size: 1.2 }, p);
+      this.ownPickup('gold', this.spot(at.clone().add(new THREE.Vector3(3, 0, 0)), p, 0), { amount: 50 + (this.floorNum - 1) * 20 }, p);
+      this.vfx.burst(at, 0xffd36a);
+      this.hud.banner(`${RIVAL_NAME[D.cls]} vai lutar ao seu lado contra o próximo chefe!`, 'small');
+      this.checkDoors();
+    } });
+  }
+
+  // O herói ia cair no duelo: não morre. Fica com 25% da vida, sem recompensa, e o jogo segue.
+  duelLost(pl) {
+    const D = this.duel;
+    if (!D || D.done || D.phase !== 'fight') return false;
+    D.phase = 'lost'; D.done = true; D.t = 0;
+    pl.duelSpare = null;
+    pl.hp = Math.max(1, Math.round(pl.maxHp * DUEL.loseHp));
+    pl.iframes = 4;
+    pl.clearRoll && pl.clearRoll();
+    pl.vel && pl.vel.set(0, 0, 0);
+    pl.setState('hurt');
+    pl.anim.play(pl.hero.anims.hit, { once: true, speed: 0.8, fade: 0.05, restart: true });
+    this.cleared = true;
+    this.pets.bench = false;
+    this.combat.projectiles.clear();
+    this.combat.hazards.clear();
+    const e = D.e;
+    if (e && e.alive) {
+      e.releaseToken();
+      e.passive = true;
+      e.data = { ...e.data, anims: { ...e.data.anims, idle: 'Cheering' } };
+      e.vel.set(0, 0, 0);
+      e.setState('chase');
+      e.anim.play('Cheering', { fade: 0.15, restart: true });
+    }
+    this.hud.hideBoss();
+    this.hud.banner(`${RIVAL_NAME[D.cls]} venceu o duelo…`, 'big');
+    return true;
+  }
+
+  // Sala nova: o que restou do duelo some (rival de pé, pets assistindo, proteção contra a queda).
+  endDuel() {
+    if (!this.duel) return;
+    this.duel = null;
+    this.pets.bench = false;
+    for (const p of this.players) p.duelSpare = null;
+  }
+
+  // Luta de chefe depois de um duelo vencido: o rival cai do alto ao lado do herói e luta junto (uma luta só).
+  addRivalAlly(built) {
+    const r = this.rivalAlly;
+    this.rivalAlly = null;
+    const p = this.player;
+    const { data } = rivalData(r.cls, r.n);
+    const ad = { ...data, name: RIVAL_SHORT[r.cls], boss: false, phases: undefined };
+    const x = built.entrance.x + 2.4, z = built.entrance.z - 2.5;
+    const e = this.combat.spawn(RIVAL_TYPE[r.cls], x, z, { data: ad, undead: p, hpScale: r.hpScale * DUEL.allyHp, dmgScale: r.dmgScale, facing: Math.PI });
+    e.rivalAlly = true; e.noGrave = true; e.noUltCharge = true;
+    rivalAura(e, 0xffd36a);
+    this.rivalHelper = e;
+    this.timers.push({ t: 1.0, fn: () => { if (this.rivalHelper === e && e.alive) this.hud.banner(`${RIVAL_NAME[r.cls]} veio lutar ao seu lado!`, 'small'); } });
+  }
+
+  rivalLeaves() {
+    const e = this.rivalHelper;
+    this.rivalHelper = null;
+    if (!e || !e.alive || !this.combat.enemies.includes(e)) return;
+    this.timers.push({ t: 1.2, fn: () => {
+      const i = this.combat.enemies.indexOf(e);
+      if (i < 0 || !e.alive) return;
+      this.vfx.smoke(e.position.clone(), 0xffd36a, 14);
+      this.combat.enemies.splice(i, 1);
+      this.scene.remove(e.group);
+      this.hud.banner('O rival agradece o duelo e vai embora.', 'small');
+    } });
   }
 
   // ---------- O Ninho Escondido ----------
@@ -441,6 +593,7 @@ export class Run {
     const n = this.node, at = this.built.reward;
     this.cleared = true;
     if (this.npc && this.npc.ally) this.npc.leave(); // luta acabou: o mercador contratado vai embora
+    this.rivalLeaves(); // Duelo: o rival que ajudou no chefe se despede
     if (n.kind === 'boss' && this.floorNum >= 3) { this.victory(); return; } // o Ceifador: fim da partida
     darkRoomClear(this.combat, (u) => { u.die(); undeadDied(this.combat, u); }); // Dízimo / Rei dos Mortos (Cajado das Trevas)
     this.combat.bro.roomClear(); // Venham, Irmãos: comemoram
@@ -488,6 +641,7 @@ export class Run {
     if (this.waves.active || this.doorsOpen) return;
     if (this.node && this.node.kind === 'smuggler' && !this.lockOpen) return; // Clandestinos: só com o cadeado aberto
     if (this.node && this.node.kind === 'nest') return; // Ninho: abre quando o ovo choca
+    if (this.node && this.node.kind === 'duel' && !(this.duel && this.duel.done)) return; // Duelo: só depois do confronto
     if (this.pickups.some((p) => p.auto && !p.taken && !p.opts.free && !(p.opts.owner && p.opts.owner.state === 'dead'))) return;
     if (this.pendingChoice || this.players.some((p) => p.choosing)) return;
     this.openDoors(true);
@@ -832,6 +986,7 @@ export class Run {
     // Segurança (co-op): Jogador 2 "escolhendo" sem nenhuma escolha aberta para ele = solta o herói.
     for (const p of this.players) if (p.remote && p.choosing && !(this.pendingChoice && this.pendingChoice.pl === p) && !(this.doorAsk && this.doorAsk.pl === p)) p.choosing = false;
     if (this.built) { this.pets.update(dt, time); this.updateEggs(dt); }
+    if (this.duel) this.updateDuel(dt);
     if (this.transition) { this.updateTransition(dt); return; }
 
     for (const pl of this.players) {
@@ -960,7 +1115,7 @@ export class Run {
   nextFloor(n = this.floorNum + 1) {
     this.inTavern = false;
     this.floorNum = n;
-    this.floor = generateFloor(n);
+    this.floor = generateFloor(n, Math.random, { coop: this.coop });
     this.step = 0;
     this.history = [];
     this.enter(this.floor.first, true);

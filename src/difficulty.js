@@ -8,7 +8,7 @@ export const DIFF = {
   cooldown: 0.6,       // tempo entre um ataque e outro (menor = ataca mais)
   abilityRate: 1.25,   // salto, investida, sumir… acontecem 25% mais vezes
   // Chefes
-  bossHp: { guardian: 1.9, necromancer: 1.6, reaper: 1.5 },
+  bossHp: { guardian: 1.9, necromancer: 1.6, reaper: 1.5, rivalKnight: 1, rivalMage: 1, rivalRogue: 1 }, // rivais do Duelo: a vida já cresce com as bênçãos (rival.js)
   bossSpeed: 1.1,
   bossCooldown: 0.75,
   bossAbilityRate: 1.3,

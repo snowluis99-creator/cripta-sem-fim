@@ -549,7 +549,7 @@ export class Combat {
       // Imune (Rei Skullbone indo para o meio da sala): o golpe bate e não tira vida.
       audio.play('block', e.position.x, e.position.z);
       this.vfx.sparks(chest.set(e.position.x - nx * 0.8, 1.6, e.position.z - nz * 0.8), 0xffd36a, 10);
-      this.text.add('Imune!', e.position, 'miss', 2.4 + 1.6 * (e.group.scale.x - 1));
+      this.text.add(e.state === 'rdodge' ? 'Esquivou!' : 'Imune!', e.position, 'miss', 2.4 + 1.6 * (e.group.scale.x - 1)); // Rival do Duelo esquivando
       this.addHitstop(0.03);
       if (this.log) this.log({ type: 'immune', enemy: e });
       return 'immune';
@@ -717,7 +717,7 @@ export class Combat {
     // Chefe morreu: os esqueletos invocados desmoronam juntos.
     if (e.data.final || e.data.finale) {
       this.graves.length = 0;
-      for (const o of this.enemies) if (o !== e && o.alive && !o.skullKing && !o.yeti && !o.pupMar) { o.noGrave = true; o.blasted = true; o.noUltCharge = true; o.die(); this.killed(o, 0, 1, by); }
+      for (const o of this.enemies) if (o !== e && o.alive && !o.skullKing && !o.yeti && !o.pupMar && !o.rivalAlly) { o.noGrave = true; o.blasted = true; o.noUltCharge = true; o.die(); this.killed(o, 0, 1, by); }
       this.projectiles.clear();
       this.hazards.clear();
     }

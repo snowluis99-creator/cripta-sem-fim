@@ -12,6 +12,13 @@ export function smugglerNode(level, waves, floor) {
     waves: [waves[0], [['smuggler', 1]]] };
 }
 
+// Sala do Duelo (X1, 06/12, pedido do dono): só jogando sozinho. Um rival (Cavaleiro, Maga ou Ladino) com o mesmo
+// número de bênçãos do herói (rival.js). Chance igual à dos Clandestinos, rolada em cada porta de combate do meio do andar.
+export const DUEL_CHANCE = CLAN_CHANCE;
+export function duelNode(level, floor, rival) {
+  return { kind: 'duel', reward: 'duel', room: 'arena', level, floor, rival: rival || null };
+}
+
 // Ondas por dificuldade (0 = primeira sala). Cada onda = lista de [tipo, quantidade].
 // Arqueiros entram em todas as ondas, somados aos inimigos que já existiam.
 const WAVES_BY_LEVEL = [
@@ -64,6 +71,7 @@ export const NODE_INFO = {
   boss: { label: 'Chefe', color: 0xa040ff },
   smuggler: { label: 'Sala Perdida dos Clandestinos', color: 0x9a7bff },
   nest: { label: 'O cadeado', color: 0xffd36a },
+  duel: { label: 'Duelo', color: 0xc0283a },
 };
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
@@ -84,13 +92,14 @@ function combatNode(level, reward, used, rng, rooms = COMBAT_ROOMS, table = WAVE
 }
 
 // Gera o andar "n" (1, 2 ou 3). Cada nó guarda o andar (floor) para a vida/dano extras.
-export function generateFloor(n = 1, rng = Math.random) {
+export function generateFloor(n = 1, rng = Math.random, opts = {}) {
   const f = n === 2 ? generateCrypt(rng) : n === 3 ? generateHall(rng) : generateDungeon(rng);
   for (const node of [f.first, ...f.steps.flat()]) node.floor = n;
   setMoods(f, rng);
   // Clandestinos: qualquer porta de combate comum pode virar a sala perdida (raríssimo).
   f.steps.forEach((step) => step.forEach((nd, i) => {
     if (nd.kind === 'combat' && nd.waves && rng() < CLAN_CHANCE) step[i] = smugglerNode(nd.level, nd.waves, n);
+    else if (!opts.coop && nd.kind === 'combat' && nd.waves && rng() < DUEL_CHANCE) step[i] = duelNode(nd.level, n); // Duelo: só sozinho
   }));
   f.n = n;
   return f;

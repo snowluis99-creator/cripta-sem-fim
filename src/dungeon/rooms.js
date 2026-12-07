@@ -515,6 +515,23 @@ export const ROOMS = {
     reward: [0, 0],
     special: 'smuggler',
   },
+  // Sala do Duelo (X1): arena aberta (sem obstáculos no meio), estandartes vermelhos e armas nas paredes.
+  arena: {
+    name: 'Arena do Duelo',
+    width: 8, depth: 7,
+    floor: 'floor_tile_large',
+    floorDetails: [[3, 3, 0, 'floor_tile_small_decorated'], [4, 3, 1, 'floor_tile_small_decorated'], [3, 4, 2, 'floor_tile_small_decorated'],
+      [4, 4, 3, 'floor_tile_small_decorated'], [0, 0, 1, 'floor_tile_small_broken_A'], [7, 6, 2, 'floor_tile_small_broken_B']],
+    walls: { N: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall'], W: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall'],
+      E: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall'], S: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall'] },
+    doors: [1, 5], entrance: 3,
+    torches: [['N', 2], ['N', 4], ['W', 1], ['W', 4], ['E', 1], ['E', 4]],
+    wallDeco: [['banner_triple_red', 'N', 3, 0], ['sword_shield_gold', 'N', 0, 2.6], ['sword_shield_gold', 'N', 6, 2.6],
+      ['banner_red', 'W', 2, 0], ['banner_red', 'E', 3, 0], ['sword_shield', 'W', 3, 2.6], ['sword_shield', 'E', 2, 2.6]],
+    props: [['pillar_decorated', -12, -10, 0, true], ['pillar_decorated', 12, -10, 0, true]],
+    reward: [0, -3],
+    special: 'duel',
+  },
   // Atrás do cadeado: chão todo de feno, paredes de grade e um ovo num ninho no meio.
   ninho: {
     name: 'O Ninho Escondido',

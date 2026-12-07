@@ -828,7 +828,7 @@ export class Pets {
       const p = this.list[i];
       if (p.ttl < Infinity && (p.ttl -= dt) <= 0) { this.vfx.smoke(p.position.clone(), p.sp.color, 8); this.scene.remove(p.group); this.list.splice(i, 1); continue; }
       if (p.leader && !this.list.includes(p.leader)) { this.scene.remove(p.group); this.list.splice(i, 1); continue; }
-      if (run.transition) { this.animate(p, dt); continue; }
+      if (run.transition || this.bench) { this.animate(p, dt); continue; } // bench: Sala do Duelo (pets assistem)
       p.group.visible = p.owner.state !== 'dead' && !p.dead;
       if (!p.group.visible) continue;
       if (p.hurtT > 0) p.hurtT -= dt;
