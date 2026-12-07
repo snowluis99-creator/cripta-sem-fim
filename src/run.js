@@ -11,7 +11,7 @@ import { buildRoom } from './dungeon/builder.js';
 import { generateFloor, NODE_INFO, FLOORS } from './dungeon/generator.js';
 import { repairShield } from './shield.js';
 import { updateSpikes } from './traps.js';
-import { rollBlessings, rollShop, rollRisky, rollUltBlessings, ensureEpic, RARITY, BLESSINGS, blockKind, BLESSING_BY_ID } from './blessings.js';
+import { rollBlessings, rollShop, rollPacts, rollUltBlessings, ensureEpic, RARITY, BLESSINGS, blockKind, BLESSING_BY_ID } from './blessings.js';
 import { Pickup, iconFor } from './rewards.js';
 import { Merchant } from './merchant.js';
 import { Mercenary, ALLY } from './ally.js';
@@ -728,6 +728,7 @@ export class Run {
       else if (n.reward === 'gold') this.ownPickup('gold', side, { amount: GOLD_REWARD[0] + Math.floor(Math.random() * (GOLD_REWARD[1] - GOLD_REWARD[0] + 1)) }, p);
       else if (n.reward === 'potion') this.ownPickup('potion', side, { amount: 1 }, p);
       else if (n.reward === 'ult') this.ownPickup('blessing', side, { ult: true, color: 0xff9a2a, size: 1.2 }, p); // Bênção da Ultimate
+      else if (n.reward === 'pact') this.ownPickup('blessing', side, { pact: true, color: 0xff2020, size: 1.25 }, p); // Sala Carmesim: 1 de 3 pactos
       else if (n.kind === 'treasure') this.addChest(p);
       else if (n.kind === 'smuggler') this.ownPickup('potion', side, { amount: 1 }, p); // Clandestinos: bênção + poção no meio
     }
@@ -862,6 +863,7 @@ export class Run {
         p.taken = true;
         this.removePickup(p);
         if (p.opts.ult) this.offerBlessings('common', p.pos, () => this.checkDoors(), 'Bênção da Ultimate', pl, true);
+        else if (p.opts.pact) this.offerBlessings('common', p.pos, () => this.checkDoors(), 'Pacto Carmesim', pl, false, false, undefined, true);
         else this.offerBlessings(p.opts.minRarity || 'common', p.pos, () => this.checkDoors(), undefined, pl, false, !!p.opts.legend, p.opts.maxRarity); // sala do chefe: 1 épica garantida; Duelo co-op: perdedor só comuns
         return;
       case 'gold':
@@ -1020,12 +1022,11 @@ export class Run {
   }
 
   // Escolha de bênção. Jogador 1: menu nesta tela. Jogador 2 (co-op): o menu abre no computador dele.
-  // ult = escolha da sala "Bênção da Ultimate" (só melhorias da ultimate, sem a carta arriscada).
-  offerBlessings(minRarity, pos, after, title, pl = this.player, ult = false, legend = false, maxRarity = undefined) {
-    const options = ult ? rollUltBlessings(pl.blessings, pl.heroId) : rollBlessings(pl.blessings, 3, minRarity, Math.random, pl.hero, maxRarity);
-    if (legend && !ult) ensureEpic(options, pl.blessings, Math.random, pl.hero);
-    const risky = ult || maxRarity ? null : rollRisky(pl.blessings);
-    if (risky && options.length) options.push(risky); // 4ª carta: arriscada (borda vermelha)
+  // ult = escolha da sala "Bênção da Ultimate" (só melhorias da ultimate).
+  // pact = Sala Carmesim: 3 pactos (bênçãos arriscadas). 07/12: a 4ª carta arriscada saiu das outras escolhas.
+  offerBlessings(minRarity, pos, after, title, pl = this.player, ult = false, legend = false, maxRarity = undefined, pact = false) {
+    const options = pact ? rollPacts(pl.blessings, 3) : ult ? rollUltBlessings(pl.blessings, pl.heroId) : rollBlessings(pl.blessings, 3, minRarity, Math.random, pl.hero, maxRarity);
+    if (legend && !ult && !pact) ensureEpic(options, pl.blessings, Math.random, pl.hero);
     if (!options.length) { if (after) after(); return; }
     pl.choosing = true;
     if (pl.remote) {

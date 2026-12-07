@@ -21,6 +21,9 @@ export const ATMOS = {
   3: { name: 'O Reino das Sombras', fog: 0x07061a, fogNear: 6, fogFar: 62, sky: 0x6a5ad8, ground: 0x0c0820, moon: 0x9a8cff,
     mist: 0x3a2f98, mistA: 0.24, dust: GHOST, dustA: 0.8, rise: -0.1, sparks: 1 }, // sombras: a "poeira" cai como cinza
 };
+// Sala Carmesim (built.mood 'blood', 07/12): tudo puxado para o vermelho, em qualquer andar.
+export const BLOOD = { name: 'Sala Carmesim', fog: 0x1c0303, fogNear: 7, fogFar: 66, sky: 0xa85454, ground: 0x2e0a0a, moon: 0xff6a5a,
+  mist: 0xa01818, mistA: 0.32, dust: 0xff3a2a, dustA: 0.9, rise: 0.1, sparks: 1.6 };
 const DUST_MAX = 260;
 const SPARK_MAX = 180;
 const DUST_USE = 0.12; // 01/12: "bolinhas demais" — 260 → ~80 → ~30 pontinhos de poeira (2ª vez)
@@ -249,7 +252,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
       if (built !== lastBuilt) { const first = !lastBuilt; setRoom(built); haze = api.clear ? HAZE.clear : HAZE.fight; if (first) dt = Math.max(dt, 10); }
       { const goal = api.clear ? HAZE.clear : HAZE.fight; haze += (goal - haze) * (1 - Math.exp(-Math.min(dt, 0.1) * (api.clear ? HAZE.outT : HAZE.inT))); }
       place = ATMOS[where] ? where : 1;
-      const P = ATMOS[place];
+      const P = built && built.mood === 'blood' ? BLOOD : ATMOS[place];
       const g = gfx();
       const low = !!g.simple;
       time += dt;

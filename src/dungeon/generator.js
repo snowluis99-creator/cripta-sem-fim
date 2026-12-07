@@ -72,6 +72,7 @@ export const NODE_INFO = {
   smuggler: { label: 'Sala Perdida dos Clandestinos', color: 0x9a7bff },
   nest: { label: 'O cadeado', color: 0xffd36a },
   duel: { label: 'Duelo', color: 0xc0283a },
+  pact: { label: 'Sala Carmesim', color: 0xff2a2a },
 };
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
@@ -80,7 +81,15 @@ export const ULT_CHANCE = 0.15;
 const prizeOf = (rng) => (rng() < ULT_CHANCE ? 'ult' : pick(['gold', 'potion'], rng));
 // Prêmios das 3 salas de combate do meio do andar: uma delas SEMPRE é a Bênção da Ultimate (pedido do dono:
 // antes era só sorte, e dava para passar andares inteiros sem ver a sala).
-const midPrizes = (rng) => { const k = Math.floor(rng() * 3); return [0, 1, 2].map((i) => (i === k ? 'ult' : prizeOf(rng))); };
+// Sala Carmesim (07/12, pedido do dono): sala vermelha cujo prêmio é escolher 1 de 3 pactos (bênçãos arriscadas).
+// PACT_CHANCE = chance de um andar ter uma (em outra sala de combate do meio, nunca na da Ultimate).
+export const PACT_CHANCE = 0.65;
+const midPrizes = (rng) => {
+  const k = Math.floor(rng() * 3);
+  const out = [0, 1, 2].map((i) => (i === k ? 'ult' : prizeOf(rng)));
+  if (rng() < PACT_CHANCE) out[(k + 1 + Math.floor(rng() * 2)) % 3] = 'pact';
+  return out;
+};
 const shuffle = (list, rng) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Uma "sala do mapa" (nó): { kind: combat|treasure|merchant|rest|elite|exit, reward, room, waves, level }
@@ -96,6 +105,7 @@ export function generateFloor(n = 1, rng = Math.random, opts = {}) {
   const f = n === 2 ? generateCrypt(rng) : n === 3 ? generateHall(rng) : generateDungeon(rng);
   for (const node of [f.first, ...f.steps.flat()]) node.floor = n;
   setMoods(f, rng);
+  for (const step of f.steps) for (const nd of step) if (nd.reward === 'pact') nd.mood = 'blood'; // Sala Carmesim: tudo vermelho
   // Clandestinos: qualquer porta de combate comum pode virar a sala perdida (raríssimo).
   f.steps.forEach((step) => step.forEach((nd, i) => {
     if (nd.kind === 'combat' && nd.waves && rng() < CLAN_CHANCE) step[i] = smugglerNode(nd.level, nd.waves, n);

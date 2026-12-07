@@ -360,7 +360,7 @@ export class Player {
     this.spectralGlow.visible = m.opacity > 0.01;
   }
 
-  get maxHp() { return Math.max(10, this.hero.maxHp + this.stats.bonusHp + (this.rapCrown ? 30 : 0) + e1HpBonus(this)); } // Sangue de Gigante (Machado) // Xeque-Mate (Rapieira): coroa +30
+  get maxHp() { return Math.max(10, Math.round(this.hero.maxHp * (this.stats.hpMul || 1)) + this.stats.bonusHp + (this.rapCrown ? 30 : 0) + e1HpBonus(this)); } // Sangue de Gigante (Machado) // Xeque-Mate (Rapieira): coroa +30
   // Ultimate: quantos inimigos derrotados enchem a barra (Pacto do Ceifador: 6).
   get ultNeed() { return Math.max(3, this.stats.ultNeed || 10); }
   // Bênçãos com efeito por tempo/condição (M4).

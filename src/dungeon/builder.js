@@ -176,7 +176,7 @@ export function buildRoom(room, opts = {}) {
   // --- Tochas (sempre MAX_TORCH_LIGHTS luzes; as que sobram ficam apagadas) ---
   const torches = room.torches.slice(0, MAX_TORCH_LIGHTS).map(([side, i]) => {
     const s = wallSpot(side, i, WALL_HALF_THICK);
-    return addTorch(group, s.x, s.z, s.rot, room.torchColor);
+    return addTorch(group, s.x, s.z, s.rot, mood === 'blood' ? 0xff2412 : room.torchColor); // Sala Carmesim: fogo vermelho
   });
   while (torches.length < MAX_TORCH_LIGHTS) {
     const light = new THREE.PointLight(0xff8a3a, 0, 1);

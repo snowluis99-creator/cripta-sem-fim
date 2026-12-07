@@ -172,10 +172,13 @@ const MODELS = {
   grifo: {
     file: 'art/pets/cragle.json',
     names: [null, null, null, 'Cragle Ancestral'],
-    head: 'spine006', neck: 'spine005', jaw: 'jaw_', tail: 'tail004', ik: false, noLeap: true, walkMax: 7, height: 1.9, center: true,
+    head: 'spine006', neck: 'spine005', jaw: 'jaw_', tail: 'tail004', ik: false, noLeap: true, height: 1.9, center: true,
     clips: { idle: 'Cragle Idle_Neck Simple', howl: 'Cragle Idle_Neck UpDown' },
     legs: [],
-    procWalk: { legs: [['thighL', 'shinL', 0], ['thighR', 'shinR', Math.PI]], amp: 0.45, knee: 0.55, stride: 1.0, maxRate: 8, bob: 0.03 },
+    // 07/12 (dono: "desliza muito"): anda nas 4 (asas dobradas viram patas da frente, em diagonal com as de trás);
+    // passada medida pela altura do quadril e velocidade máxima de corrida (vmax) para as patas acompanharem o chão.
+    procWalk: { auto: true, legs: [['thighL', 'shinL', 0, 1, 'toeL'], ['thighR', 'shinR', Math.PI, 1, 'toeR'], ['upper_armR', 'forearmR', 0, -1], ['upper_armL', 'forearmL', Math.PI, -1]],
+      amp: 0.42, ampRun: 0.85, knee: 0.6, reach: 1.0, walkV: 2.6, maxRate: 21, bob: 0.025, bobRun: 0.07, roll: 0.05, vmax: 8.5 },
     sway: { tail: ['tail001', 'tail002', 'tail003', 'tail004', 'tail005', 'tail006'], amp: 0.08, neck: 0.04 },
     tint: [0xffffff, 0xeef2ff, 0xdde6ff, 0xccdaff], emi: { body: [0x9ab8ff, [0.6, 0.65, 0.72, 0.8]] } /* textura muito escura no jogo: brilho próprio leve */, eyeColor: 0x8fd8ff, aura: 0x6ab8ff,
   },
@@ -183,10 +186,12 @@ const MODELS = {
   coruja: {
     file: 'art/pets/corujurso.json',
     names: [null, null, null, 'Corujurso Ancestral'],
-    head: 'Head_06', neck: 'Neck_05', jaw: 'Jaw_1', tail: 'Tail_1', ik: false, noLeap: true, walkMax: 6, height: 1.7, center: true,
+    head: 'Head_06', neck: 'Neck_05', jaw: 'Jaw_1', tail: 'Tail_1', ik: false, noLeap: true, height: 2.5, center: true, // v263: dono pediu bem maior (era 1,7)
     clips: { idle: 'Take 001' },
     legs: [],
-    procWalk: { legs: [['Leg_Left', 'Knee_Left', 0], ['Leg_Right', 'Knee_Right', Math.PI]], amp: 0.4, knee: 0.5, stride: 0.9, maxRate: 8, bob: 0.03 },
+    // 07/12 (dono: "muito duro andando, desliza"): braços balançam contra as pernas, tronco gira e rola, passada medida.
+    procWalk: { auto: true, legs: [['Leg_Left', 'Knee_Left', 0, 1, 'Toe_2_Left_2'], ['Leg_Right', 'Knee_Right', Math.PI, 1, 'Toe_2_Right_2']], amp: 0.42, ampRun: 0.8, knee: 0.55, reach: 1.0, walkV: 2.4, maxRate: 21,
+      bob: 0.03, bobRun: 0.07, roll: 0.07, vmax: 8, arms: [['Shoulder_Left', 'Elbow_Left', Math.PI], ['Shoulder_Right', 'Elbow_Right', 0]], armAmp: 0.42, elbow: 0.45, spine: ['Spine2_03'], twist: 0.12 },
     procAtk: { L: ['Shoulder_Left', 'Elbow_Left'], R: ['Shoulder_Right', 'Elbow_Right'] },
     tint: [0xffffff, 0xf0e8ff, 0xe2d6ff, 0xd4c4ff], eyeColor: 0xd080ff, aura: 0xb070ff,
   },
@@ -194,7 +199,8 @@ const MODELS = {
   gato: {
     file: 'art/pets/cao.json',
     names: [null, null, null, 'Cérbero das Sombras'],
-    head: 'Head_018', neck: 'Neck_017', jaw: 'MandibleDown', tail: 'Tail1_', walkMax: 7, height: 1.35,
+    head: 'Head_018', neck: 'Neck_017', jaw: 'MandibleDown', tail: 'Tail1_', walkMax: 7, height: 1.85, // 07/12: dono achou pequeno (era 1,35)
+    gaitBody: { bob: 0.045, roll: 0.08, pitch: 0.04, nod: 0.14, twist: 0 }, // 07/12: corpo duro no passo → sobe, desce, rola e balança a cabeça
     clips: { idle: 'IddleBreathing', walk: 'Walk', howl: 'Roar' },
     legs: [['frontleg2_l', 'frontleg3_l', 'frontfeet_l', 'frontfeet_l_end'], ['frontleg2_r', 'frontleg3_r', 'frontfeet_r', 'frontfeet_r_end'],
       ['backleg2_l', 'backleg3_l', 'backfeet_l', 'backfeet_l_end'], ['backleg2_r', 'backleg3_r', 'backfeet_r', 'backfeet_r_end']],
@@ -215,10 +221,16 @@ const MODELS = {
   ourico: {
     file: 'art/pets/naja.json',
     names: [null, null, null, 'Naja Rainha'],
+    // 07/12 (dono: "anda enrolada e fica esticada depois de atacar"): o modelo tem 2 esqueletos com os mesmos nomes e só o
+    // segundo (Armature.001) mexe a malha → rigRoot. Não havia passo: o ataque ficava parado na última pose enquanto ela andava.
+    // Agora anda deitada (trecho 33,75–37,5 s) e rasteja em ondas por código; parada fica de capelo erguido.
     head: 'BN_Head_01', neck: 'BN__Neck_02', jaw: 'BN_Mouth_01', tail: 'BN_Tail_07', ik: false, noLeap: true, walkMax: 6, height: 1.3, center: true,
-    clips: {}, sub: { idle: ['Animation', 14.067, 15.1], attack: ['Animation', 15.0, 15.55] /* só o empinar de boca aberta (cuspe); o bote longo atravessava a sala */ },
+    rigRoot: 'Armature001', yawClip: 'walk',
+    clips: {}, sub: { idle: ['Animation', 14.067, 15.1], walk: ['Animation', 33.75, 37.5], attack: ['Animation', 15.0, 15.55] /* só o empinar de boca aberta (cuspe); o bote longo atravessava a sala */ },
     legs: [],
-    sway: { tail: ['BN_Tail_01', 'BN_Tail_02', 'BN_Tail_03', 'BN_Tail_04', 'BN_Tail_05', 'BN_Tail_06', 'BN_Tail_07'], amp: 0.14, stride: 0.8 },
+    pingPong: ['idle', 'walk'], stopDelay: 0.7, noLean: true,
+    slither: { hips: 'Hips2', front: ['BN_Spine_01', 'BN_Spine_02', 'BN_Spine_03', 'BN__Neck_01', 'BN__Neck_02', 'BN_Head_01'], back: ['BN_Tail_01', 'BN_Tail_02', 'BN_Tail_03', 'BN_Tail_04', 'BN_Tail_05', 'BN_Tail_06', 'BN_Tail_07'],
+      amp: 0.07, wave: 0.6 },
     tint: [0xffffff, 0xe4e8d8, 0xccd4b8, 0xb4c0a0], emi: { Material_1: [0x6aff2a, [0, 0.15, 0.25, 0.4]] }, eyeColor: 0x9aff4a, aura: 0x9aff4a,
   },
 };
@@ -266,6 +278,7 @@ export function glbMaxSpeed(p) { const G = petGround(p.id), C = MODELS[p.id] || 
 // Velocidade que o pet pode ter sem patinar: entre o passo mais rápido e o galope mais lento não existe andar
 // bonito, então a velocidade "pula" para um dos dois (perto = passo, longe = galope).
 export function glbGaitSpeed(p, v) {
+  const C0 = MODELS[p.id]; if (C0 && C0.procWalk && C0.procWalk.vmax) return Math.min(v, C0.procWalk.vmax * Math.max(0.6, p.scale)); // 07/12: pernas por código: além disso desliza
   const G = petGround(p.id); if (!G || !G.walk) return v;
   if (!G.run) { const C = MODELS[p.id] || {}; return Math.min(v, Math.max(G.walk * 3.5, C.walkMax || 0) * Math.max(0.3, p.scale)); } // só tem passo (draco, escorpião, golem): passo apressado
   const sc = Math.max(0.3, p.scale), wMax = G.walk * sc * 2.0, rMin = G.run * sc * 0.6;
@@ -306,6 +319,8 @@ function sliceClip(src, name, t0, t1, still) { // still: pose fixa (todos os qua
   return new THREE.AnimationClip(name, t1 - t0, tracks);
 }
 const findBone = (root, prefix) => { if (!prefix) return null; let r = null; root.traverse((o) => { if (!r && o.name.startsWith(prefix)) r = o; }); return r; };
+// 07/12: rigRoot = nó do esqueleto que vale (a naja tem uma cópia morta do esqueleto, sem malha, com os mesmos nomes).
+const rigOf = (root, cfg) => (cfg.rigRoot && findBone(root, cfg.rigRoot)) || root;
 
 function prepare(g, cfg) {
   const scene = g.scene;
@@ -324,8 +339,10 @@ function prepare(g, cfg) {
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3();
   scene.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
-  const hp = findBone(scene, cfg.head).getWorldPosition(new THREE.Vector3());
-  const tb = cfg.tail && findBone(scene, cfg.tail);
+  const RB = rigOf(scene, cfg);
+  if (cfg.yawClip && clips[cfg.yawClip]) { mixer.stopAllAction(); mixer.clipAction(clips[cfg.yawClip]).play(); mixer.setTime(0.1); scene.updateMatrixWorld(true); } // frente medida na pose de andar (naja enrolada na parada)
+  const hp = findBone(RB, cfg.head).getWorldPosition(new THREE.Vector3());
+  const tb = cfg.tail && findBone(RB, cfg.tail);
   const tp = tb ? tb.getWorldPosition(new THREE.Vector3()) : null;
   mixer.stopAllAction();
   // gira para a cabeça ficar em +Z (frente do pet no jogo); modelo em pé (golem): frente fixa em cfg.yaw
@@ -462,16 +479,26 @@ export function buildPetGlb(id, stage, ghost, color) {
   const act = {};
   for (const [n, clip] of Object.entries(M.clips)) if (clip) act[n] = mixer.clipAction(clip);
   for (const n of ['attack', 'leap', 'hit']) if (act[n]) { act[n].setLoop(THREE.LoopOnce, 1); act[n].clampWhenFinished = true; }
+  for (const n of C.pingPong || []) if (act[n]) act[n].setLoop(THREE.LoopPingPong, Infinity); // v263: trecho cortado do meio de uma animação longa não emenda (dava um pulo a cada volta)
   act.idle.play();
-  const bone = (n) => findBone(model, n);
+  const RB = rigOf(model, C), bone = (n) => findBone(RB, n);
   const rig = { kind: 'glb', glb: true, root, inner, tilt, mixer, act, cur: act.idle, fly: false, legs: [], tails: [], tail: [], wings: [], eyeGlows: [], spin: [],
     head: bone(C.head), jaw: bone(C.jaw), neck: bone(C.neck), ground: M.ground, H: HEIGHT, look: 0, jawOpen: 0, lean: 0, pitchHead: 0, shake: 0 };
   rig.rest = [rig.head, rig.jaw, rig.neck].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
   rig.feet = C.legs.map((names) => { const bs = names.map(bone); return bs.every(Boolean) ? { chain: bs.slice(0, 3), tip: bs[3], lock: null, w: 0, base: null } : null; }).filter(Boolean);
   for (const f of rig.feet) for (const b of f.chain) rig.rest.push([b, b.quaternion.clone()]); // IK não acumula
   if (C.ik === false) rig.feet = [];
-  if (C.procWalk) { const W = C.procWalk; rig.pw = { ...W, w: 0, ph: 0, legs: W.legs.map(([a, b, ph, ks]) => ({ thigh: bone(a), knee: bone(b), ph, ks: ks ?? 1 })), y0: rig.tilt.position.y };
-    for (const L of rig.pw.legs) for (const b of [L.thigh, L.knee]) if (b) rig.rest.push([b, b.quaternion.clone()]); }
+  if (C.procWalk) { const W = C.procWalk; rig.pw = { ...W, w: 0, ph: 0, legs: W.legs.map(([a, b, ph, ks, ft]) => ({ thigh: bone(a), knee: bone(b), ph, ks: ks ?? 1, foot: bone(ft) })), y0: rig.tilt.position.y };
+    for (const L of rig.pw.legs) for (const b of [L.thigh, L.knee]) if (b) rig.rest.push([b, b.quaternion.clone()]);
+    // 07/12: braços que balançam contra as pernas (corujurso) e tronco que gira e rola a cada passo
+    rig.pw.arms = (W.arms || []).map(([a, b, ph]) => ({ sh: bone(a), el: bone(b), ph }));
+    rig.pw.spineB = (W.spine || []).map(bone).filter(Boolean);
+    for (const A of rig.pw.arms) for (const b of [A.sh, A.el]) if (b) rig.rest.push([b, b.quaternion.clone()]);
+    for (const b of rig.pw.spineB) rig.rest.push([b, b.quaternion.clone()]); }
+  if (C.gaitBody) rig.gb = { ...C.gaitBody, y0: rig.tilt.position.y, w: 0, spineB: (C.gaitBody.spine || []).map(bone).filter(Boolean) }; // 07/12: corpo que sobe, desce e rola no passo (cão)
+  if (rig.gb) for (const b of rig.gb.spineB) rig.rest.push([b, b.quaternion.clone()]);
+  if (C.slither) { const S = C.slither; rig.sl = { ...S, dist: 0, w: 0, trail: [], hips: bone(S.hips), front: S.front.map(bone).filter(Boolean), back: S.back.map(bone).filter(Boolean) }; // 07/12: naja rasteja seguindo o rastro
+    for (const b of [...rig.sl.front, ...rig.sl.back]) rig.rest.push([b, b.quaternion.clone()]); }
   if (C.sway) { const W = C.sway; rig.sw = { ...W, ph: Math.random() * 6, tb: (W.tail || []).map(bone).filter(Boolean) }; for (const b of rig.sw.tb) rig.rest.push([b, b.quaternion.clone()]); }
   if (C.procAtk) { rig.pa = { L: C.procAtk.L.map(bone).filter(Boolean), R: C.procAtk.R.map(bone).filter(Boolean) }; for (const b of [...rig.pa.L, ...rig.pa.R]) rig.rest.push([b, b.quaternion.clone()]); }
   if (C.ball && !ghost) rig.ball = makeBall(C.ball, HEIGHT, stage, root);
@@ -740,8 +767,23 @@ function rotWorld(bone, axis, ang) { // gira o osso em torno de um eixo do mundo
   _q.setFromAxisAngle(axis, ang);
   bone.quaternion.premultiply(_q2.clone().invert().multiply(_q).multiply(_q2));
 }
+// 07/12: mede o passo das pernas por código: gira a coxa (e o joelho) para a frente e para trás e vê quanto a ponta do pé anda.
+function calSweep(p, r, W) {
+  const L = W.legs.find((l) => l.foot && l.thigh) || W.legs[0], ft = L.foot || L.knee;
+  const q1 = L.thigh.quaternion.clone(), q2 = L.knee ? L.knee.quaternion.clone() : null;
+  const f = p.group.rotation.y; _side.set(Math.cos(f), 0, -Math.sin(f)); _fw.set(Math.sin(f), 0, Math.cos(f));
+  const at = (s1) => {
+    L.thigh.quaternion.copy(q1); if (q2) L.knee.quaternion.copy(q2);
+    p.group.updateMatrixWorld(true); rotWorld(L.thigh, _side, -s1 * W.amp);
+    if (L.knee) { L.thigh.updateMatrixWorld(true); rotWorld(L.knee, _side, L.ks * W.knee * 0.3); }
+    L.thigh.updateMatrixWorld(true); return ft.getWorldPosition(new THREE.Vector3()).dot(_fw);
+  };
+  const d = Math.abs(at(1) - at(-1));
+  L.thigh.quaternion.copy(q1); if (q2) L.knee.quaternion.copy(q2); p.group.updateMatrixWorld(true);
+  return Math.max(0.05, d / Math.max(0.01, r.root.scale.y));
+}
 export function animateGlb(p, dt) {
-  const r = p.rig, A = r.act, G = r.ground || {};
+  const r = p.rig, A = r.act, G = r.ground || {}, C = MODELS[p.id] || {};
   const lx = p._lx ?? p.position.x, lz = p._lz ?? p.position.z;
   const sp = dt > 0 ? Math.hypot(p.position.x - lx, p.position.z - lz) / dt : 0;
   p._lx = p.position.x; p._lz = p.position.z;
@@ -776,6 +818,8 @@ export function animateGlb(p, dt) {
     else if (p.dash || s > gW * 2.15) { loco = 'run'; base = gR; }
     else if (s > 0.25 * sc) { if (near && A.creep) { loco = 'creep'; base = gC; } else { loco = 'walk'; base = gW; } }
     else loco = 'idle';
+    r.stopT = loco === 'idle' && !r.move ? (r.stopT || 0) + dt : 0;
+    if (loco === 'idle' && C.stopDelay && r.cur === A.walk && r.stopT < C.stopDelay) { loco = 'walk'; base = gW; } // v263: não fica trocando de pose a cada paradinha
     const a = loco && A[loco];
     if (a) a.timeScale = base ? Math.min(A.run ? 2.4 : 3.5, Math.max(0.5, (p.dash ? Math.max(s, (A.run ? gR : gW * 3.5) * 1.4) : s) / base)) : (loco === 'creep' ? 0.6 : r.fly ? 1 + Math.min(1, s / 8) * 0.6 : 1);
     if (a) fadeTo(r, a, loco === 'idle' ? 0.3 : 0.2);
@@ -799,7 +843,7 @@ export function animateGlb(p, dt) {
   // corpo: inclina para dentro das curvas; no bote empina e depois mergulha
   const leanWant = Math.max(-0.2, Math.min(0.2, -turn * Math.min(1, p.spd / (4 * sc)) * 0.5));
   r.lean += (leanWant - r.lean) * Math.min(1, dt * 6);
-  r.tilt.rotation.z = r.lean;
+  r.tilt.rotation.z = C.noLean ? 0 : r.lean;
   const P = p.pounce, k = r.move ? r.moveT / r.moveDur : 0;
   let pitchWant = 0, headPitch = 0, jaw = 0, shake = 0, thrust = 0;
   if (r.move === 'leap' && !A.leap) { pitchWant = P ? -Math.sin(Math.min(1, P.t / P.dur) * Math.PI) * 0.22 + (P.t / P.dur > 0.7 ? 0.12 : 0) : 0.1; headPitch = -0.15 + k * 0.35; jaw = k < 0.65 ? 0.7 : 0.7 * Math.max(0, 1 - (k - 0.65) / 0.12); }
@@ -839,14 +883,86 @@ export function animateGlb(p, dt) {
   if (r.pw) { // pernas por código (modelo sem animação de andar): balançam no ritmo da distância andada
     const W = r.pw, want = r.move ? 0 : Math.min(1, p.spd / (1.0 * sc));
     W.w += (want - W.w) * Math.min(1, dt * 8);
-    W.ph += Math.min(Math.min(p.spd, 30) / (W.stride * r.H * sc) * Math.PI, W.maxRate || 99) * dt;
-    if (W.w > 0.01) for (const L of W.legs) {
-      const s1 = Math.sin(W.ph + L.ph), c1 = Math.cos(W.ph + L.ph);
-      if (L.thigh) { L.thigh.updateWorldMatrix(true, false); rotWorld(L.thigh, _side, -s1 * W.amp * W.w); }
-      if (L.knee) { L.knee.updateWorldMatrix(true, false); rotWorld(L.knee, _side, L.ks * Math.max(0, c1) * W.knee * W.w); }
+    let amp = W.amp, bob = W.bob;
+    if (W.auto) { // 07/12: passada medida pela altura do quadril → o pé apoiado anda para trás na velocidade do chão (não desliza)
+      if (!W.sweep) W.sweep = calSweep(p, r, W); // quanto o pé anda (para trás) num passo, no tamanho 1
+      const run = Math.max(0, Math.min(1, (p.spd / sc - W.walkV) / W.walkV)); // 0 = passo, 1 = corrida (passada maior e corpo no ar)
+      amp = W.amp + (W.ampRun - W.amp) * run; bob = W.bob + (W.bobRun - W.bob) * run;
+      const half = W.sweep * p.scale * Math.sin(amp) / Math.sin(W.amp) * W.reach; // meio ciclo = um passo
+      W.ph += Math.min(Math.PI * Math.min(p.spd, 30) / half, W.maxRate) * dt;
+    } else W.ph += Math.min(Math.min(p.spd, 30) / (W.stride * r.H * sc) * Math.PI, W.maxRate || 99) * dt;
+    if (W.w > 0.01) {
+      for (const L of W.legs) {
+        let s1, c1;
+        if (W.auto) { // 07/12: pé apoiado volta em linha reta e velocidade constante (seno deslizava nas pontas); pé no ar volta rápido e suave
+          const x = ((W.ph + L.ph - Math.PI / 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          if (x < Math.PI) { s1 = 1 - 2 * x / Math.PI; c1 = 0; } else { const u = (x - Math.PI) / Math.PI, e = u * u * (3 - 2 * u); s1 = -1 + 2 * e; c1 = Math.sin(u * Math.PI); }
+        } else { s1 = Math.sin(W.ph + L.ph); c1 = Math.cos(W.ph + L.ph); }
+        if (L.thigh) { L.thigh.updateWorldMatrix(true, false); rotWorld(L.thigh, _side, -s1 * amp * W.w); }
+        if (L.knee) { L.knee.updateWorldMatrix(true, false); rotWorld(L.knee, _side, L.ks * Math.max(0, c1) * W.knee * W.w * (amp / W.amp)); }
+      }
+      for (const A of W.arms) { // braços contra as pernas, cotovelo dobrado
+        const s1 = Math.sin(W.ph + A.ph);
+        if (A.sh) { A.sh.updateWorldMatrix(true, false); rotWorld(A.sh, _side, -s1 * W.armAmp * W.w); }
+        if (A.el) { A.el.updateWorldMatrix(true, false); rotWorld(A.el, _side, -(0.5 + 0.5 * Math.max(0, s1)) * W.elbow * W.w); }
+      }
+      _ax.set(0, 1, 0);
+      W.spineB.forEach((b, i) => { b.updateWorldMatrix(true, false); rotWorld(b, _ax, Math.sin(W.ph) * (W.twist || 0) * W.w * (i ? -0.6 : 1)); }); // tronco gira com o passo
+      r.tilt.rotation.z += Math.sin(W.ph) * (W.roll || 0) * W.w; // balança de um pé para o outro
     }
-    r.tilt.position.y = W.y0 + Math.abs(Math.sin(W.ph)) * W.bob * r.H * W.w;
+    r.tilt.position.y = W.y0 + Math.abs(Math.sin(W.ph)) * bob * r.H * W.w;
   }
+  if (r.gb) { // 07/12: corpo vivo no passo (modelo com animação de andar dura): sobe e desce 2× por ciclo, rola e balança o pescoço
+    const B = r.gb, a = r.cur, moving = !r.move && (a === A.walk || a === A.run || a === A.trot);
+    B.w += ((moving ? Math.min(1, p.spd / (1.5 * sc)) : 0) - B.w) * Math.min(1, dt * 6);
+    const ph = a && moving ? (a.time / a.getClip().duration) * Math.PI * 2 + (B.off || 0) : B.ph || 0; B.ph = ph;
+    if (B.w > 0.01) {
+      r.tilt.position.y = B.y0 + (Math.cos(ph * 2) * 0.5 + 0.5) * B.bob * r.H * B.w;
+      r.tilt.rotation.z += Math.sin(ph) * B.roll * B.w;
+      r.tilt.rotation.x += Math.sin(ph * 2 + 0.6) * (B.pitch || 0) * B.w;
+      _ax.set(0, 1, 0);
+      B.spineB.forEach((b, i) => { b.updateWorldMatrix(true, false); rotWorld(b, _ax, Math.sin(ph + i * 0.8) * B.twist * B.w); });
+      if (r.neck) { r.neck.updateWorldMatrix(true, false); rotWorld(r.neck, _side, Math.sin(ph * 2 + 1.2) * B.nod * B.w); }
+    } else r.tilt.position.y = B.y0;
+  }
+  if (r.sl) { // 07/12 (v263): naja rasteja de verdade — o corpo segue o rastro ondulado deixado pelo quadril (como cobra: nada desliza de lado)
+    const S = r.sl, gp = p.group.position, up = _ax.set(0, 1, 0);
+    S.w += ((r.cur === A.walk && !r.move ? 1 : 0) - S.w) * Math.min(1, dt * 5);
+    if (!S.last) S.last = gp.clone();
+    const dd = Math.hypot(gp.x - S.last.x, gp.z - S.last.z); S.last.copy(gp);
+    if (dd < 3) S.dist += dd; else S.trail.length = 0; // teleporte: recomeça o rastro
+    const ch = [...S.back], wp = (b) => b.getWorldPosition(new THREE.Vector3());
+    p.group.updateMatrixWorld(true);
+    if (!S.Lw) { let L = 0; for (let i = 1; i < ch.length; i++) L += wp(ch[i]).distanceTo(wp(ch[i - 1])); for (let i = 1; i < S.front.length; i++) L += wp(S.front[i]).distanceTo(wp(S.front[i - 1])); S.Lw = L / Math.max(0.01, r.root.scale.y); }
+    const Lw = S.Lw * r.root.scale.y, lam = S.wave * Lw, A0 = S.amp * Lw;
+    const wv = (x) => Math.sin(x / lam * Math.PI * 2) * A0;
+    r.tilt.position.x = wv(S.dist) * S.w / Math.max(0.01, r.root.scale.x); // o quadril anda no caminho ondulado
+    p.group.updateMatrixWorld(true);
+    const Hp = wp(S.hips);
+    const T = S.trail;
+    if (!T.length || Math.hypot(Hp.x - T[0].x, Hp.z - T[0].z) > Lw * 0.03) { T.unshift({ x: Hp.x, z: Hp.z }); }
+    else { T[0].x = Hp.x; T[0].z = Hp.z; }
+    { let acc = 0; for (let i = 1; i < T.length; i++) { acc += Math.hypot(T[i].x - T[i - 1].x, T[i].z - T[i - 1].z); if (acc > Lw * 1.4) { T.length = i + 1; break; } } }
+    const f = p.group.rotation.y, fx = Math.sin(f), fz = Math.cos(f), sx = Math.cos(f), sz = -Math.sin(f);
+    const behind = (a) => { // ponto do rastro a uma distância "a" atrás do quadril
+      let px = Hp.x, pz = Hp.z;
+      for (let i = 1; i < T.length; i++) { const dx = T[i].x - px, dz = T[i].z - pz, d = Math.hypot(dx, dz); if (d >= a && d > 1e-6) return [px + dx / d * a, pz + dz / d * a]; a -= d; px = T[i].x; pz = T[i].z; }
+      return [px - fx * a, pz - fz * a];
+    };
+    const ahead = (a) => { const o = (wv(S.dist + a) - wv(S.dist)) * S.w; return [Hp.x + fx * a + sx * o, Hp.z + fz * a + sz * o]; };
+    const aim = (b, c, D) => { // gira o osso b em volta do eixo vertical para o filho c apontar para D
+      const bp = wp(b), cp = wp(c), ux = cp.x - bp.x, uz = cp.z - bp.z, vx = D[0] - bp.x, vz = D[1] - bp.z;
+      if (Math.hypot(ux, uz) < 1e-5 || Math.hypot(vx, vz) < 1e-5) return;
+      rotWorld(b, up, Math.atan2(uz * vx - ux * vz, ux * vx + uz * vz) * S.w); b.updateMatrixWorld(true);
+    };
+    if (S.w > 0.01) {
+      let arc = wp(ch[0]).distanceTo(Hp);
+      for (let i = 0; i < ch.length - 1; i++) { const seg = wp(ch[i + 1]).distanceTo(wp(ch[i])); aim(ch[i], ch[i + 1], behind(arc + seg)); arc += seg; }
+      const fr = S.front; arc = wp(fr[0]).distanceTo(Hp);
+      for (let i = 0; i < fr.length - 2; i++) { const seg = wp(fr[i + 1]).distanceTo(wp(fr[i])); aim(fr[i], fr[i + 1], ahead(arc + seg)); arc += seg; }
+    }
+  }
+
   if (r.sw) { // 06/12: cauda que balança e pescoço que acompanha a passada (pangolim, pantera)
     const S = r.sw, mv = r.move ? 0 : Math.min(1, p.spd / (1.0 * sc));
     S.ph += dt * (1.6 + Math.min(p.spd, 12) / ((S.stride || 1.2) * r.H * sc) * Math.PI);

@@ -8,7 +8,7 @@ export const RARITY = {
   rare: { name: 'Rara', color: '#5fb0ff', weight: 21, price: 300 },
   epic: { name: 'Épica', color: '#c27bff', weight: 8, price: 500 },
   legendary: { name: 'Lendária', color: '#ffc24a', weight: 0, price: 1200 }, // 01/12: chance fixa de 0,001% por carta (LEGEND_CHANCE, em pickByTier)
-  // Arriscada: sempre a 4ª carta (borda vermelha). Muito forte, mas com uma contrapartida. Não é vendida.
+  // Arriscada (pacto): só na Sala Carmesim (07/12; antes era a 4ª carta de toda escolha). Forte, mas com contrapartida. Não é vendida.
   risky: { name: 'Arriscada', color: '#ff4a4a', weight: 0, price: 0 },
   // Da sala "Bênção da Ultimate": melhoram a ultimate. Só saem lá (não vendem nem aparecem nas outras escolhas).
   ult: { name: 'Ultimate', color: '#ff9a2a', weight: 0, price: 0 },
@@ -25,7 +25,7 @@ export function baseStats() {
     // Escudo (quebra depois de 10 bloqueios):
     shieldBonus: 0, parry: false, forge: false, shards: false, mithril: 0,
     // Bênçãos arriscadas e ultimate:
-    potionMul: 1, ultNeed: 10,
+    potionMul: 1, ultNeed: 10, hpMul: 1, // hpMul: vida máxima em % (pactos da Sala Carmesim)
     // Bênçãos da Ultimate (ultimate.js):
     ultHeal: 0, ultBlast: 0, ultRefund: 0, domeTime: 0, domeBurn: 0, domeFury: false, rainRepeat: 0, rainFreeze: 0, rainDamage: 0, rainAcid: 0,
     aimTime: 0, aimDouble: false, lethalCrit: false, ultSmoke: false, // Ladino (Precisão Invejável)
@@ -154,6 +154,34 @@ export const RISKY = [
   { id: 'r_ceifador', name: 'Pacto do Ceifador', icon: '⌛', rarity: 'risky', max: 1,
     desc: () => 'A ultimate carrega com 6 inimigos derrotados (em vez de 10).', risk: '−20 de vida máxima.',
     apply: (s) => { s.ultNeed -= 4; s.bonusHp -= 20; } },
+  // 07/12 (pedido do dono): trocas na mesma proporção — perde X% de um atributo e ganha X% em outro.
+  { id: 'r_aco', name: 'Sangue por Aço', icon: '♆', rarity: 'risky', max: 1,
+    desc: () => '+25% de dano.', risk: '−25% de vida máxima.',
+    apply: (s) => { s.damageMul += 0.25; s.hpMul -= 0.25; } },
+  { id: 'r_pedra', name: 'Corpo de Pedra', icon: '⛨', rarity: 'risky', max: 1,
+    desc: () => '+25% de vida máxima (e cura o que ganhou).', risk: '−25% de dano.',
+    apply: (s, p) => { const b = p ? p.maxHp : 0; s.hpMul += 0.25; s.damageMul -= 0.25; if (p) p.heal(p.maxHp - b); } },
+  { id: 'r_ligeiras', name: 'Mãos Ligeiras', icon: '»', rarity: 'risky', max: 1,
+    desc: () => 'Golpes 25% mais rápidos.', risk: '−25% de dano.',
+    apply: (s) => { s.attackSpeed += 0.25; s.damageMul -= 0.25; } },
+  { id: 'r_fragil', name: 'Corpo Frágil', icon: '⚡', rarity: 'risky', max: 1,
+    desc: () => 'Golpes 25% mais rápidos.', risk: '−25% de vida máxima.',
+    apply: (s) => { s.attackSpeed += 0.25; s.hpMul -= 0.25; } },
+  { id: 'r_carapaca', name: 'Carapaça', icon: '⛉', rarity: 'risky', max: 1,
+    desc: () => 'Recebe 25% menos dano.', risk: 'Golpes 25% mais lentos.',
+    apply: (s) => { s.damageTaken *= 0.75; s.attackSpeed -= 0.25; } },
+  { id: 'r_semguarda', name: 'Sem Guarda', icon: '✠', rarity: 'risky', max: 1,
+    desc: () => '+25% de dano.', risk: 'Recebe 25% mais dano.',
+    apply: (s) => { s.damageMul += 0.25; s.damageTaken *= 1.25; } },
+  { id: 'r_passo', name: 'Passo Pesado', icon: '⚒', rarity: 'risky', max: 1,
+    desc: () => '+20% de dano.', risk: 'Anda 20% mais devagar.',
+    apply: (s) => { s.damageMul += 0.2; s.speedMul -= 0.2; } },
+  { id: 'r_vento', name: 'Pés de Vento', icon: '≋', rarity: 'risky', max: 1,
+    desc: () => 'Anda 20% mais rápido.', risk: '−20% de dano.',
+    apply: (s) => { s.speedMul += 0.2; s.damageMul -= 0.2; } },
+  { id: 'r_couro', name: 'Couro Grosso', icon: '⛊', rarity: 'risky', max: 1,
+    desc: () => 'Recebe 20% menos dano.', risk: 'Anda 20% mais devagar.',
+    apply: (s) => { s.damageTaken *= 0.8; s.speedMul -= 0.2; } },
 ];
 BLESSINGS.push(...RISKY);
 
@@ -228,6 +256,13 @@ export function rollUltBlessings(owned, heroId, count = 3, rng = Math.random) {
 export function rollRisky(owned, rng = Math.random) {
   const pool = RISKY.filter((b) => (owned[b.id] || 0) < b.max);
   return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
+}
+
+// Sala Carmesim: "count" pactos diferentes que o herói ainda não tem.
+export function rollPacts(owned, count = 3, rng = Math.random) {
+  const pool = RISKY.filter((b) => (owned[b.id] || 0) < b.max), out = [];
+  while (pool.length && out.length < count) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  return out;
 }
 
 export const BLESSING_BY_ID = Object.fromEntries(BLESSINGS.map((b) => [b.id, b]));
