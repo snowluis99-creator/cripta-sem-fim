@@ -402,8 +402,10 @@ export class RogueKit {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       if (!it.owner || !this.combat.players.includes(it.owner)) { this.drop(i); continue; }
+      this.combat.actor = it.owner; // Duelo: a kunai não acerta o boneco de quem jogou
       this.updateItem(it, i, dt);
     }
+    this.combat.actor = null;
     this.k2.afterItems();
     for (const p of this.combat.players) this.updateHero(p, dt);
   }

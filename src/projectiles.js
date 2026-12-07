@@ -115,6 +115,7 @@ export class Projectiles {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const a = this.list[i];
       if (!a) continue; // a lista pode ter sido limpa no meio (magia matou o chefe -> clear())
+      c.actor = a.owner && a.owner.hero ? a.owner : null; // Duelo: o projétil não acerta o boneco de quem atirou
       if (a.stuck >= 0) { // presa na parede: some depois de um tempo
         a.stuck += dt;
         if (a.stuck > 1.2) this.remove(i);
@@ -292,6 +293,7 @@ export class Projectiles {
       if (done && !this.list.includes(a)) continue;
       a.g.position.x = a.x; a.g.position.z = a.z;
     }
+    c.actor = null;
   }
 
   // Magia da Maga: escolhe o inimigo mais perto que ainda dá para alcançar (de preferência à frente) e vira para ele.

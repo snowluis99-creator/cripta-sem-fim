@@ -11,7 +11,7 @@ import { buildRoom } from './dungeon/builder.js';
 import { generateFloor, NODE_INFO, FLOORS } from './dungeon/generator.js';
 import { repairShield } from './shield.js';
 import { updateSpikes } from './traps.js';
-import { rollBlessings, rollShop, rollRisky, rollUltBlessings, ensureEpic, RARITY, BLESSINGS, blockKind } from './blessings.js';
+import { rollBlessings, rollShop, rollRisky, rollUltBlessings, ensureEpic, RARITY, BLESSINGS, blockKind, BLESSING_BY_ID } from './blessings.js';
 import { Pickup, iconFor } from './rewards.js';
 import { Merchant } from './merchant.js';
 import { Mercenary, ALLY } from './ally.js';
@@ -24,7 +24,9 @@ import { undeadDied } from './undead.js';
 import { makeEnemyDummies } from './prewarm.js';
 import { padlockOpen, eggShards, shakeEgg, eggColor } from './smuggler.js';
 import { Pets } from './pets.js';
-import { rivalData, RIVAL_CLASSES, RIVAL_TYPE, RIVAL_NAME, RIVAL_SHORT, DUEL, rivalAura, CRIMSON } from './rival.js';
+import { RIVAL_CLASSES, RIVAL_NAME, RIVAL_SHORT, DUEL, rivalAura, CRIMSON } from './rival.js';
+import { pvpStart, pvpStop } from './pvp.js';
+import { giveRivalBlessings, BOT } from './duelbot.js';
 
 const PRICES = { potion: 150 };
 const GOLD_REWARD = [600, 600]; // sala do ouro
@@ -343,19 +345,26 @@ export class Run {
   }
 
   // ---------- Sala do Duelo (X1) ----------
-  // Grade cai na entrada; o rival (Cavaleiro, Maga ou Ladino, sorteado) cai do alto do outro lado com o mesmo
-  // número de bênçãos do herói. Pets ficam assistindo. A recompensa só vem depois, e só para quem vencer.
+  // v2 (07/12): sozinho, o rival é um HERÓI de verdade (Cavaleiro, Maga ou Ladino, arma sorteada) controlado pelo
+  // computador, com bênçãos reais nas mesmas raridades das do herói (duelbot.js). Golpes de herói contra herói: pvp.js.
+  // Co-op: Jogador 1 contra Jogador 2; a vida volta ao que era antes; o vencedor escolhe 1 entre 3 épicas e o
+  // perdedor 1 entre 3 comuns. Pets ficam assistindo.
   startDuel(built, node) {
-    const p = this.player;
-    const cls = node.rival || RIVAL_CLASSES[Math.floor(Math.random() * RIVAL_CLASSES.length)];
-    const n = Object.values(p.blessings || {}).reduce((a, b) => a + (b || 0), 0);
-    const { data, moves } = rivalData(cls, n);
-    data.name = `${RIVAL_SHORT[cls]} · ${n} ${n === 1 ? 'bênção' : 'bênçãos'}`;
-    const F = FLOORS[this.floorNum] || FLOORS[1];
-    this.duel = { cls, n, data, moves, phase: 'intro', t: 0, e: null, done: false, built, hpScale: F.hp * (1 + (node.level || 0) * 0.04), dmgScale: F.dmg };
     this.cleared = false;
     this.pets.bench = true;
-    p.duelSpare = (pl) => this.duelLost(pl);
+    const coop = this.coop && this.players.length > 1;
+    if (coop) {
+      const [a, b] = this.players;
+      this.duel = { coop: true, phase: 'intro', t: 0, done: false, built, hp0: [a.hp, b.hp], pot0: [a.potions, b.potions] };
+      for (const p of [a, b]) p.duelSpare = (pl) => this.duelLost(pl);
+    } else {
+      const p = this.player;
+      const cls = node.rival || RIVAL_CLASSES[Math.floor(Math.random() * RIVAL_CLASSES.length)];
+      const ws = WEAPONS[cls], w = ws.find((x) => x.id === node.rivalWeapon) || ws[Math.floor(Math.random() * ws.length)]; // arma sorteada entre as do herói
+      const n = Object.values(p.blessings || {}).reduce((x, y) => x + (y || 0), 0);
+      this.duel = { cls, wid: w.id, wname: w.short || w.name, n, phase: 'intro', t: 0, bot: null, done: false, built };
+      p.duelSpare = (pl) => this.duelLost(pl);
+    }
     built.liftGate();
     this.timers.push({ t: 0.55, fn: () => {
       if (this.built !== built) return;
@@ -367,65 +376,93 @@ export class Run {
     } });
   }
 
+  // Cria o rival (herói do computador) com as bênçãos. pos/facing: onde aparece.
+  spawnRival(cls, wid, x, z, facing, blessings, swapCount = null) {
+    const bot = this.makeRival(cls, wid);
+    bot.reset(x, z);
+    bot.facing = facing; bot.group.rotation.y = facing;
+    let swapped = 0;
+    if (swapCount === null) swapped = giveRivalBlessings(bot, blessings);
+    else for (const [id, k] of Object.entries(blessings || {})) { const bb = BLESSING_BY_ID[id]; for (let i = 0; i < k && bb; i++) bot.addBlessing(bb); } // ajudante: as mesmas do duelo
+    bot.stats.bonusHp += Math.round(bot.maxHp * BOT.hpBonus);
+    bot.hp = bot.maxHp;
+    bot.botN = Object.values(bot.blessings).reduce((u, v) => u + (v || 0), 0);
+    rivalAura(bot);
+    this.combat.bots.push(bot);
+    return { bot, swapped };
+  }
+
   updateDuel(dt) {
     const D = this.duel;
     if (!D || !this.built || D.built !== this.built) return;
     D.t += dt;
+    if (D.coop) { this.updateCoopDuel(D); return; }
+    const p = this.player;
     if (D.phase === 'intro' && D.t >= 1.2) {
       const b = this.built, z = -b.halfD + 5.5;
-      const e = this.combat.spawn(RIVAL_TYPE[D.cls], 0, z, { data: D.data, hpScale: D.hpScale, dmgScale: D.dmgScale, facing: 0 });
-      e.noGrave = true;
-      rivalAura(e);
-      D.e = e; D.phase = 'fight'; D.t = 0;
-      this.hud.showBoss(e);
+      const { bot, swapped } = this.spawnRival(D.cls, D.wid, 0, z, 0, p.blessings);
+      bot.ult = Math.min(p.ult || 0, bot.ultNeed - 1);
+      D.bot = bot; D.swapped = swapped;
+      bot.position.y = 7; D.fall = 0; // cai do alto
+      bot.frozen = true;
+      bot.duelSpare = () => this.duelWon();
+      pvpStart(this.combat, p, bot);
+      D.phase = 'fight'; D.t = 0;
+      const name = `${RIVAL_SHORT[D.cls]} · ${D.wname}`;
+      D.bar = { data: { name: `${name} · ${D.n} ${D.n === 1 ? 'bênção' : 'bênçãos'}` }, get hp() { return Math.max(0, bot.hp); }, get maxHp() { return bot.maxHp; }, get alive() { return D.phase === 'fight'; } };
+      this.hud.showBoss(D.bar);
       this.hud.banner(`Duelo! ${RIVAL_NAME[D.cls]}`, 'big');
-      this.vfx.burst(new THREE.Vector3(0, 0.2, z), CRIMSON);
-      audio.play('rise', 0, z);
-      this.timers.push({ t: 2.2, fn: () => { if (this.duel === D && D.phase === 'fight') this.hud.banner(D.moves ? `${D.n} bênçãos: ${D.moves} ${D.moves === 1 ? 'golpe novo' : 'golpes novos'}` : 'Sem bênçãos: só o básico', 'small'); } });
+      this.timers.push({ t: 2.2, fn: () => {
+        if (this.duel !== D || D.phase !== 'fight') return;
+        this.hud.banner(D.n ? `${D.wname} · ${D.n} ${D.n === 1 ? 'bênção' : 'bênçãos'} de verdade${D.swapped ? ` (${D.swapped} lendária virou épica)` : ''}` : `${D.wname} · sem bênçãos`, 'small');
+      } });
       return;
     }
-    if (D.phase === 'fight' && D.e && !D.e.alive) this.duelWon();
-    if (D.phase === 'lost' && D.t >= 2.6 && D.e) {
-      const e = D.e;
-      this.vfx.smoke(e.position.clone(), CRIMSON, 16);
-      audio.play('dodge', e.position.x, e.position.z);
-      const i = this.combat.enemies.indexOf(e);
-      if (i >= 0) { e.releaseToken(); this.combat.enemies.splice(i, 1); }
-      this.scene.remove(e.group);
-      D.e = null;
-      this.hud.hideBoss();
-      this.hud.banner('Sem recompensa. A porta se abriu.', 'small');
-      this.openDoors(true);
+    const bot = D.bot;
+    if (bot && D.fall !== undefined && D.fall < 1) { // queda do alto
+      D.fall = Math.min(1, D.fall + dt / 0.45);
+      bot.position.y = 7 * (1 - D.fall) * (1 - D.fall);
+      if (D.fall >= 1) {
+        bot.position.y = 0; bot.frozen = false;
+        this.vfx.burst(new THREE.Vector3(bot.position.x, 0.2, bot.position.z), CRIMSON);
+        this.vfx.dust(bot.position.clone(), new THREE.Vector3(0, 0, 1), 10);
+        this.cam.shake(0.3);
+        audio.play('rise', bot.position.x, bot.position.z);
+      }
+    }
+    // Fim (vencer ou perder): o rival some numa fumaça.
+    if ((D.phase === 'won' && D.t >= 2.0) || (D.phase === 'lost' && D.t >= 2.6)) {
+      if (bot && this.combat.bots.includes(bot)) {
+        this.vfx.smoke(bot.position.clone(), CRIMSON, 16);
+        audio.play('dodge', bot.position.x, bot.position.z);
+        this.removeRival(bot);
+      }
+      if (D.phase === 'lost' && !D.opened) { D.opened = true; this.hud.banner('Sem recompensa. A porta se abriu.', 'small'); this.openDoors(true); }
     }
   }
 
-  duelWon() {
-    const D = this.duel;
-    D.phase = 'won'; D.done = true; D.t = 0;
-    this.cleared = true;
-    this.pets.bench = false;
-    this.player.duelSpare = null;
-    this.hud.hideBoss();
-    this.hud.banner('Você venceu o duelo!', 'big');
-    audio.play('clear', null, null);
-    this.rivalAlly = { cls: D.cls, n: D.n, hpScale: D.hpScale, dmgScale: D.dmgScale };
-    const at = this.built.reward, built = this.built;
-    this.timers.push({ t: 1.6, fn: () => {
-      if (this.built !== built) return;
-      const p = this.player;
-      this.ownPickup('blessing', this.spot(at, p), { minRarity: 'rare', color: 0xc27bff, size: 1.2 }, p);
-      this.ownPickup('gold', this.spot(at.clone().add(new THREE.Vector3(3, 0, 0)), p, 0), { amount: 50 + (this.floorNum - 1) * 20 }, p);
-      this.vfx.burst(at, 0xffd36a);
-      this.hud.banner(`${RIVAL_NAME[D.cls]} vai lutar ao seu lado contra o próximo chefe!`, 'small');
-      this.checkDoors();
-    } });
+  // Co-op: Jogador 1 contra Jogador 2.
+  updateCoopDuel(D) {
+    const [a, b] = this.players;
+    if (D.phase === 'intro' && D.t >= 1.2) {
+      if (!a || !b || a.state === 'dead' || b.state === 'dead') { this.endCoopDuel(null); return; } // parceiro caído: sem duelo
+      const z = 0;
+      a.placeAt(-3.2, z, Math.PI / 2); b.placeAt(3.2, z, -Math.PI / 2);
+      this.vfx.burst(new THREE.Vector3(0, 0.2, z), CRIMSON);
+      pvpStart(this.combat, a, b);
+      D.phase = 'fight'; D.t = 0;
+      this.hud.banner('Duelo! Jogador 1 × Jogador 2', 'big');
+      this.timers.push({ t: 2.0, fn: () => { if (this.duel === D && D.phase === 'fight') this.hud.banner('A vida volta ao final. Vencedor: épica · Perdedor: comum', 'small'); } });
+    }
   }
 
-  // O herói ia cair no duelo: não morre. Fica com 25% da vida, sem recompensa, e o jogo segue.
+  // Herói (ou o rival) ia cair no duelo: ninguém morre. Devolve true = não morreu.
   duelLost(pl) {
     const D = this.duel;
     if (!D || D.done || D.phase !== 'fight') return false;
+    if (D.coop) { this.endCoopDuel(pl); return true; }
     D.phase = 'lost'; D.done = true; D.t = 0;
+    pvpStop(this.combat);
     pl.duelSpare = null;
     pl.hp = Math.max(1, Math.round(pl.maxHp * DUEL.loseHp));
     pl.iframes = 4;
@@ -437,54 +474,122 @@ export class Run {
     this.pets.bench = false;
     this.combat.projectiles.clear();
     this.combat.hazards.clear();
-    const e = D.e;
-    if (e && e.alive) {
-      e.releaseToken();
-      e.passive = true;
-      e.data = { ...e.data, anims: { ...e.data.anims, idle: 'Cheering' } };
-      e.vel.set(0, 0, 0);
-      e.setState('chase');
-      e.anim.play('Cheering', { fade: 0.15, restart: true });
-    }
+    const bot = D.bot;
+    if (bot) { bot.frozen = true; bot.duelSpare = null; bot.emote('Cheering', { hold: true }); } // comemora
     this.hud.hideBoss();
     this.hud.banner(`${RIVAL_NAME[D.cls]} venceu o duelo…`, 'big');
     return true;
   }
 
+  // O rival caiu: o herói venceu.
+  duelWon() {
+    const D = this.duel;
+    if (!D || D.done || D.phase !== 'fight') return false;
+    D.phase = 'won'; D.done = true; D.t = 0;
+    pvpStop(this.combat);
+    this.cleared = true;
+    this.pets.bench = false;
+    this.player.duelSpare = null;
+    const bot = D.bot;
+    if (bot) { bot.duelSpare = null; bot.hp = 1; bot.frozen = true; bot.emote(bot.hero.anims.hit || 'Hit_A', { speed: 0.6, hold: true }); }
+    this.combat.projectiles.clear();
+    this.combat.hazards.clear();
+    this.hud.hideBoss();
+    this.hud.banner('Você venceu o duelo!', 'big');
+    audio.play('clear', null, null);
+    if (bot) this.rivalAlly = { cls: D.cls, wid: D.wid, blessings: { ...bot.blessings } };
+    const at = this.built.reward, built = this.built;
+    this.timers.push({ t: 1.6, fn: () => {
+      if (this.built !== built) return;
+      const p = this.player;
+      this.ownPickup('blessing', this.spot(at, p), { minRarity: 'rare', color: 0xc27bff, size: 1.2 }, p);
+      this.ownPickup('gold', this.spot(at.clone().add(new THREE.Vector3(3, 0, 0)), p, 0), { amount: 50 + (this.floorNum - 1) * 20 }, p);
+      this.vfx.burst(at, 0xffd36a);
+      this.hud.banner(`${RIVAL_NAME[D.cls]} vai lutar ao seu lado contra o próximo chefe!`, 'small');
+      this.checkDoors();
+    } });
+    return true;
+  }
+
+  // Co-op: fim do duelo. loser = quem ia cair (null = cancelado). A vida e as poções voltam ao que eram.
+  endCoopDuel(loser) {
+    const D = this.duel;
+    D.phase = 'over'; D.done = true; D.t = 0;
+    pvpStop(this.combat);
+    this.combat.projectiles.clear();
+    this.combat.hazards.clear();
+    this.cleared = true;
+    this.pets.bench = false;
+    const ps = this.players.slice(0, 2);
+    ps.forEach((p, i) => {
+      p.duelSpare = null;
+      if (D.hp0[i] !== undefined) {
+        const wasDead = p.state === 'dead';
+        p.hp = Math.max(1, Math.min(p.maxHp, D.hp0[i]));
+        p.potions = Math.max(p.potions, D.pot0[i] || 0);
+        if (wasDead) p.revive();
+        p.hp = Math.max(1, Math.min(p.maxHp, D.hp0[i]));
+        p.iframes = Math.max(p.iframes || 0, 1.5);
+        if (p.state === 'stagger' || p.state === 'hurt') p.vel.set(0, 0, 0);
+      }
+    });
+    if (!loser) { this.openDoors(true); return; }
+    const winner = ps.find((p) => p !== loser);
+    if (loser.state !== 'dead') { loser.setState('hurt'); loser.anim.play(loser.hero.anims.hit, { once: true, speed: 0.8, fade: 0.05, restart: true }); }
+    if (winner) winner.emote('Cheering', { speed: 1.2 });
+    this.hud.banner(`Jogador ${winner ? winner.id : '?'} venceu o duelo!`, 'big');
+    audio.play('clear', null, null);
+    const at = this.built.reward, built = this.built;
+    this.timers.push({ t: 1.4, fn: () => {
+      if (this.built !== built) return;
+      if (winner) this.ownPickup('blessing', this.spot(at, winner), { minRarity: 'epic', color: 0xc27bff, size: 1.2 }, winner);
+      this.ownPickup('blessing', this.spot(at.clone().add(new THREE.Vector3(3, 0, 0)), loser, 0), { maxRarity: 'common', color: 0xe9e4d8, size: 1.0 }, loser);
+      this.vfx.burst(at, 0xffd36a);
+      this.hud.banner('Vida de volta! Vencedor: épica · Perdedor: comum', 'small');
+      this.checkDoors();
+    } });
+  }
+
   // Sala nova: o que restou do duelo some (rival de pé, pets assistindo, proteção contra a queda).
   endDuel() {
     if (!this.duel) return;
+    const D = this.duel;
     this.duel = null;
+    pvpStop(this.combat);
+    if (D.bot && this.combat.bots.includes(D.bot)) this.removeRival(D.bot);
     this.pets.bench = false;
+    this.hud.hideBoss();
     for (const p of this.players) p.duelSpare = null;
   }
 
   // Luta de chefe depois de um duelo vencido: o rival cai do alto ao lado do herói e luta junto (uma luta só).
+  // Agora é o mesmo herói do duelo, com a mesma arma e as mesmas bênçãos.
   addRivalAlly(built) {
     const r = this.rivalAlly;
     this.rivalAlly = null;
-    const p = this.player;
-    const { data } = rivalData(r.cls, r.n);
-    const ad = { ...data, name: RIVAL_SHORT[r.cls], boss: false, phases: undefined };
+    if (!r || !r.wid || this.coop) return;
     const x = built.entrance.x + 2.4, z = built.entrance.z - 2.5;
-    const e = this.combat.spawn(RIVAL_TYPE[r.cls], x, z, { data: ad, undead: p, hpScale: r.hpScale * DUEL.allyHp, dmgScale: r.dmgScale, facing: Math.PI });
-    e.rivalAlly = true; e.noGrave = true; e.noUltCharge = true;
-    rivalAura(e, 0xffd36a);
-    this.rivalHelper = e;
-    this.timers.push({ t: 1.0, fn: () => { if (this.rivalHelper === e && e.alive) this.hud.banner(`${RIVAL_NAME[r.cls]} veio lutar ao seu lado!`, 'small'); } });
+    const { bot } = this.spawnRival(r.cls, r.wid, x, z, Math.PI, r.blessings, 0);
+    bot.ally = true;
+    const ring = bot.group.children.find((o) => o === bot.rivalAuraFx);
+    if (ring) ring.material.color.setHex(0xffd36a);
+    bot.duelSpare = () => { this.rivalLeaves(true); return true; }; // caiu: vai embora (não morre de verdade)
+    this.rivalHelper = bot;
+    this.timers.push({ t: 1.0, fn: () => { if (this.rivalHelper === bot) this.hud.banner(`${RIVAL_NAME[r.cls]} veio lutar ao seu lado!`, 'small'); } });
   }
 
-  rivalLeaves() {
-    const e = this.rivalHelper;
+  rivalLeaves(fell = false) {
+    const bot = this.rivalHelper;
     this.rivalHelper = null;
-    if (!e || !e.alive || !this.combat.enemies.includes(e)) return;
-    this.timers.push({ t: 1.2, fn: () => {
-      const i = this.combat.enemies.indexOf(e);
-      if (i < 0 || !e.alive) return;
-      this.vfx.smoke(e.position.clone(), 0xffd36a, 14);
-      this.combat.enemies.splice(i, 1);
-      this.scene.remove(e.group);
-      this.hud.banner('O rival agradece o duelo e vai embora.', 'small');
+    if (!bot || !this.combat.bots.includes(bot)) return;
+    bot.duelSpare = null;
+    bot.frozen = true;
+    if (fell) { bot.hp = 1; bot.emote(bot.hero.anims.hit || 'Hit_A', { speed: 0.6, hold: true }); }
+    this.timers.push({ t: fell ? 0.6 : 1.2, fn: () => {
+      if (!this.combat.bots.includes(bot)) return;
+      this.vfx.smoke(bot.position.clone(), 0xffd36a, 14);
+      this.removeRival(bot);
+      this.hud.banner(fell ? 'O rival caiu e saiu da luta.' : 'O rival agradece o duelo e vai embora.', 'small');
     } });
   }
 
@@ -757,7 +862,7 @@ export class Run {
         p.taken = true;
         this.removePickup(p);
         if (p.opts.ult) this.offerBlessings('common', p.pos, () => this.checkDoors(), 'Bênção da Ultimate', pl, true);
-        else this.offerBlessings(p.opts.minRarity || 'common', p.pos, () => this.checkDoors(), undefined, pl, false, !!p.opts.legend); // sala do chefe: 1 épica garantida
+        else this.offerBlessings(p.opts.minRarity || 'common', p.pos, () => this.checkDoors(), undefined, pl, false, !!p.opts.legend, p.opts.maxRarity); // sala do chefe: 1 épica garantida; Duelo co-op: perdedor só comuns
         return;
       case 'gold':
         p.taken = true;
@@ -916,10 +1021,10 @@ export class Run {
 
   // Escolha de bênção. Jogador 1: menu nesta tela. Jogador 2 (co-op): o menu abre no computador dele.
   // ult = escolha da sala "Bênção da Ultimate" (só melhorias da ultimate, sem a carta arriscada).
-  offerBlessings(minRarity, pos, after, title, pl = this.player, ult = false, legend = false) {
-    const options = ult ? rollUltBlessings(pl.blessings, pl.heroId) : rollBlessings(pl.blessings, 3, minRarity, Math.random, pl.hero);
+  offerBlessings(minRarity, pos, after, title, pl = this.player, ult = false, legend = false, maxRarity = undefined) {
+    const options = ult ? rollUltBlessings(pl.blessings, pl.heroId) : rollBlessings(pl.blessings, 3, minRarity, Math.random, pl.hero, maxRarity);
     if (legend && !ult) ensureEpic(options, pl.blessings, Math.random, pl.hero);
-    const risky = ult ? null : rollRisky(pl.blessings);
+    const risky = ult || maxRarity ? null : rollRisky(pl.blessings);
     if (risky && options.length) options.push(risky); // 4ª carta: arriscada (borda vermelha)
     if (!options.length) { if (after) after(); return; }
     pl.choosing = true;

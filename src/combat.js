@@ -99,6 +99,7 @@ class FloatingText {
   // 01/12 interface limpa (pedido do dono): só números de dano/cura aparecem; palavras ("Atordoado!", "Pegou 2/5"...)
   // ficam de fora. Exceção: falas das cenas de história (classe 'story').
   add(text, pos, cls, height = 2.4) {
+    if (pos && pos.__pvp && /^(dmg|burn|bleed)/.test(cls || 'dmg')) return; // Duelo: o número sai pelo herói (hitPlayer)
     const t = String(text).trim();
     if (!SHOW_NUM.test(t) && !STATUS.test(t) && !/\bstory\b/.test(cls || '')) return;
     const el = document.createElement('div');
@@ -132,6 +133,9 @@ export class Combat {
     Object.assign(this, { scene, player, world, vfx, debris, cam, hud });
     this.enemies = [];
     this.players = [player]; // co-op: [anfitrião, Jogador 2]
+    this.bots = [];  // heróis do computador (rival do Duelo): entram em players só durante o update (main.js)
+    this.actor = null; // herói que está agindo agora (o boneco do Duelo não é alvo do próprio dono)
+    this.pvp = null;  // Duelo herói contra herói (pvp.js)
     this.text = new FloatingText();
     this.hitstop = 0;
     this.attackers = 0;
@@ -304,6 +308,7 @@ export class Combat {
   // Dano do herói que não vem do golpe direto (raio, explosão, onda). Não atordoa os resistentes.
   bonusDamage(e, dmg, nx, nz, cls = 'dmg', by = null, noStagger = false) {
     if (!e.targetable || e.immune) return;
+    if (e.pvpOwner && (e.pvpOwner === by || !by)) return; // Duelo: o próprio boneco (ou de quem não se sabe)
     if (by && this.kit2.duelBlocks(by, e)) return; // Duelo Sagrado
     if (by) e.lastHitBy = by;
     if (e.frozenT > 0) dmg *= 2; // congelado: dano dobrado em qualquer ataque
@@ -368,7 +373,7 @@ export class Combat {
   }
 
   // Vivos (o chefe no meio da cena de morte conta: a sala só termina quando a cena acaba).
-  get aliveCount() { return this.enemies.filter((e) => (e.alive || e.finale) && !e.undead).length; } // mortos-vivos da Maga não contam
+  get aliveCount() { return this.enemies.filter((e) => (e.alive || e.finale) && !e.undead && !e.pvpOwner).length; } // mortos-vivos da Maga não contam
 
   addHitstop(t) { this.hitstop = Math.max(this.hitstop, t); }
 
@@ -540,6 +545,7 @@ export class Combat {
   // Um esqueleto atingido por um golpe (ou magia) do herói. Devolve 'kill' | 'hit' | 'blocked' | 'immune' (false = nada).
   // opts.spell: magia da Maga (o escudo do Guerreiro também segura, menos a magia forte).
   damageEnemy(p, e, step, nx, nz, opts = {}) {
+    if (e.pvpOwner && e.pvpOwner === p) return false; // Duelo: o próprio boneco
     if (!e.targetable) return false;
     if (this.kit2.duelBlocks(p, e)) return false; // Duelo Sagrado: não atravessa o círculo
     const st = p.stats;
@@ -692,6 +698,7 @@ export class Combat {
 
   // by = herói que matou (ouro, Sede de Sangue e Ceifador vão para ele).
   killed(e, nx, nz, by = null) {
+    if (e.pvpOwner) return; // Duelo: boneco do herói não morre
     if (e.data.phantom) { vanishPhantom(e, this); return; } // cópia do Ceifador: só fumaça
     if (e.undead) { undeadDied(this, e); return; } // morto-vivo da Maga: só desmorona
     this.reap.onKill(e); // O Ceifador: todo inimigo que morre solta uma alma
@@ -935,6 +942,7 @@ export class Combat {
     this.mc.onHurt(p, opts.shooter || e); // Adrenalina (Cajado de Gelo)
     this.rc.onHurt(p); // Dança Curta zera; Pelagem Arrepiada (Garras)
     this.text.add(String(dmg), p.position, opts.contact ? 'hurt small' : 'hurt');
+    if (opts.pvp && this.onPvpHit) this.onPvpHit(p, dmg);
     this.addHitstop(opts.contact ? 0.04 : FEEL.hitstopHurt);
     this.shakeFor(p, opts.contact ? 0.15 : FEEL.shakeHurt);
     this.hurtFor(p, opts.contact ? 0.6 : 1);
@@ -983,7 +991,7 @@ export class Combat {
 
   // Corpos se empurrando (sem ficar uns dentro dos outros).
   separate() {
-    const list = this.enemies.filter((e) => e.alive && !NO_BODY.has(e.state));
+    const list = this.enemies.filter((e) => e.alive && !NO_BODY.has(e.state) && !e.pvpOwner); // boneco do Duelo: sem corpo
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
       for (let j = i + 1; j < list.length; j++) {

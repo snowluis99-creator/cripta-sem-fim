@@ -8,6 +8,8 @@ import { piecesForRoom } from './dungeon/builder.js';
 import { initInput, input, input2 } from './input.js';
 import { ANIM_FILES, buildClipLibrary } from './animation.js';
 import { HEROES, allHeroModels } from './heroes.js';
+import { makeBotInput, botThink, botAfter, crimsonHero, BOT_UX } from './duelbot.js';
+import { pvpOpponent } from './pvp.js';
 import { ENEMIES, modelsForEnemy } from './enemies.js';
 import { Player } from './player.js';
 import { CollisionWorld } from './collision.js';
@@ -225,6 +227,24 @@ async function start() {
   };
   setupHero(player);
   setStatsFallback(player); resetStats(player);
+  // Sala do Duelo v2: o rival é um herói de verdade controlado pelo computador (duelbot.js).
+  run.makeRival = (heroId, weaponId) => {
+    const b = new Player({ ...HEROES[heroId], id: heroId }, { id: 3, input: makeBotInput(), weapon: weaponId });
+    b.bot = true;
+    b.ux = BOT_UX;
+    setupHero(b);
+    b.onDeath = () => {};
+    resetStats(b);
+    crimsonHero(b);
+    heroLight(b);
+    scene.add(b.group);
+    return b;
+  };
+  run.removeRival = (b) => {
+    const i = combat.bots.indexOf(b);
+    if (i >= 0) combat.bots.splice(i, 1);
+    scene.remove(b.group);
+  };
   combat.onKill = (e, by) => {
     by = by || player;
     by.gold += Math.round(2 * by.stats.goldMul);
@@ -493,8 +513,8 @@ async function start() {
     };
   };
   // Sala do Duelo (teste): Alt + F1, ou window.__duel('knight' | 'mage' | 'rogue') no console com o modo debug.
-  const goDuel = (cls) => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; run.go(duelNode(base.level ?? 2, run.floorNum, cls)); };
-  window.__duel = (cls = null) => { if (DEBUG && run.built && !run.inTavern && !run.transition) goDuel(cls); };
+  const goDuel = (cls, wid) => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; const n = duelNode(base.level ?? 2, run.floorNum, cls); if (wid) n.rivalWeapon = wid; run.go(n); };
+  window.__duel = (cls = null, wid = null) => { if (DEBUG && run.built && !run.inTavern && !run.transition) goDuel(cls, wid); };
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyI') { DEBUG = !DEBUG; showDebug(); e.preventDefault(); return; }
     if (!DEBUG || mode === 'client') return;
@@ -616,13 +636,22 @@ async function start() {
     if (sim > 0) {
       simTime += sim;
       if (god) for (const p of players) if (p.state !== 'dead') p.hp = Math.max(p.hp, 60);
-      for (const p of players) { p.update(sim, cam.camera, world); iceTrail(p, sim); }
+      for (const p of players) { combat.actor = p; p.update(sim, cam.camera, world); iceTrail(p, sim); }
+      for (const b of combat.bots) { // rival do Duelo (herói do computador)
+        botThink(b, sim, { foe: pvpOpponent(combat, b), combat, rogue, leader: player, n: b.botN || 0 });
+        combat.actor = b; b.update(sim, cam.camera, world); botAfter(b);
+      }
+      combat.actor = null;
       if (coop && p2 && !coop.local && coop.authPos) coop.authPos(p2, sim); // posição do Jogador 2 vem da tela dele
       team.update(sim);
       coopUpdate(combat, run, sim); // bênçãos do co-op (coopbless.js)
-      ult.update(sim);
-      rogue.update(sim);
-      combat.update(sim);
+      const nb = combat.bots.length; // o rival entra na lista de heróis só aqui (inimigos miram nele, golpes acertam...)
+      if (nb) players.push(...combat.bots);
+      try {
+        ult.update(sim);
+        rogue.update(sim);
+        combat.update(sim);
+      } finally { if (nb) players.splice(players.length - nb, nb); }
       waves.update(sim);
       run.update(sim, simTime);
       debris.update(sim);
@@ -643,7 +672,7 @@ async function start() {
     }
     cam.setMech(Math.max(mechZoom(follow), rexZoom(follow), giantZoom(follow))); // Forma Final: câmera mais longe para o robô caber
     cam.follow(run.unlock.active ? run.unlock.focus : followPos, dt, run.unlock.active ? 2.5 : 5); // cena da Taverna: câmera no meio
-    if (run.built) run.built.updateFrontWall([...(ult.cine ? [{ x: 0, z: 1e6 }] : []), ...players.filter((p) => p.group.visible).map((p) => p.position), ...combat.enemies.filter((e) => e.alive).map((e) => e.position)], dt);
+    if (run.built) run.built.updateFrontWall([...(ult.cine ? [{ x: 0, z: 1e6 }] : []), ...players.filter((p) => p.group.visible).map((p) => p.position), ...combat.bots.map((p) => p.position), ...combat.enemies.filter((e) => !e.pvpOwner).filter((e) => e.alive).map((e) => e.position)], dt);
     combat.text.update(dt, cam.camera);
     ui.update(dt, cam.camera);
     hud.setHealth(player.hp, player.maxHp);

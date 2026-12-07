@@ -269,10 +269,11 @@ function pickByTier(pool, rng) {
 // O Titereiro dos Corvos (lendária das Kunais): depois dela, só aparecem as bênçãos das Kunais que valem para os corvos.
 const PUP_OK = new Set(['w_kun1', 'w_kun2', 'w_kun5', 'w_kun6', 'w_kun8', 'w_kun14', 'w_kun24', 'w_kun25', 'w_kun28', 'w_rck4', 'w_rck7']);
 const pupSkip = (b, owned) => !!(owned.w_l1k1 && b.weapon === 'rogue.kunai' && b.id !== 'w_l1k1' && !PUP_OK.has(b.id)) || !!(owned.w_l1w1 && b.id === 'w_e2g1'); // A Fera da Lua de Sangue: a épica Lua Cheia não aparece mais
-export function rollBlessings(owned, count = 3, minRarity = 'common', rng = Math.random, block = 'shield') {
-  const min = ORDER.indexOf(minRarity);
+export function rollBlessings(owned, count = 3, minRarity = 'common', rng = Math.random, block = 'shield', maxRarity = 'legendary') {
+  const min = ORDER.indexOf(minRarity), max = ORDER.indexOf(maxRarity); // maxRarity: Duelo do co-op (o perdedor escolhe só comuns)
   const can = (b) => b.rarity !== 'risky' && !b.ult && (owned[b.id] || 0) < b.max && fits(b, block) && !blocked(b, owned) && !pupSkip(b, owned);
-  let pool = BLESSINGS.filter((b) => can(b) && ORDER.indexOf(b.rarity) >= min);
+  let pool = BLESSINGS.filter((b) => can(b) && ORDER.indexOf(b.rarity) >= min && ORDER.indexOf(b.rarity) <= max);
+  if (max < ORDER.length - 1) { const picks = []; while (picks.length < count && pool.length) { const b = pool[Math.floor(rng() * pool.length)]; picks.push(b); pool = pool.filter((x) => x !== b); } return picks; }
   if (pool.length < count) pool = BLESSINGS.filter(can);
   const picks = [];
   while (picks.length < count && pool.length) {
@@ -314,4 +315,11 @@ export function rollShop(owned, rng = Math.random, block = 'shield') {
 export function describe(b, owned) {
   const n = (owned[b.id] || 0) + 1;
   return b.desc(n) + (b.risk ? `<span class="risk">⚠ ${b.risk}</span>` : '');
+}
+
+// Rival do Duelo (07/12): uma bênção de uma raridade exata que vale para o herói (arma dele). null se não sobrar nenhuma.
+export function pickOfRarity(owned, rarity, hero, rng = Math.random) {
+  const can = (b) => b.rarity === rarity && (owned[b.id] || 0) < b.max && (rarity === 'ult' ? (!b.hero || b.hero === hero.id) : fits(b, hero)) && !blocked(b, owned) && !pupSkip(b, owned);
+  const pool = BLESSINGS.filter(can);
+  return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
 }
