@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { getClip } from './animation.js';
 import { audio } from './audio.js';
+import { input } from './input.js';
 import { BET_ROSTER, rollBetPool, betPickOrder } from './betdata.js';
 import { ARENA, buildArena, makeUnitView, makeShotMesh, makeSuitMan, allPortraits, portraitUrl, TEAM_COLORS, unitAnims } from './betarena.js';
 import { BetSim } from './betsim.js';
@@ -80,6 +81,9 @@ function addCss() {
   #bet .bt-score .bar { width:min(26vw,280px); height:12px; border-radius:6px; background:rgba(0,0,0,.6); border:1px solid #4a3a28; overflow:hidden; }
   #bet .bt-score .bar i { display:block; height:100%; width:100%; background:var(--tc); transition:width .2s; }
   #bet .bt-score .bar.r i { margin-left:auto; }
+  #bet.pad .bt-rps button.foc, #bet.pad .bt-card.foc { border-color:#7fd8ff; box-shadow:0 0 0 2px #7fd8ff, 0 0 18px rgba(127,216,255,.55); transform:translateY(-3px); }
+  #bet .bt-keys { margin-top:8px; font-size:15px; color:#9fd8ff; }
+  #bet .bt-top .bt-keys { background:rgba(8,6,4,.65); border-radius:8px; padding:4px 10px; display:inline-block; }
   #bet .hpb { position:absolute; width:38px; height:5px; margin-left:-19px; border-radius:3px; background:rgba(0,0,0,.7); overflow:hidden; pointer-events:none; }
   #bet .hpb i { display:block; height:100%; background:var(--tc); }
   #bet .bt-big { position:absolute; top:34%; left:0; right:0; text-align:center; font-size:clamp(34px,6vw,64px); color:#ffe6b0; text-shadow:0 0 24px rgba(255,170,60,.5), 0 3px 8px #000; pointer-events:none; }
@@ -139,7 +143,8 @@ export class BetGame {
     if (this.suit) this.suit.anim.update(dt);
     switch (S.ph) {
       case 'intro':
-        if (S.t > 2.4) this.go('rps');
+        // Começa quando alguém chega perto do Homem de Terno (run.js passa ready()).
+        if (S.t > 1 && (!this.ready || this.ready())) { this.go('rps'); if (this.suit) this.suit.anim.play('Waving', { once: true, restart: true, onFinish: () => this.suit && this.suit.anim.play('Idle_B') }); }
         break;
       case 'rps':
         if (this.isAi(1) && S.rps[1] < 0 && S.t > 0.6) S.rps[1] = Math.floor(Math.random() * 3);
@@ -332,6 +337,7 @@ export class BetGame {
   view(dt) {
     const S = this.S;
     if (!S) return;
+    this.padInput(dt);
     if (this.suit) this.suit.anim.update(dt);
     if (this.arenaView) {
       if (!this.arena) this.makeArena();
@@ -524,7 +530,9 @@ export class BetGame {
     const side = this.activeSide();
     if (side < 0 || e.button !== 0) return;
     if (e.target && e.target.closest && e.target.closest('#bet .bt-tray, #bet .bt-btn, #pause, #menubtn')) return;
-    const f = this.floorAt(e);
+    this.placeAt(side, this.floorAt(e));
+  }
+  placeAt(side, f) {
     if (!f || !this.inHalf(side, f)) return;
     const S = this.S;
     if (this.local.sel >= 0) {
@@ -582,7 +590,7 @@ export class BetGame {
     let side = this.me;
     if (this.me === -1) side = S.rps[0] < 0 && this.local.rps < 0 ? 0 : 1;
     const chosen = this.mode === 'client' ? this.local.rps : S.rps[side];
-    const key = `rps|${S.ph}|${S.rr}|${side}|${chosen}|${S.rps.join(',')}`;
+    const key = `rps|${S.ph}|${S.rr}|${side}|${chosen}|${S.rps.join(',')}|${this.isPad()}`;
     if (key === this.uiKey) return;
     this.uiKey = key;
     const who = this.coop ? (this.me === -1 ? `Jogador ${side + 1}, escolha` : 'Escolha') : 'O Homem de Terno';
@@ -599,20 +607,25 @@ export class BetGame {
       <h2>${this.coop ? 'Pedra, papel ou tesoura' : '“Aposto 1.000 moedas. Pedra, papel ou tesoura?”'}</h2>
       <p>Quem ganhar escolhe a primeira peça.${S.rr ? ` <b>(rodada ${S.rr + 1})</b>` : ''}</p>
       <div class="bt-rps">${RPS.map((r, i) => `<button data-r="${i}" ${dis ? 'disabled' : ''} class="${chosen === i ? 'sel' : ''}"><i>${r.i}</i>${r.n}</button>`).join('')}</div>
-      <div class="bt-vs">${vs}</div><div class="bt-msg">${msg}</div></div></div>`;
-    this.root.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
-      const r = +b.dataset.r;
-      if (this.mode === 'client') { this.local.rps = r; this.doAct(1, 'rps', r); this.uiKey = ''; return; }
-      if (this.me === -1 && side === 0) { this.local.rps = r; this.uiKey = ''; return; }
-      this.act(side, 'rps', r); this.uiKey = '';
-    }));
+      <div class="bt-vs">${vs}</div><div class="bt-msg">${msg}</div>${dis ? '' : this.keys('◀ ▶ escolher · Ⓐ confirmar')}</div></div>`;
+    this.root.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => this.chooseRps(+b.dataset.r)));
+    this.markFocus();
+  }
+  rpsSide() { const S = this.S; return this.me === -1 ? (S.rps[0] < 0 && this.local.rps < 0 ? 0 : 1) : this.me; }
+  canRps() { const S = this.S; if (S.ph !== 'rps') return false; const side = this.rpsSide(); return (this.mode === 'client' ? this.local.rps : S.rps[side]) < 0; }
+  chooseRps(r) {
+    if (!this.canRps()) return;
+    const side = this.rpsSide();
+    if (this.mode === 'client') { this.local.rps = r; this.doAct(1, 'rps', r); this.uiKey = ''; return; }
+    if (this.me === -1 && side === 0) { this.local.rps = r; this.uiKey = ''; return; }
+    this.act(side, 'rps', r); this.uiKey = '';
   }
 
   uiDraft() {
     const S = this.S;
     const who = S.pn < BET.pieces ? (this.order ? this.picker() : (betPickOrder(BET.pieces)[S.pn] === 0 ? S.f : 1 - S.f)) : -1;
     const left = S.pn < BET.pieces ? this.picksLeftInTurn() : 0;
-    const key = `draft|${S.pn}|${who}|${S.own.join(',')}`;
+    const key = `draft|${S.pn}|${who}|${S.own.join(',')}|${this.isPad()}`;
     if (key === this.uiKey) return;
     if (!this.uiKey.startsWith('draft')) allPortraits(this.renderer, S.pool);
     this.uiKey = key;
@@ -630,15 +643,18 @@ export class BetGame {
     const team = (side) => `<div class="bt-team" style="--tc:${hex(this.colors[side])}"><h3>${this.sideName(side)} (${S.own.filter((o) => o === side).length})</h3><div class="mini">${S.pool.map((d, i) => (S.own[i] === side ? `<img src="${portraitUrl(d)}" title="${BET_ROSTER[d].name}">` : '')).join('')}</div></div>`;
     const firstName = S.f === 0 ? this.names[0] : this.names[1];
     this.root.innerHTML = `<div class="bt-full"><div class="bt-draft">
-      <div class="bt-head"><div class="bt-who">${firstName} começou · 1, depois 2 de cada vez · a última fica para quem começou</div><h2>Escolha das peças</h2><div class="bt-turn">${turn}</div></div>
+      <div class="bt-head"><div class="bt-who">${firstName} começou · 1, depois 2 de cada vez · a última fica para quem começou</div><h2>Escolha das peças</h2><div class="bt-turn">${turn}</div>${myTurn ? this.keys('Direcional: escolher · Ⓐ pegar a peça') : ''}</div>
       ${team(0)}<div class="bt-grid">${S.pool.map(card).join('')}</div>${team(1)}</div></div>`;
     this.root.querySelectorAll('.bt-card.can').forEach((b) => b.addEventListener('click', () => this.doAct(who, 'pick', +b.dataset.i)));
+    if (S.own[this.foc | 0] >= 0) { const n = S.own.findIndex((o) => o < 0); if (n >= 0) this.foc = n; }
+    this.markFocus();
   }
+  draftWho() { const S = this.S; return S.pn < BET.pieces ? (this.order ? this.picker() : (betPickOrder(BET.pieces)[S.pn] === 0 ? S.f : 1 - S.f)) : -1; }
 
   uiPlace() {
     const S = this.S, side = this.activeSide();
     const placed = [...this.local.placed.keys()];
-    const key = `place|${side}|${this.local.sel}|${placed.join(',')}|${S.ok}|${this.local.sent}`;
+    const key = `place|${side}|${this.local.sel}|${placed.join(',')}|${S.ok}|${this.local.sent}|${this.isPad()}`;
     if (key === this.uiKey) return;
     this.uiKey = key;
     if (side < 0) {
@@ -649,7 +665,7 @@ export class BetGame {
     if (this.local.sel < 0 && placed.length < mine.length) { const n = mine.find(([, i]) => !this.local.placed.has(i)); if (n) this.local.sel = n[1]; }
     const all = mine.every(([, i]) => this.local.placed.has(i));
     const title = this.me === -1 ? `Jogador ${side + 1}: posicione suas peças` : 'Posicione suas peças';
-    this.root.innerHTML = `<div class="bt-top"><h2>${title}</h2><p>Escolha uma peça embaixo e clique na sua metade da sala (a ${side === 0 ? (this.flip ? 'de cima' : 'de baixo') : (this.flip ? 'de baixo' : 'de cima')}). Clique numa peça colocada para mudar de lugar.</p></div>
+    this.root.innerHTML = `<div class="bt-top"><h2>${title}</h2><p>Escolha uma peça embaixo e clique na sua metade da sala (a ${side === 0 ? (this.flip ? 'de cima' : 'de baixo') : (this.flip ? 'de baixo' : 'de cima')}). Clique numa peça colocada para mudar de lugar.</p>${this.keys('Analógico: mover · Ⓐ colocar / pegar de volta · LB RB: trocar peça · Ⓧ automático · Ⓨ OK')}</div>
       <div class="bt-tray">${mine.map(([d, i]) => `<button class="pc${this.local.sel === i ? ' sel' : ''}${this.local.placed.has(i) && this.local.sel !== i ? ' done' : ''}" data-i="${i}" title="${BET_ROSTER[d].name}"><img src="${portraitUrl(d)}"></button>`).join('')}
       <button class="bt-btn" data-a="auto">Automático</button><button class="bt-btn ok" data-a="ok" ${all ? '' : 'disabled'}>OK</button></div>`;
     this.root.querySelectorAll('.bt-tray .pc').forEach((b) => b.addEventListener('click', () => { this.local.sel = +b.dataset.i; this.uiKey = ''; }));
@@ -684,6 +700,58 @@ export class BetGame {
       if (this.mode === 'host' && this.coop) line = S.w === 0 ? 'Você venceu!' : 'Você perdeu…';
       bg.hidden = false; bg.innerHTML = `${line}<small>${big[1]}</small>`;
     } else bg.hidden = true;
+  }
+
+  // ---------- Controle (e setas + Enter no teclado) ----------
+  isPad() { return input.device === 'pad'; }
+  keys(t) { return this.isPad() ? `<div class="bt-keys">${t}</div>` : ''; }
+  markFocus() {
+    const ph = this.S && this.S.ph;
+    this.root.classList.toggle('pad', this.isPad());
+    const list = ph === 'rps' ? this.root.querySelectorAll('[data-r]') : ph === 'draft' ? this.root.querySelectorAll('.bt-card') : [];
+    list.forEach((b, i) => b.classList.toggle('foc', i === (this.foc | 0)));
+  }
+  padInput(dt) {
+    const S = this.S, ph = S.ph;
+    if (ph !== this.focPh) { this.focPh = ph; this.foc = ph === 'rps' ? 0 : ph === 'draft' ? Math.max(0, S.own ? S.own.findIndex((o) => o < 0) : 0) : 0; this.cur = null; }
+    const P = (...k) => k.some((c) => input.wasPressed(c));
+    const L = P('PadLeft', 'ArrowLeft'), R = P('PadRight', 'ArrowRight'), U = P('PadUp', 'ArrowUp'), D = P('PadDown', 'ArrowDown');
+    const A = P('PadA', 'Enter', 'NumpadEnter');
+    if (ph === 'rps') {
+      if (!this.canRps()) return;
+      if (L || R) { this.foc = ((this.foc | 0) + (R ? 1 : 2)) % 3; audio.play('select', null, null); this.markFocus(); }
+      if (A) this.chooseRps(this.foc | 0);
+    } else if (ph === 'draft') {
+      const cards = [...this.root.querySelectorAll('.bt-card')];
+      if (!cards.length) return;
+      let cols = 1; while (cols < cards.length && cards[cols].offsetTop === cards[0].offsetTop) cols++;
+      let f = this.foc | 0;
+      if (L) f -= 1; if (R) f += 1; if (U) f -= cols; if (D) f += cols;
+      f = Math.max(0, Math.min(cards.length - 1, f));
+      if (f !== (this.foc | 0)) { this.foc = f; this.markFocus(); }
+      const who = this.draftWho();
+      if (A && who >= 0 && this.mine(who) && !this.isAi(who) && S.own[f] < 0) this.doAct(who, 'pick', f);
+    } else if (ph === 'place') {
+      const side = this.activeSide();
+      const g = this.arena && this.arena.userData.ghost;
+      if (side < 0) { if (g && this.isPad()) g.visible = false; return; }
+      const sgn = side === 0 ? 1 : -1;
+      if (!this.cur || this.cur.side !== side) this.cur = { side, x: 0, z: sgn * 4 };
+      const st = input.menuStick(), fl = this.flip ? -1 : 1;
+      this.cur.x += st.x * fl * 13 * dt; this.cur.z += st.z * fl * 13 * dt;
+      this.cur.x = Math.max(-ARENA.halfW + 1, Math.min(ARENA.halfW - 1, this.cur.x));
+      this.cur.z = side === 0 ? Math.max(1, Math.min(ARENA.halfD - 1, this.cur.z)) : Math.min(-1, Math.max(-ARENA.halfD + 1, this.cur.z));
+      if (g && this.isPad()) { g.visible = true; g.position.set(this.cur.x, 0.1, this.cur.z); }
+      if (A) this.placeAt(side, { x: this.cur.x, z: this.cur.z });
+      const mine = S.pool.map((d, i) => i).filter((i) => S.own[i] === side);
+      if (P('PadLB', 'PadRB') && mine.length) {
+        const k = mine.indexOf(this.local.sel), n = mine.length;
+        this.local.sel = mine[((k < 0 ? 0 : k + (P('PadRB') ? 1 : -1)) + n) % n]; this.uiKey = '';
+        audio.play('select', null, null);
+      }
+      if (P('PadX')) this.autoLocal(side);
+      if (P('PadY')) this.confirmPlace(side);
+    }
   }
 
   // ---------- Homem de Terno na sala ----------

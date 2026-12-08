@@ -554,7 +554,7 @@ export class Run {
   }
 
   // ---------- Sala de Apostas ----------
-  // A grade cai, o Homem de Terno espera atrás da mesa; depois de 2,4 s começa o jokenpô (bet.js cuida do resto).
+  // A grade cai, o Homem de Terno espera atrás da mesa; quando um herói chega perto dele começa o jokenpô (bet.js cuida do resto).
   startBet(built) {
     this.cleared = false;
     this.pets.bench = true;
@@ -564,6 +564,8 @@ export class Run {
     const suit = bet.addSuit(0, -8.1);
     suit.group.rotation.y = 0;
     bet.onFinish = (w) => this.betOver(w);
+    // O jokenpô só começa quando um herói chega perto do Homem de Terno (na frente ou do lado da mesa).
+    bet.ready = () => this.players.some((p) => p && p.state !== 'dead' && Math.hypot(p.position.x, p.position.z + 8.1) < 4.8);
     this.bet = bet;
     this.hud.setWave('');
     built.liftGate();
@@ -577,8 +579,8 @@ export class Run {
     } });
     this.timers.push({ t: 0.9, fn: () => {
       if (this.bet !== bet) return;
-      suit.anim.play('Waving', { once: true, restart: true, onFinish: () => this.bet === bet && suit.anim.play('Idle_B') });
-      this.hud.banner(coop ? 'Sala de Apostas: Jogador 1 × Jogador 2' : 'O Homem de Terno quer apostar 1.000 moedas…', coop ? 'big' : 'small');
+      if (bet.S && bet.S.ph !== 'intro') return;
+      this.hud.banner(coop ? 'Sala de Apostas: vão até o Homem de Terno' : 'Vá até o Homem de Terno para apostar 1.000 moedas', 'small');
     } });
   }
 

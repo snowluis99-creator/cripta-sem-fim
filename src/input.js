@@ -120,6 +120,16 @@ export const input = {
   get pads() { return pads.size; },
   // Analógico direito de qualquer controle (girar o herói na pausa): -1..1
   rightStickX() { let x = 0; for (const st of pads.values()) if (Math.abs(st.rx) > Math.abs(x)) x = st.rx; return x; },
+  // Analógico esquerdo (ou direcional) de qualquer controle: { x, z } de -1 a 1 (cursor da Sala de Apostas).
+  menuStick() {
+    let x = 0, z = 0;
+    for (const st of pads.values()) {
+      let sx = st.lx, sz = st.lz;
+      if (st.buttons[14]) sx = -1; if (st.buttons[15]) sx = 1; if (st.buttons[12]) sz = -1; if (st.buttons[13]) sz = 1;
+      if (Math.hypot(sx, sz) > Math.hypot(x, z)) { x = sx; z = sz; }
+    }
+    return { x, z };
+  },
   // Direção de movimento (x, z) normalizada, já pensando na câmera olhando para -z.
   moveDir(out) {
     let x = 0, z = 0;
