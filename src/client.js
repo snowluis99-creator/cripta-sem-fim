@@ -94,6 +94,7 @@ export class CoopClient {
       in: [Math.round(m.x * 100) / 100, Math.round(m.z * 100) / 100, aim === null ? null : Math.round(aim * 100) / 100,
         !this.ui.modal && input.blocking() ? 1 : 0, c.atk, pred ? pred.rolls : c.dge, c.pot, c.use, c.rt, c.ult, !this.ui.modal && input.attackHeld() ? 1 : 0],
       pk: this.pick || 0,
+      ba: this.betAct || 0, // Sala de Apostas
       sq: this.sq,
       ps: pred && pred.ready ? [Math.round(pred.pred.x * 100) / 100, Math.round(pred.pred.z * 100) / 100] : 0, // posição daqui (coop.authPos)
       sv: [save.data.soul, save.data.ups, save.data.runs, save.data.best],
@@ -145,6 +146,19 @@ export class CoopClient {
     const me = this.replica.me, other = this.replica.heroes[0];
     const follow = me.netDead && other.group.visible ? other : me;
     const us = this.replica.unlockScene;
+    // Sala de Apostas: o anfitrião manda o estado (bt); aqui só desenha e manda as escolhas.
+    const bs = this.replica.lastState && this.replica.lastState.bt;
+    if (bs && this.makeBet) {
+      if (!this.bet) {
+        this.bet = this.makeBet({ scene: this.scene, renderer: this.renderer, cam: this.cam, vfx: this.vfx, text: this.text, hud: this.hud, mode: 'client',
+          send: (a) => { this.betAct = a; this.send(true); } });
+        this.bet.addSuit(0, -8.1);
+      }
+      if (bs !== this.lastBt) { this.lastBt = bs; this.bet.applyNet(bs); }
+      this.bet.update(dt);
+      if (bs.ph === 'done' && !this.betSnapped) { this.betSnapped = true; this.cam.target.copy(follow.position); }
+    } else if (this.bet) { this.bet.dispose(); this.bet = null; this.lastBt = null; this.betSnapped = false; }
+    if (this.bet && this.bet.arenaView) { this.text.update(dt, this.cam.camera); this.ui.update(dt, this.cam.camera); return; }
     this.cam.follow(us && us.active ? us.focus : follow.position, dt, us && us.active ? 2.5 : 5);
     this.text.update(dt, this.cam.camera);
     this.ui.update(dt, this.cam.camera);

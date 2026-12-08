@@ -27,6 +27,7 @@ import { Pets } from './pets.js';
 import { RIVAL_CLASSES, RIVAL_NAME, RIVAL_SHORT, DUEL, rivalAura, CRIMSON } from './rival.js';
 import { pvpStart, pvpStop } from './pvp.js';
 import { giveRivalBlessings, BOT } from './duelbot.js';
+import { BetGame, BET } from './bet.js';
 
 const PRICES = { potion: 150 };
 const GOLD_REWARD = [600, 600]; // sala do ouro
@@ -184,6 +185,7 @@ export class Run {
   enter(node, instant = false) {
     this.clearRoom();
     this.endDuel();
+    this.endBet();
     this.node = node;
     this.doorsOpen = false;
     this.cleared = !node.waves; // névoa da sala (atmos.js): some quando a luta acaba
@@ -286,9 +288,10 @@ export class Run {
     if (node.kind === 'smuggler') this.startSmuggler(built);
     if (node.kind === 'nest') this.startNest(built);
     if (node.kind === 'duel') this.startDuel(built, node);
+    if (node.kind === 'bet') this.startBet(built);
     if ((node.kind === 'boss' || node.kind === 'elite') && this.rivalAlly) this.addRivalAlly(built);
     if (node.kind !== 'tavern') this.pets.enterRoom(built, node); // pets entram junto (e crescem a cada sala)
-    if (!this.waves.active && node.kind !== 'nest' && node.kind !== 'duel') this.openDoors(false); // salas sem combate: pode sair quando quiser (Ninho: depois do ovo)
+    if (!this.waves.active && node.kind !== 'nest' && node.kind !== 'duel' && node.kind !== 'bet') this.openDoors(false); // salas sem combate: pode sair quando quiser (Ninho: depois do ovo)
   }
 
   // ---------- Sala Perdida dos Clandestinos ----------
@@ -550,6 +553,79 @@ export class Run {
     } });
   }
 
+  // ---------- Sala de Apostas ----------
+  // A grade cai, o Homem de Terno espera atrás da mesa; depois de 2,4 s começa o jokenpô (bet.js cuida do resto).
+  startBet(built) {
+    this.cleared = false;
+    this.pets.bench = true;
+    const coop = this.coop && this.players.length > 1;
+    const bet = new BetGame({ scene: this.scene, renderer: this.renderer, cam: this.cam, vfx: this.vfx, text: this.combat.text, hud: this.hud,
+      mode: coop ? (this.betMode || 'host') : 'solo' });
+    const suit = bet.addSuit(0, -8.1);
+    suit.group.rotation.y = 0;
+    bet.onFinish = (w) => this.betOver(w);
+    this.bet = bet;
+    this.hud.setWave('');
+    built.liftGate();
+    this.timers.push({ t: 0.55, fn: () => {
+      if (this.built !== built) return;
+      built.dropGate(() => {
+        audio.play('clang', built.entrance.x, built.entrance.z + 2);
+        this.cam.shake(0.45);
+        this.vfx.dust(new THREE.Vector3(built.entrance.x, 0, built.entrance.z + 2), new THREE.Vector3(0, 0, -1), 12);
+      });
+    } });
+    this.timers.push({ t: 0.9, fn: () => {
+      if (this.bet !== bet) return;
+      suit.anim.play('Waving', { once: true, restart: true, onFinish: () => this.bet === bet && suit.anim.play('Idle_B') });
+      this.hud.banner(coop ? 'Sala de Apostas: Jogador 1 × Jogador 2' : 'O Homem de Terno quer apostar 1.000 moedas…', coop ? 'big' : 'small');
+    } });
+  }
+
+  // Fim da batalha (w = lado vencedor: 0 = herói / Jogador 1; 1 = Homem de Terno / Jogador 2).
+  betOver(w) {
+    const bet = this.bet;
+    if (!bet || bet.done) return;
+    bet.done = true;
+    this.cleared = true;
+    this.pets.bench = false;
+    this.cam.target.copy(this.player.position); // volta a câmera de uma vez para a sala
+    const built = this.built, at = built.reward;
+    const table = new THREE.Vector3(0, 1.2, -6.5);
+    if (!bet.coop) {
+      const p = this.player, won = w === 0;
+      p.gold += won ? BET.stake : -BET.stake;
+      this.hud.setGold(p.gold);
+      this.combat.text.add(`${won ? '+' : '-'}${BET.stake}`, p.position, won ? 'gold big' : 'dmg big', 3.2);
+      if (won) { this.vfx.burst(p.position.clone().setY(1), 0xffd36a); audio.play('gold', null, null); }
+      this.vfx.burst(table, won ? 0xffd36a : 0x3fd06a);
+      if (bet.suit) bet.suit.anim.play(won ? 'Hit_A' : 'Cheering', { once: !won ? false : true, restart: true, onFinish: () => bet.suit && bet.suit.anim.play('Idle_B') });
+      this.hud.banner(won ? `Você ganhou a aposta! +${BET.stake.toLocaleString('pt-BR')} moedas` : `Você perdeu a aposta. -${BET.stake.toLocaleString('pt-BR')} moedas`, 'big');
+      this.timers.push({ t: 1.2, fn: () => { if (this.built === built) this.checkDoors(); } });
+      return;
+    }
+    // Co-op: prêmios do Duelo (vencedor escolhe 1 de 3 épicas, perdedor 1 de 3 comuns).
+    const ps = this.players.slice(0, 2), winner = ps[w], loser = ps[1 - w];
+    if (winner && winner.state !== 'dead') winner.emote('Cheering', { speed: 1.2 });
+    this.hud.banner(`Jogador ${w + 1} venceu a aposta!`, 'big');
+    audio.play('clear', null, null);
+    this.timers.push({ t: 1.4, fn: () => {
+      if (this.built !== built) return;
+      if (winner) this.ownPickup('blessing', this.spot(at, winner), { minRarity: 'epic', color: 0xc27bff, size: 1.2 }, winner);
+      if (loser) this.ownPickup('blessing', this.spot(at.clone().add(new THREE.Vector3(3, 0, 0)), loser, 0), { maxRarity: 'common', color: 0xe9e4d8, size: 1.0 }, loser);
+      this.vfx.burst(at, 0xffd36a);
+      this.hud.banner('Vencedor: épica · Perdedor: comum', 'small');
+      this.checkDoors();
+    } });
+  }
+
+  endBet() {
+    if (!this.bet) return;
+    this.bet.dispose();
+    this.bet = null;
+    this.pets.bench = false;
+  }
+
   // Sala nova: o que restou do duelo some (rival de pé, pets assistindo, proteção contra a queda).
   endDuel() {
     if (!this.duel) return;
@@ -748,6 +824,7 @@ export class Run {
     if (this.node && this.node.kind === 'smuggler' && !this.lockOpen) return; // Clandestinos: só com o cadeado aberto
     if (this.node && this.node.kind === 'nest') return; // Ninho: abre quando o ovo choca
     if (this.node && this.node.kind === 'duel' && !(this.duel && this.duel.done)) return; // Duelo: só depois do confronto
+    if (this.node && this.node.kind === 'bet' && !(this.bet && this.bet.done)) return; // Apostas: só depois da batalha
     if (this.pickups.some((p) => p.auto && !p.taken && !p.opts.free && !(p.opts.owner && p.opts.owner.state === 'dead'))) return;
     if (this.pendingChoice || this.players.some((p) => p.choosing)) return;
     this.openDoors(true);
@@ -1068,6 +1145,7 @@ export class Run {
 
   // ---------- A cada quadro ----------
   update(dt, time) {
+    if (this.bet && !this.bet.takeover) this.bet.update(dt); // Apostas: chegada e depois do fim (a parte da escolha/batalha roda pelo main.js)
     if (this.timers) for (let i = this.timers.length - 1; i >= 0; i--) {
       const tm = this.timers[i];
       if ((tm.t -= dt) <= 0) { this.timers.splice(i, 1); tm.fn(); }

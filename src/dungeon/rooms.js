@@ -532,6 +532,25 @@ export const ROOMS = {
     reward: [0, -3],
     special: 'duel',
   },
+  // Sala de Apostas (07/12): o Homem de Terno atrás de uma mesa com moedas; a batalha acontece numa sala à parte (bet.js).
+  apostas: {
+    name: 'Sala de Apostas',
+    width: 8, depth: 7,
+    floor: 'floor_tile_large', torchColor: 0xffc46a,
+    floorDetails: [[3, 3, 0, 'floor_tile_small_decorated'], [4, 3, 1, 'floor_tile_small_decorated'], [3, 4, 2, 'floor_tile_small_decorated'],
+      [4, 4, 3, 'floor_tile_small_decorated'], [0, 6, 1, 'floor_tile_small_broken_A'], [7, 0, 2, 'floor_tile_small_broken_B']],
+    walls: { N: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall'], W: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall'],
+      E: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall'], S: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall'] },
+    doors: [1, 5], entrance: 3,
+    torches: [['N', 2], ['N', 4], ['W', 1], ['W', 4], ['E', 1], ['E', 4]],
+    wallDeco: [['banner_triple_yellow', 'N', 3, 0], ['banner_patternA_yellow', 'W', 2, 0], ['banner_patternA_yellow', 'E', 3, 0],
+      ['banner_shield_yellow', 'W', 4, 0], ['banner_shield_yellow', 'E', 1, 0]],
+    props: [['table_medium_tablecloth', 0, -6.5, 0, true], ['chest_gold', -9, -10.5, 20, true], ['chest_gold', 9, -10.5, -20, true],
+      ['coin_stack_large', -10.6, -8.4, 0, false], ['coin_stack_medium', 10.4, -8.6, 0, false], ['barrel_small_stack', -13.5, 9, 0, true],
+      ['pillar_decorated', -12, -10, 0, true], ['pillar_decorated', 12, -10, 0, true]],
+    reward: [0, -2.5],
+    special: 'bet',
+  },
   // Atrás do cadeado: chão todo de feno, paredes de grade e um ovo num ninho no meio.
   ninho: {
     name: 'O Ninho Escondido',

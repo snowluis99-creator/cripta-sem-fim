@@ -160,6 +160,8 @@ export class CoopHost {
       p2.setHero(hero, equippedWeapon(clean, hero));
       if (this.run.inTavern) this.run.tavernVersion = (this.run.tavernVersion || 0) + 1;
     }
+    const ba = pr.ba; // Sala de Apostas: escolha do Jogador 2 (jokenpô, peça, posições)
+    if (Array.isArray(ba) && ba[0] !== this.lastBetAct) { this.lastBetAct = ba[0]; if (this.run.bet) this.run.bet.remote(ba); }
     const pk = pr.pk;
     if (Array.isArray(pk) && pk[0] !== this.lastChoicePick) {
       this.lastChoicePick = pk[0];
@@ -220,6 +222,7 @@ export class CoopHost {
       sp: this.net.spectators ? this.net.spectators() : 0,
       p2: p2 ? this.predInfo(p2) : 0,
       hf: this.hf || 0, // quadros/s do anfitrião (diagnóstico)
+      bt: run.bet ? run.bet.net() : 0, // Sala de Apostas (bet.js)
     };
     // Sala muito cheia: corta esqueletos de longe até caber.
     while (sizeOf({ role: 'host', s }) > 3900 && s.e.length) s.e.pop();

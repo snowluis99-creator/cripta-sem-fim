@@ -27,7 +27,9 @@ import { Ui } from './ui.js';
 import { Run, PLAYER_COLORS } from './run.js';
 import { REWARD_MODELS, ownerRing } from './rewards.js';
 import { SMUGGLER_MODELS } from './smuggler.js';
-import { smugglerNode, duelNode } from './dungeon/generator.js';
+import { smugglerNode, duelNode, betNode } from './dungeon/generator.js';
+import { BET_MODELS } from './betarena.js';
+import { BetGame } from './bet.js';
 import { SWORD_MODELS } from './swordskins.js';
 import { MERCHANT_MODELS } from './merchant.js';
 import { PROJECTILE_MODELS } from './projectiles.js';
@@ -123,7 +125,7 @@ async function start() {
     ...REWARD_MODELS, ...MERCHANT_MODELS, ...SWORD_MODELS, ...SMUGGLER_MODELS,
     ...allHeroModels(),
     ...Object.values(ENEMIES).flatMap(modelsForEnemy),
-    ...DEBRIS_MODELS, ...PROJECTILE_MODELS, ...TAVERN_MODELS, ...ROGUE_MODELS,
+    ...DEBRIS_MODELS, ...PROJECTILE_MODELS, ...TAVERN_MODELS, ...ROGUE_MODELS, ...BET_MODELS,
     ...ANIM_FILES,
   ];
   await loadAll([...new Set(models)], (p) => loading.progress(p));
@@ -149,6 +151,7 @@ async function start() {
   const waves = new WaveManager({ combat, vfx, hud, player, world });
   const ui = new Ui();
   const run = new Run({ scene, player, combat, waves, world, vfx, debris, hud, ui, cam });
+  run.renderer = renderer; // Sala de Apostas: retratos das peças
   run.warm = warm; // transição: espera o desenho das coisas novas ficar pronto
   const team = new Teamwork({ scene, combat, run, hud, vfx, cam, world }); // jogadas em dupla (co-op)
   const ult = new Ultimates({ combat, vfx, hud, run, cam, flash: (c, t) => team.flash(c, t) }); // ultimate (R / RT)
@@ -159,7 +162,7 @@ async function start() {
   let coop = null;             // CoopHost (anfitrião)
   let client = null;           // CoopClient (Jogador 2)
   let guestMissing = 0;
-  const setMode = (m) => { mode = m; state.mode = m; };
+  const setMode = (m) => { mode = m; state.mode = m; run.betMode = m === 'local' ? 'local' : 'host'; };
 
   // Avisos que só aparecem na tela deste computador (no co-op, o Jogador 2 recebe os dele pela rede).
   player.ux = {
@@ -461,7 +464,7 @@ async function start() {
     for (const h of [h1, h2]) { scene.add(h.group); heroLight(h); h.group.add(ownerRing(PLAYER_COLORS[h.id], 0.95)); }
     const replica = new Replica({ scene, world, vfx, debris, hud, ui, cam, text: combat.text, heroes: [h1, h2] });
     client = new CoopClient({
-      net, replica, ui, hud, cam, text: combat.text, spectator,
+      net, replica, ui, hud, cam, text: combat.text, spectator, renderer, scene, vfx, makeBet: (ctx) => new BetGame(ctx),
       onLost: () => { menu.message(spectator ? 'A partida terminou ou a conexão caiu. Recarregue a página para assistir de novo.'
         : 'A conexão com o anfitrião caiu. Recarregue a página para jogar de novo.'); },
     });
@@ -515,6 +518,9 @@ async function start() {
   // Sala do Duelo (teste): Alt + F1, ou window.__duel('knight' | 'mage' | 'rogue') no console com o modo debug.
   const goDuel = (cls, wid) => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; const n = duelNode(base.level ?? 2, run.floorNum, cls); if (wid) n.rivalWeapon = wid; run.go(n); };
   window.__duel = (cls = null, wid = null) => { if (DEBUG && run.built && !run.inTavern && !run.transition) goDuel(cls, wid); };
+  // Sala de Apostas (teste): window.__bet() no console com o modo debug, ou Shift + Alt + F1.
+  const goBet = () => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; run.go(betNode(base.level ?? 2, run.floorNum)); };
+  window.__bet = () => { if (DEBUG && run.built && !run.inTavern && !run.transition) goBet(); };
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyI') { DEBUG = !DEBUG; showDebug(); e.preventDefault(); return; }
     if (!DEBUG || mode === 'client') return;
@@ -531,6 +537,7 @@ async function start() {
     if (e.code === 'F1') e.preventDefault();
     if (e.code === 'F1' && e.shiftKey) run.pets.debugGrow();
     else if (e.code === 'F1' && e.ctrlKey) { if (run.built && !run.inTavern && !run.transition) run.go({ kind: 'nest', room: 'ninho', label: 'Cadeado' }); }
+    else if (e.code === 'F1' && e.altKey && e.shiftKey) { if (run.built && !run.inTavern && !run.transition) goBet(); } // Shift + Alt + F1 = Sala de Apostas
     else if (e.code === 'F1' && e.altKey) { if (run.built && !run.inTavern && !run.transition && !run.coop) goDuel(null); } // Alt + F1 = Sala do Duelo (rival sorteado)
     else if (e.code === 'F1' && run.built && !run.inTavern && !run.transition) {
       const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first;
@@ -629,6 +636,18 @@ async function start() {
     if (ui.modal) ui.updateModal(dt);
     setCoopBlessings(players.length > 1); // bênçãos do co-op só aparecem com 2 heróis
     if (coop) coop.input.beginFrame();
+    // Sala de Apostas: jokenpô, escolha das peças, posicionar e a batalha (o resto do jogo fica parado).
+    if (run.bet && run.bet.takeover) {
+      run.bet.update(dt);
+      if (!run.bet.arenaView) cam.follow(player.position, dt, 5);
+      vfx.update(dt);
+      combat.text.update(dt, cam.camera);
+      ui.update(dt, cam.camera);
+      hud.setGold(player.gold);
+      hud.update(dt, player.hp / player.maxHp);
+      input.endFrame(); if (coop) coop.input.endFrame();
+      return;
+    }
     // Cena da ultimate: o jogo inteiro congela; só o herói levanta a arma (ultimate.js).
     const cineNow = !!ult.cine;
     if (cineNow) ult.updateCine(dt);

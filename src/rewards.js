@@ -128,6 +128,7 @@ export function iconFor(kind) {
     case 'smuggler': g.add(smugglerFigure(0.8)); break; // Sala Perdida dos Clandestinos
     case 'nest': g.add(keyModel(1.3)); break; // saída com cadeado (Clandestinos)
     case 'duel': g.add(duelIcon()); break; // Sala do Duelo: espadas cruzadas
+    case 'bet': { const c = model('dungeon/coin_stack_large.gltf', 1.0); c.position.y = -0.5; g.add(c, glow(0x3fd06a, 2.0)); break; } // Sala de Apostas: pilha de moedas com brilho verde
     default: g.add(glow(0xffffff, 1.5));
   }
   g.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });

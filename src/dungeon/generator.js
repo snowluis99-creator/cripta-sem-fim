@@ -19,6 +19,13 @@ export function duelNode(level, floor, rival) {
   return { kind: 'duel', reward: 'duel', room: 'arena', level, floor, rival: rival || null };
 }
 
+// Sala de Apostas (07/12, pedido do dono): mesma chance da Sala do Duelo. O Homem de Terno aposta 1.000 moedas
+// numa batalha de peças (bet.js). Sozinho = contra ele; co-op = Jogador 1 contra Jogador 2 (prêmios do Duelo).
+export const BET_CHANCE = DUEL_CHANCE;
+export function betNode(level, floor) {
+  return { kind: 'bet', reward: 'bet', room: 'apostas', level, floor };
+}
+
 // Ondas por dificuldade (0 = primeira sala). Cada onda = lista de [tipo, quantidade].
 // Arqueiros entram em todas as ondas, somados aos inimigos que já existiam.
 const WAVES_BY_LEVEL = [
@@ -72,6 +79,7 @@ export const NODE_INFO = {
   smuggler: { label: 'Sala Perdida dos Clandestinos', color: 0x9a7bff },
   nest: { label: 'O cadeado', color: 0xffd36a },
   duel: { label: 'Duelo', color: 0xc0283a },
+  bet: { label: 'Sala de Apostas', color: 0x3fd06a },
   pact: { label: 'Sala Carmesim', color: 0xff2a2a },
 };
 
@@ -110,6 +118,7 @@ export function generateFloor(n = 1, rng = Math.random, opts = {}) {
   f.steps.forEach((step) => step.forEach((nd, i) => {
     if (nd.kind === 'combat' && nd.waves && rng() < CLAN_CHANCE) step[i] = smugglerNode(nd.level, nd.waves, n);
     else if (nd.kind === 'combat' && nd.waves && rng() < DUEL_CHANCE) step[i] = duelNode(nd.level, n); // Duelo: sozinho = contra o rival; co-op = Jogador 1 contra Jogador 2
+    else if (nd.kind === 'combat' && nd.waves && rng() < BET_CHANCE) step[i] = betNode(nd.level, n); // Apostas: o Homem de Terno
   }));
   f.n = n;
   return f;
