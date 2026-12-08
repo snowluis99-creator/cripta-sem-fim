@@ -518,9 +518,16 @@ async function start() {
   // Sala do Duelo (teste): Alt + F1, ou window.__duel('knight' | 'mage' | 'rogue') no console com o modo debug.
   const goDuel = (cls, wid) => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; const n = duelNode(base.level ?? 2, run.floorNum, cls); if (wid) n.rivalWeapon = wid; run.go(n); };
   window.__duel = (cls = null, wid = null) => { if (DEBUG && run.built && !run.inTavern && !run.transition) goDuel(cls, wid); };
-  // Sala de Apostas (teste): window.__bet() no console com o modo debug, ou a tecla ao lado do 1 (Backquote).
+  // Sala de Apostas (teste): window.__bet() no console com o modo debug, ou o botão "Sala de Apostas" que aparece com o modo de teste (I) ligado.
   const goBet = () => { const st = run.floor.steps[run.step] || [], base = st.find((n) => n.waves) || run.floor.first; run.go(betNode(base.level ?? 2, run.floorNum)); };
   window.__bet = () => { if (DEBUG && run.built && !run.inTavern && !run.transition) goBet(); };
+  // Botão (tecla não serve: no teclado brasileiro todas as teclas livres já abrem algum teste automático).
+  const betBtn = document.createElement('button');
+  betBtn.textContent = 'Sala de Apostas';
+  betBtn.style.cssText = 'position:fixed;left:14px;bottom:60px;z-index:21;font:14px Georgia,serif;padding:6px 12px;border-radius:8px;border:1px solid #8a6a3a;background:#21170d;color:#ffe6b0;cursor:pointer;display:none';
+  betBtn.addEventListener('click', (e) => { e.stopPropagation(); betBtn.blur(); if (run.built && !run.inTavern && !run.transition && !run.bet && mode !== 'client' && mode !== 'menu') goBet(); });
+  document.body.appendChild(betBtn);
+  setInterval(() => { betBtn.style.display = DEBUG && mode !== 'client' && mode !== 'menu' && !run.bet ? 'block' : 'none'; }, 300);
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyI') { DEBUG = !DEBUG; showDebug(); e.preventDefault(); return; }
     if (!DEBUG || mode === 'client') return;
@@ -534,7 +541,6 @@ async function start() {
     if (e.code === 'KeyH') god = !god;
     // F1 = vai para a Sala Perdida dos Clandestinos; Shift + F1 = o pet pula para a próxima fase.
     // Ctrl + F1 = vai direto para o Ninho (sala do ovo), sem passar pelo Contrabandista.
-    if (e.code === 'Backquote') { e.preventDefault(); if (run.built && !run.inTavern && !run.transition && !run.bet) goBet(); return; } // tecla ao lado do 1 = Sala de Apostas
     if (e.code === 'F1') e.preventDefault();
     if (e.code === 'F1' && e.shiftKey) run.pets.debugGrow();
     else if (e.code === 'F1' && e.ctrlKey) { if (run.built && !run.inTavern && !run.transition) run.go({ kind: 'nest', room: 'ninho', label: 'Cadeado' }); }
