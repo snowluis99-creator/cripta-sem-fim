@@ -147,7 +147,11 @@ export class BetGame {
         if (S.t > 1 && (!this.ready || this.ready())) { this.go('rps'); if (this.suit) this.suit.anim.play('Waving', { once: true, restart: true, onFinish: () => this.suit && this.suit.anim.play('Idle_B') }); }
         break;
       case 'rps':
-        if (this.isAi(1) && S.rps[1] < 0 && S.t > 0.6) S.rps[1] = Math.floor(Math.random() * 3);
+        // Sozinho: o Homem de Terno joga depois de você, sorteando entre as 2 opções que não empatam (50% de chance para cada lado, sem empate).
+        if (this.isAi(1) && S.rps[1] < 0 && S.rps[0] >= 0 && S.t > 0.6) {
+          const coin = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
+          S.rps[1] = (S.rps[0] + 1 + coin) % 3;
+        }
         if (this.me === -1 && this.local.rps >= 0 && S.rps[0] < 0) { S.rps[0] = this.local.rps; this.local.rps = -1; }
         if (S.rps[0] >= 0 && S.rps[1] >= 0) { this.go('rpsShow'); audio.play('drumroll', null, null); }
         break;
