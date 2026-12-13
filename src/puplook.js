@@ -189,6 +189,8 @@ export function dress(p) {
   if (p.weapon) p.weapon.visible = false;
   if (p.offhand) p.offhand.visible = false;
   L.light = new THREE.PointLight(0xc8d8ff, 0, 7, 1.8); L.light.position.y = 2.4; p.group.add(L.light);
+  // Co-op: a tela do J2 veste o próprio titereiro (netDress, pelo 'wid' do herói), não peça por peça pelo espelho.
+  for (const o of [L.head, L.chest, L.light]) if (o) o.userData.nmSkip = true;
   return L;
 }
 export function undress(p) {
@@ -209,7 +211,7 @@ export function handPos(p, i, out = new THREE.Vector3()) {
 export function lookTick(p, dt, k = 1) {
   const L = p.pupLook;
   if (!L) return;
-  L.t += dt;
+  L.t += dt; L.k = k;
   const t = L.t;
   if (p.weapon && p.weapon.visible) p.weapon.visible = false;
   if (p.offhand && p.offhand.visible) p.offhand.visible = false;
@@ -217,6 +219,14 @@ export function lookTick(p, dt, k = 1) {
   if (L.mantle) { L.mantle.scale.setScalar(Math.max(0.01, k)); L.mantle.userData.cape.rotation.x = Math.sin(t * 2.1) * 0.05 + (p.state === 'run' ? 0.25 : 0); }
   if (L.mask) L.mask.scale.set(1.04 * k, 1.12 * k, 0.62 * k);
   if (L.light) L.light.intensity = 1.1 * k * (0.85 + 0.15 * Math.sin(t * 3));
+}
+
+// Tela do Jogador 2: veste/despe o titereiro (máscara, olhos, manto de penas, luz) conforme o anfitrião manda (k = 0..1).
+export function netDress(p, k, dt) {
+  if (!(k > 0)) { if (p.pupLook) undress(p); return; }
+  if (p.pupLook && p.pupLook.model !== p.model) undress(p); // herói refeito: veste de novo
+  if (!p.pupLook) dress(p);
+  lookTick(p, dt, k);
 }
 
 // ---------- Tela ----------

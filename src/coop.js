@@ -186,7 +186,7 @@ export class CoopHost {
     return [r2(p.position.x), r2(p.position.z), r2(p.facing), p.anim.playId, clipIdx(p.anim), r2(p.anim.netSpeed), p.anim.netOnce ? 1 : 0,
       rollT, r2(p.glow), r2(m.emissive.r), r2(m.emissive.g), r2(m.emissive.b), r2(m.emissiveIntensity),
       Math.ceil(p.hp), p.maxHp, p.potions, p.gold, p.spectralReady ? 1 : 0, p.group.visible ? 1 : 0, p.state === 'dead' ? 1 : 0, bl, r2(p.position.y), p.shield, shieldMax(p), r2(p.stats.rangeMul),
-      `${p.heroId}/${p.weaponId}${gL ? '/' + r2(gL.k) : ''}`, // 3ª parte: quanto a Maga já virou Gênio de Fogo
+      `${p.heroId}/${p.weaponId}${gL ? '/' + r2(gL.k) : p.pupLook ? '/p' + r2(Math.max(0.01, p.pupLook.k ?? 1)) : ''}`, // 3ª parte: quanto a Maga já virou Gênio de Fogo; 'p' = Titereiro dos Corvos vestido
       ...(p.saveData ? [p.saveData.soul, p.saveData.ups, p.saveData.runs, p.saveData.best] : [])];
   }
 

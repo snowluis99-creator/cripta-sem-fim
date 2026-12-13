@@ -37,6 +37,7 @@ import { MirrorView } from './netmirror.js';
 import { broData, broBody, broUnpack } from './brolook.js';
 import { halfPieces, halfStep } from './axekit2.js';
 import { netBody } from './genielook.js';
+import { netDress } from './puplook.js';
 import { divineSpirit, animDivine } from './boltprops.js';
 const DIV = { life: 1.1, back: 0.35, scale: 1.3 }; // Divindade (igual a BES.divine em boltkit.js)
 
@@ -497,7 +498,9 @@ export class Replica {
       if (wid) {
         const [hid, w, gk] = String(wid).includes('/') ? String(wid).split('/') : ['knight', wid];
         if (hid !== p.heroId) p.setHero(hid, w); else if (w !== p.weaponId) p.setWeapon(w);
-        p.netGenie = +gk || 0; // Gênio de Fogo (genielook.js)
+        const isPup = typeof gk === 'string' && gk[0] === 'p';
+        p.netGenie = isPup ? 0 : +gk || 0; // Gênio de Fogo (genielook.js)
+        p.netPup = isPup ? +gk.slice(1) || 0 : 0; // Titereiro dos Corvos (puplook.js)
       }
       if (p.shield !== sh) { p.shield = sh; shieldVisual(p); }
       // Espada escolhida (pausa ou bênção): precisa das bênçãos do herói para liberar a espada.
@@ -547,6 +550,7 @@ export class Replica {
       try { mechNetDraw(this, p, mk, dt, i === 1 && !this.spectator); } catch (err) { /* o robô é só enfeite na tela do Jogador 2: nunca derruba o jogo */ }
       if (p.weapon && p.weapon.userData.flail) updateFlail(p.weapon, dt);
       try { netBody(p, p.netGenie || 0, dt); } catch (err) { /* só visual */ }
+      try { netDress(p, p.netPup || 0, dt); } catch (err) { /* só visual */ }
       if (p.weapon) tickWeaponFx(p.weapon, dt); // brilhos do cajado da Maga (cristal, faíscas, runas) também se mexem aqui
     });
     this.snapHeroes = false;
