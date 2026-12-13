@@ -59,6 +59,7 @@ import { SkullKit } from './skullkit.js'; // Rei Skullbone (lendária do Cajado 
 import { GrimKit } from './grimkit.js'; // Grimório Ancestral (lendária do Cajado Arcano)
 import { ThorKit } from './thorkit.js';
 import { BroKit } from './brokit.js'; // Venham, Irmãos (lendária do Mangual)
+import { statusText } from './statusfx.js'; // efeitos visuais das condições
 
 const DEG = Math.PI / 180;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -101,6 +102,7 @@ class FloatingText {
   add(text, pos, cls, height = 2.4) {
     if (pos && pos.__pvp && /^(dmg|burn|bleed)/.test(cls || 'dmg')) return; // Duelo: o número sai pelo herói (hitPlayer)
     const t = String(text).trim();
+    statusText(t, pos); // efeito visual da condição (statusfx.js)
     if (!SHOW_NUM.test(t) && !STATUS.test(t) && !/\bstory\b/.test(cls || '')) return;
     const el = document.createElement('div');
     el.className = `ft ${cls}`;

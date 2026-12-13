@@ -40,6 +40,7 @@ import { settings } from './settings.js';
 import { Net, makeCode, PUBLIC_URL } from './net.js';
 import { CoopHost } from './coop.js';
 import { Replica } from './replica.js';
+import { initStatusFx, updateStatusFx } from './statusfx.js'; // efeitos visuais das condições
 import { CoopClient } from './client.js';
 import { Teamwork } from './teamwork.js';
 import { coopUpdate } from './coopbless.js';
@@ -146,6 +147,7 @@ async function start() {
 
   const hud = new Hud();
   const vfx = new Vfx(scene);
+  initStatusFx(scene);
   const debris = new Debris(scene);
   const combat = new Combat({ scene, player, world, vfx, debris, cam, hud });
   const waves = new WaveManager({ combat, vfx, hud, player, world });
@@ -683,6 +685,7 @@ async function start() {
       vfx.update(sim);
       if (run.built) run.built.update(simTime, sim);
     }
+    updateStatusFx(sim, [...combat.enemies, ...players, ...combat.bots], cam.camera); // símbolos das condições (atordoado, queimando...)
     pickMusic(combat.enemies.filter((e) => e.data.boss && (e.alive || e.finale)), hud.deathVisible || (mode === 'solo' && player.state === 'dead'), combat.aliveCount > 0, simTime, run.inTavern ? 'tavern' : 'dungeon');
     // Câmera no herói deste computador (caído: no parceiro).
     const follow = ult.cine ? ult.cine.p : player.state === 'dead' && p2 && p2.state !== 'dead' ? p2 : player;

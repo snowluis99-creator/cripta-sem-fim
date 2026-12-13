@@ -186,7 +186,7 @@ export class CoopHost {
     const code = e.finale ? e.finale.code : !e.alive ? (e.shattered ? 2 : 1) : (e.state === 'spinGather' || e.state === 'spin') && e.boneSword ? 3 : e.state === 'cast' ? 4 : 0;
     const eyes = e.eyes.length ? r1(e.eyes[0].emissiveIntensity) : 0;
     return [e.id, ENEMY_TYPES.indexOf(e.type), r2(e.position.x), r2(e.position.z), r2(e.facing), r2(e.group.position.y), r2(e.group.scale.x),
-      e.anim.playId, clipIdx(e.anim), r2(e.anim.netSpeed), e.anim.netOnce ? 1 : 0, r1(e.flash), eyes, code, e.immune ? 1 : 0, r2(e.alpha ?? 1), e.state === 'roll' ? r2(e.rollK ?? -1) : -1];
+      e.anim.playId, clipIdx(e.anim), r2(e.anim.netSpeed), e.anim.netOnce ? 1 : 0, r1(e.flash), eyes, code, e.immune ? 1 : 0, r2(e.alpha ?? 1), e.state === 'roll' ? r2(e.rollK ?? -1) : -1, e._sfxCode || 0]; // último: condições (statusfx.js)
   }
 
   state() {
@@ -198,6 +198,7 @@ export class CoopHost {
       tv: run.inTavern ? 1 : 0,
       tvv: run.tavernVersion || 0,
       h: [this.heroEntry(p1), p2 ? this.heroEntry(p2) : 0],
+      sx: [p1._sfxCode || 0, p2 ? p2._sfxCode || 0 : 0], // condições dos heróis (statusfx.js)
       mk: this.combat.mech ? [this.combat.mech.netEntry(p1), p2 ? this.combat.mech.netEntry(p2) : 0] : 0, // Forma Final: o robô de cada herói
       e: this.combat.enemies.filter((e) => !e.pvpOwner).map((e) => this.enemyEntry(e)),
       pk: run.pickups.filter((p) => p.kind !== 'bed').map((p) => [p.id, PICKUP_KINDS.indexOf(p.kind), r2(p.pos.x), r2(p.pos.z),

@@ -15,6 +15,7 @@ import { updateSpikes } from './traps.js';
 import { raiseRightArm } from './abilities.js';
 import { setFlash } from './characters.js';
 import { clipNames } from './animation.js';
+import { updateStatusFx } from './statusfx.js';
 import { BLESSINGS, BLESSING_BY_ID, RARITY } from './blessings.js';
 import { ENEMY_TYPES, PICKUP_KINDS, PROJ_KINDS } from './coop.js';
 import { makeRogueShot, ammoSmoke } from './rogue.js';
@@ -106,6 +107,7 @@ export class Replica {
       this.pickups.clear();
     }
     s.h.forEach((h, i) => { if (h) this.heroState[i] = h; });
+    this.heroes.forEach((p, i) => { p.netSfx = s.sx ? s.sx[i] || 0 : 0; }); // condições (statusfx.js)
     this.mechState = s.mk || null; // Forma Final (robô gigante)
     if (this.pred && s.h[1]) this.pred.server(s.h[1][0], s.h[1][1], s.p2 || null);
     this.omens = s.om || [];
@@ -204,7 +206,7 @@ export class Replica {
   applyEnemies(list) {
     const seen = new Set();
     for (const a of list) {
-      const [id, ti, x, z, f, y, sc, pid, clip, spd, once, flash, eyes, code, imm = 0, alpha = 1, rk = -1] = a;
+      const [id, ti, x, z, f, y, sc, pid, clip, spd, once, flash, eyes, code, imm = 0, alpha = 1, rk = -1, sfx = 0] = a;
       seen.add(id);
       let e = this.enemies.get(id);
       if (!e) {
@@ -223,6 +225,7 @@ export class Replica {
       if (e.code !== 1 && e.code !== 2) syncAnim(e.anim, pid, clip, spd, once);
       e.netFlash = flash; e.netEyes = eyes;
       e.netImmune = !!imm;
+      e.netSfx = code === 0 ? sfx : 0; // condições (statusfx.js)
       if (alpha !== (e.alpha ?? 1)) setGhost(e, alpha);
       this.enemyCode(e, code);
     }
@@ -544,6 +547,7 @@ export class Replica {
       this.npc.anim.update(dt);
       setFlash(this.npc.flashMats, this.npc.flash || 0);
     }
+    if (this.cam) updateStatusFx(dt, [...this.enemies.values(), ...this.heroes], this.cam.camera, true); // condições (vêm do anfitrião)
     // Projéteis: andam para a frente até o próximo pacote.
     for (const s of this.shots.values()) {
       if (s.speed > 0) {

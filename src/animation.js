@@ -120,5 +120,5 @@ export class Animator {
     return this.current.time / this.current.getClip().duration;
   }
 
-  update(dt) { this.mixer.update(dt); }
+  update(dt) { this.mixer.update(dt); if (this.post) this.post(dt); } // post: reação das condições (statusfx.js)
 }
