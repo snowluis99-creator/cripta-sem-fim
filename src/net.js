@@ -18,7 +18,7 @@ export class Net {
     this.room = null;
     this.role = null;      // 'host' | 'guest' | 'spec' (espectador: só assiste)
     this.code = '';
-    this.a = null; this.b = null;
+    this.a = null; this.b = null; this.c = null;
     this.onStatus = null;  // (texto) para o menu
     this.direct = false;   // true = conexão direta (jogo aberto fora do Claude)
   }
@@ -53,6 +53,7 @@ export class Net {
     const name = `cripta-${code.toLowerCase()}`;
     this.a = await this.room.join(name);
     this.b = await this.room.join(`${name}-fx`);
+    this.c = await this.room.join(`${name}-ob`); // objetos das bênçãos (netmirror.js)
   }
 
   // Anfitrião: cria a sala e anuncia o código no "saguão".
@@ -106,8 +107,8 @@ export class Net {
   }
 
   async leave() {
-    try { if (this.a) await this.a.leave(); if (this.b) await this.b.leave(); } catch (e) { /* tanto faz */ }
-    this.a = this.b = null;
+    try { if (this.a) await this.a.leave(); if (this.b) await this.b.leave(); if (this.c) await this.c.leave(); } catch (e) { /* tanto faz */ }
+    this.a = this.b = this.c = null;
     this.closeLobby();
   }
 }

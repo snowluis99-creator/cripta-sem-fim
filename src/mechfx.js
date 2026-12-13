@@ -261,6 +261,7 @@ export function makeTrail(scene, n = 26) {
   geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false;
+  mesh.userData.nmKnown = true; // co-op: a tela do J2 faz o próprio rastro (netmirror.js)
   scene.add(mesh);
   const pts = []; // { b, t, age }
   const LIFE = 0.26;

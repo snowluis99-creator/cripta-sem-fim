@@ -32,6 +32,7 @@ import { UnlockScene } from './unlock.js';
 import { updateFlail } from './flail.js';
 import { tickDome } from './ultimate.js';
 import { input } from './input.js';
+import { MirrorView } from './netmirror.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (dt, k = 14) => 1 - Math.exp(-k * dt);
@@ -85,6 +86,9 @@ export class Replica {
     this.inTavern = false;
     this.spectator = false;   // só assiste (não é o Jogador 2)
     this.sp = 0;              // quantas pessoas assistindo
+    // Objetos das bênçãos que só existem no anfitrião (netmirror.js): presos ao herói/esqueleto ou soltos na sala.
+    this.mirror = new MirrorView(this.scene, (ent) => (ent[0] === 'h' ? (this.heroes[ent[1]] || {}).group : ent[0] === 'e' ? (this.enemies.get(ent[1]) || {}).group : null));
+    this.skins = ['base', 'base'];
   }
 
   get me() { return this.heroes[1]; }
@@ -108,6 +112,7 @@ export class Replica {
     }
     s.h.forEach((h, i) => { if (h) this.heroState[i] = h; });
     this.heroes.forEach((p, i) => { p.netSfx = s.sx ? s.sx[i] || 0 : 0; }); // condições (statusfx.js)
+    if (s.ss) this.skins = s.ss; // espada escolhida de cada herói (swordskins.js)
     this.mechState = s.mk || null; // Forma Final (robô gigante)
     if (this.pred && s.h[1]) this.pred.server(s.h[1][0], s.h[1][1], s.p2 || null);
     this.omens = s.om || [];
@@ -195,6 +200,7 @@ export class Replica {
     this.rain.clear();
     this.debris.clear();
     this.vfx.clear();
+    this.mirror.clear();
     this.ui.clearLabels();
   }
 
@@ -456,6 +462,15 @@ export class Replica {
         if (hid !== p.heroId) p.setHero(hid, w); else if (w !== p.weaponId) p.setWeapon(w);
       }
       if (p.shield !== sh) { p.shield = sh; shieldVisual(p); }
+      // Espada escolhida (pausa ou bênção): precisa das bênçãos do herói para liberar a espada.
+      const skin = this.skins[i] || 'base', skinKey = `${skin}/${h[20] || ''}/${p.weaponId}`;
+      if ((p.swordSkin || 'base') !== skin && p.skinKey !== skinKey && typeof p.setSwordSkin === 'function') {
+        p.skinKey = skinKey;
+        const owned = {};
+        for (const part of String(h[20] || '').split(',')) { const [id, n] = part.split(':'); if (id) owned[id] = +n; }
+        p.blessings = owned;
+        try { p.setSwordSkin(skin); } catch (err) { /* espada desconhecida */ }
+      }
       if (p.weaponMul !== rm && p.syncWeaponSize) p.syncWeaponSize(rm);
       // Herói deste computador: responde na hora (predict.js); o anfitrião só corrige.
       const mk = this.mechState ? this.mechState[i] : 0; // Forma Final: dentro do robô quem manda é o anfitrião
@@ -571,6 +586,9 @@ export class Replica {
         ...[...this.enemies.values()].filter((e) => e.code === 0).map((e) => e.position)];
       this.built.updateFrontWall(pos, dt);
     }
+    // Objetos das bênçãos (netmirror.js) e peças escondidas dos heróis/esqueletos (depois de tudo o que mexe neles).
+    this.mirror.update(dt);
+    this.mirror.syncHidden(this.heroes.map((h) => h.group), (id) => { const e = this.enemies.get(id); return e && e.group; });
     this.debris.update(dt);
     this.vfx.update(dt);
   }

@@ -9,6 +9,7 @@ import { clipNames } from './animation.js';
 import { ENEMIES } from './enemies.js';
 import { sizeOf } from './net.js';
 import { audio } from './audio.js';
+import { MirrorHost, NM } from './netmirror.js';
 
 const AUTH_STATES = new Set(['idle', 'run', 'attack', 'dodge', 'block']);
 const AUTH_MAX = 3; // igual ao AUTH_MAX do predict.js
@@ -16,6 +17,7 @@ const AUTH_MAX = 3; // igual ao AUTH_MAX do predict.js
 export const ENEMY_TYPES = Object.keys(ENEMIES);
 export const PICKUP_KINDS = ['blessing', 'gold', 'potion', 'chest', 'shop', 'bed'];
 const SEND_EVERY = 1 / 25;
+const MIRROR_EVERY = 1 / 25; // objetos das bênçãos (netmirror.js)
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
 const clipIdx = (anim) => clipNames.indexOf(anim.currentName);
@@ -85,6 +87,8 @@ export class CoopHost {
     this.time = 0;
     this.sendT = 0;
     this.lastChoicePick = 0;
+    this.mirror = new MirrorHost({ scene: this.scene, combat: this.combat });
+    this.mirrorT = 0;
     this.wrap();
     this.run.onUnlock = (h) => this.event(['U', h]); // cena de desbloqueio também na tela do Jogador 2
     this.combat.props.onBreak = (i) => this.event(['pb', i]); // objeto quebrado também some na tela do Jogador 2
@@ -103,7 +107,8 @@ export class CoopHost {
       vfx[name] = (...args) => {
         if (!this.vfxDepth) push(['v', name, ...args.map(vec)]);
         this.vfxDepth = (this.vfxDepth || 0) + 1;
-        try { return fn(...args); } finally { this.vfxDepth--; }
+        NM.quiet++; // já vai pela rede: não vira objeto espelhado (netmirror.js)
+        try { return fn(...args); } finally { this.vfxDepth--; NM.quiet--; }
       };
     }
     const text = this.combat.text, add = (text.__add ||= text.add.bind(text));
@@ -199,6 +204,7 @@ export class CoopHost {
       tvv: run.tavernVersion || 0,
       h: [this.heroEntry(p1), p2 ? this.heroEntry(p2) : 0],
       sx: [p1._sfxCode || 0, p2 ? p2._sfxCode || 0 : 0], // condições dos heróis (statusfx.js)
+      ss: [p1.swordSkin || 'base', p2 ? p2.swordSkin || 'base' : 'base'], // espada escolhida (swordskins.js)
       mk: this.combat.mech ? [this.combat.mech.netEntry(p1), p2 ? this.combat.mech.netEntry(p2) : 0] : 0, // Forma Final: o robô de cada herói
       e: this.combat.enemies.filter((e) => !e.pvpOwner).map((e) => this.enemyEntry(e)),
       pk: run.pickups.filter((p) => p.kind !== 'bed').map((p) => [p.id, PICKUP_KINDS.indexOf(p.kind), r2(p.pos.x), r2(p.pos.z),
@@ -287,5 +293,17 @@ export class CoopHost {
     this.sendT = SEND_EVERY;
     this.net.send(this.net.a, { role: 'host', s: this.state() });
     this.net.send(this.net.b, { f: this.fx() });
+    this.mirrorT -= SEND_EVERY;
+    if (this.mirrorT <= 0 && this.net.c) {
+      this.mirrorT = MIRROR_EVERY;
+      // O que as telas de fora pediram (moldes que ainda não têm).
+      const need = new Set();
+      for (const pr of this.net.a ? this.net.a.peers() : []) if (!pr.sameTab && pr.presence && Array.isArray(pr.presence.nd)) for (const n of pr.presence.nd.slice(0, 40)) if (Number.isInteger(n)) need.add(n);
+      this.mirror.need = [...need];
+      const p2 = this.combat.players[1];
+      let o;
+      try { o = this.mirror.message(p2 ? p2.position : null); } catch (e) { o = null; if (!this.mirrorErr) { this.mirrorErr = 1; console.error('espelho', e); } }
+      if (o) this.net.send(this.net.c, { o });
+    }
   }
 }

@@ -96,6 +96,8 @@ export function instance(path) {
 }
 
 export function getGltf(path) { return cache.get(path); }
+// Todos os modelos carregados [caminho, gltf] (netmirror.js: reconhece peças de modelo nas duas telas do co-op).
+export const assetEntries = () => [...cache.entries()];
 
 // Atalho para peças da masmorra.
 export const dungeonPath = (name) => `dungeon/${name}.gltf`;

@@ -1,4 +1,5 @@
 // Inicialização e loop do jogo. Modos: menu, sozinho, anfitrião do co-op (roda o jogo) e Jogador 2 (só desenha).
+import { installMirrorTags } from './netmirror.js';
 import { statGold, resetStats, setStatsFallback, statsPanel } from './runstats.js';
 import * as THREE from 'three';
 import { createLoadingScreen, loadAll } from './assets.js';
@@ -81,6 +82,7 @@ async function start() {
 
   // Cena
   const scene = new THREE.Scene();
+  installMirrorTags(scene); // co-op: marca quem colocou cada objeto (netmirror.js)
   scene.background = new THREE.Color(0x07060a);
   scene.fog = new THREE.Fog(0x07060a, 45, 90);
   const hemi = new THREE.HemisphereLight(0x6f78a8, 0x1a1210, 0.3);

@@ -296,7 +296,7 @@ export class P2PRoom {
   }
 
   async join(name) {
-    const base = name.replace(/-fx$/, '');
+    const base = name.replace(/-(fx|ob)$/, '');
     let mesh = this.meshes.get(base);
     if (!mesh) { mesh = new Mesh(base, this.me); this.meshes.set(base, mesh); }
     const sub = new SubRoom(mesh, name, this);

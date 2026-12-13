@@ -74,7 +74,7 @@ export class CoopClient {
     if (this.spectator) { // só avisa de vez em quando que continua aqui
       if (this.sendT > 0) return;
       this.sendT = 3;
-      this.net.send(this.net.a, { role: 'spec' });
+      this.net.send(this.net.a, { role: 'spec', nd: this.replica.mirror.needs() });
       return;
     }
     if (this.sendNow) { force = true; this.sendNow = false; }
@@ -98,6 +98,7 @@ export class CoopClient {
       sq: this.sq,
       ps: pred && pred.ready ? [Math.round(pred.pred.x * 100) / 100, Math.round(pred.pred.z * 100) / 100] : 0, // posição daqui (coop.authPos)
       sv: [save.data.soul, save.data.ups, save.data.runs, save.data.best],
+      nd: this.replica.mirror.needs(), // moldes de objetos que faltam aqui (netmirror.js)
     });
   }
 
@@ -133,6 +134,8 @@ export class CoopClient {
       if (host.presence !== this.lastA) { this.lastA = host.presence; this.replica.lastState = host.presence.s; this.upsN = (this.upsN || 0) + 1; this.replica.applyState(host.presence.s); }
       const fx = this.net.b && this.net.b.peers().find((p) => !p.sameTab && p.presence && p.presence.f);
       if (fx && fx.presence !== this.lastB) { this.lastB = fx.presence; this.replica.applyFx(fx.presence.f); }
+      const ob = this.net.c && this.net.c.peers().find((p) => !p.sameTab && p.presence && p.presence.o);
+      if (ob && ob.presence !== this.lastC) { this.lastC = ob.presence; this.replica.mirror.receive(ob.presence.o); }
     } else if ((this.missing += dt) > LOST_AFTER && this.replica.got && this.onLost) { this.onLost(); this.onLost = null; }
     if (!this.spectator) { this.readInput(); this.measure(dt); }
     if (this.ui.modal) this.ui.updateModal(dt);

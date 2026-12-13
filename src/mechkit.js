@@ -184,6 +184,7 @@ export class MechKit {
     p.facing = Math.atan2(land.x - p.position.x, land.z - p.position.z); p.group.rotation.y = p.facing;
     p.anim.play('Cheering', { fade: 0.12, restart: true });
     const v = (m.v = makeMech({ cape: p.cape }));
+    v.g.userData.nmKnown = true; // co-op: a tela do J2 desenha o próprio robô (mechNetDraw); o resto da Forma Final é espelhado (netmirror.js)
     v.g.scale.setScalar(M.scale); v.g.visible = false; v.eyeOn = 0; v.glowK = 0.15; v.energy = 0;
     m.trail = makeTrail(this.scene);
     const T = M.summon;
