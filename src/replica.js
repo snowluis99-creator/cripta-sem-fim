@@ -419,7 +419,9 @@ export class Replica {
         break;
       }
       case 'v': { const fn = this.vfx[e[1]]; if (fn) fn.apply(this.vfx, e.slice(2).map(unvec)); break; }
-      case 't': this.text.add(e[1], { x: e[2], z: e[3] }, e[4], e[5]); break;
+      case 't': this.text.add(e[1], { x: e[2], z: e[3] }, e[4], e[5]);
+        if (/\bcritn\b/.test(e[4] || '')) try { this.vfx.cfx.critBurst(new THREE.Vector3(e[2], 1.2, e[3])); if (!this.spectator && /\bcp1\b/.test(e[4])) this.vfx.cfx.critScreen(); } catch (err) { /* só visual */ }
+        break;
       case 'k': this.cam.shake(e[1]); break;
       case 's': if (this.echoSound(e[1], e[2], e[3])) break; audio.play(e[1], e[2] ?? undefined, e[3] ?? undefined, { net: false, v: e[4] }); break;
       case 'fl': this.hud.flash(e[1], e[2]); break;

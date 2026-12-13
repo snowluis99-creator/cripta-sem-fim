@@ -155,7 +155,7 @@ export class CombatFx {
   // Golpe acertou um esqueleto. kill = golpe que matou.
   hit(pos, nx, nz, { heavy = false, crit = false, kill = false } = {}) {
     const big = heavy || crit || kill;
-    this.streaksAt(pos, nx, nz, big ? 12 : 7, heavy ? 0xffb050 : (crit ? 0xffe27a : 0xfff2d0), big ? 1.2 : 1);
+    this.streaksAt(pos, nx, nz, crit ? 16 : big ? 12 : 7, crit ? 0xff3a2a : heavy ? 0xffb050 : 0xfff2d0, crit ? 1.5 : big ? 1.2 : 1);
     this.chipsAt(pos, nx, nz, kill ? 9 : (big ? 6 : 3), kill ? 1.3 : 1);
     const v = this.vfx;
     const flash = v.sprite(v.sparkTex);
@@ -163,6 +163,32 @@ export class CombatFx {
     flash.material.color.setHex(big ? 0xffe0a0 : 0xffffff);
     const s0 = big ? 1.6 : 1.0;
     v.add(flash, 0.1, (o, k) => { o.scale.setScalar(s0 * (1 + k * 0.8)); o.material.opacity = 1 - k; });
+  }
+
+  // Acerto crítico (13/12): estrela branca, clarão vermelho, anel no ar e faíscas vermelhas para trás do inimigo.
+  // Co-op: a tela do J2 faz a própria (pelo número crítico que chega), então o espelho não copia (nmSkip).
+  critBurst(pos, nx = 0, nz = 0) {
+    const v = this.vfx, skip = (o) => { o.userData.nmSkip = true; o.material.depthTest = false; o.renderOrder = 5; return o; }; // por cima do corpo
+    const star = skip(v.sprite(v.sparkTex));
+    star.position.copy(pos); star.material.color.setHex(0xffffff);
+    v.add(star, 0.16, (o, k) => { o.scale.setScalar(3.2 * (0.6 + k * 0.9)); o.material.opacity = 1 - k; });
+    const red = skip(v.sprite(v.sparkTex));
+    red.position.copy(pos); red.material.color.setHex(0xff2a1a);
+    v.add(red, 0.4, (o, k) => { o.scale.setScalar(5 * (0.45 + k)); o.material.opacity = (1 - k) ** 1.5; });
+    const red2 = skip(v.sprite(v.sparkTex)); red2.position.copy(pos); red2.material.color.setHex(0xff0000);
+    v.add(red2, 0.4, (o, k) => { o.scale.setScalar(3 * (0.5 + k * 0.6)); o.material.opacity = (1 - k) ** 2; });
+    const ring = skip(new THREE.Mesh(v.ringGeo, new THREE.MeshBasicMaterial({ map: v.ringTex, color: 0xff3020, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+    ring.position.copy(pos);
+    ring.lookAt(pos.x + nx, pos.y, pos.z + nz); // de frente para a direção do golpe
+    v.add(ring, 0.35, (o, k) => { o.scale.setScalar(3.6 * (0.2 + 0.8 * (1 - (1 - k) ** 3))); o.material.opacity = 1 - k; });
+    this.streaksAt(pos, nx, nz, 10, 0xffffff, 1.7);
+  }
+  // Clarão vermelho nas bordas da tela de quem acertou o crítico (bem rápido).
+  critScreen() {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('critflash');
+    if (!el) return;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
 
   // Esqueleto desmontando: estouro de lascas, poeira, anel verde no chão e a alma subindo.

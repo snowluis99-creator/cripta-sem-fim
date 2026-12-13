@@ -137,6 +137,12 @@
   #fxtext .ft.heal { color:#7dff8a; }
   #fxtext .ft.block { color:#cfe4ff; font-size:16px; font-style:italic; }
   #fxtext .ft.miss { color:#e9dcc4; font-size:15px; font-style:italic; }
+  #critflash { position:fixed; inset:0; pointer-events:none; z-index:2; opacity:0;
+    background:radial-gradient(ellipse at 50% 50%, rgba(255,0,0,0) 55%, rgba(200,0,0,.55) 100%); }
+  #critflash.on { animation:critflash .28s ease-out; }
+  @keyframes critflash { 0% { opacity:1; } 100% { opacity:0; } }
+  #fxtext .ft.critn { font-size:40px; color:#ff2b2b; letter-spacing:.02em;
+    text-shadow:0 0 10px rgba(255,20,20,.95), 0 0 22px rgba(255,40,0,.55), 0 2px 0 #000, 1px 1px 0 #000, -1px -1px 0 #000; }
   #fxtext .ft.crit { color:#ffe066; font-size:15px; letter-spacing:.06em; }
   #fxtext .ft.burn { color:#ff8a3a; font-size:16px; }
   #fxtext .ft.poison { color:#9dff5a; font-size:16px; }
@@ -480,5 +486,6 @@
   <span><b>Espaço</b> rolar</span><span><b>Botão direito</b> ou <b>Shift</b> bloquear</span><span><b>Q</b> poção</span><span><b>E</b> usar</span>
 </div>
 <div id="fxtext"></div>
+<div id="critflash"></div>
 <div id="debug"></div>
 <script type="module" src="src/main.js"></script>

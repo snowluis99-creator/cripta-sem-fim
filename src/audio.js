@@ -203,6 +203,13 @@ export const SFX = {
     tone(A, t, 'triangle', 420, 160, 0.08, 0.5, o);
     hiss(A, t + 0.01, 'highpass', 5000, 5000, 0.7, 0.05, 0.25, o);
   },
+  crit: Object.assign((A, t, o) => { // acerto crítico: estalo seco + lâmina cantando + baque grave
+    hiss(A, t, 'highpass', 4000, 4000, 0.8, 0.05, 0.9, o, 0.001);
+    hiss(A, t, 'bandpass', 3200, 1200, 3, 0.1, 0.9, o, 0.001);
+    tone(A, t, 'sine', 160, 40, 0.3, 1.1, o, 0.002);
+    metal(A, t + 0.01, 1450, 0.55, 0.32, o);
+    tone(A, t + 0.02, 'triangle', 2600, 1900, 0.22, 0.18, o, 0.002);
+  }, { max: 1 }),
   hitHeavy: (A, t, o) => {
     hiss(A, t, 'lowpass', 1800, 300, 0.8, 0.25, 1.0, o);
     tone(A, t, 'sine', 120, 38, 0.35, 1.0, o);

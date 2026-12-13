@@ -80,6 +80,8 @@ export const FEEL = {
   hitstopKill: 0.03,    // extra quando mata
   hitstopHurt: 0.08,    // quando o herói apanha
   shakeHit: 0.1,
+  shakeCrit: 0.26,     // tremida do acerto crítico
+  hitstopCrit: 0.1,    // pausa do acerto crítico
   shakeHeavy: 0.35,
   shakeHurt: 0.3,
   push: 5,              // empurrão de golpe normal
@@ -110,7 +112,8 @@ class FloatingText {
     this.layer.appendChild(el);
     const say = cls.includes('say');
     const drift = say ? 0 : (Math.random() - 0.5) * 0.8;
-    this.items.push({ el, x: pos.x + drift, y: height, z: pos.z, age: 0, life: say ? 2.6 : cls.includes('big') ? 1.0 : 0.8, rise: say ? 0.5 : 1.4, say });
+    const cr = /\bcritn\b/.test(cls);
+    this.items.push({ el, x: pos.x + drift, y: height, z: pos.z, age: 0, life: say ? 2.6 : cr ? 1.15 : cls.includes('big') ? 1.0 : 0.8, rise: say ? 0.5 : cr ? 1.1 : 1.4, say, cr });
   }
 
   update(dt, camera) {
@@ -121,8 +124,12 @@ class FloatingText {
       if (k >= 1) { it.el.remove(); this.items.splice(i, 1); continue; }
       tmp.set(it.x, it.y + it.rise * (1 - (1 - k) ** 2), it.z).project(camera);
       const sx = (tmp.x * 0.5 + 0.5) * innerWidth, sy = (-tmp.y * 0.5 + 0.5) * innerHeight;
-      const pop = it.say ? (k < 0.06 ? 0.7 + (k / 0.06) * 0.3 : 1) : k < 0.12 ? 0.6 + (k / 0.12) * 0.7 : 1.3 - Math.min((k - 0.12) * 1.5, 0.3);
-      it.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(${pop.toFixed(3)})`;
+      const pop = it.say ? (k < 0.06 ? 0.7 + (k / 0.06) * 0.3 : 1)
+        : it.cr ? (k < 0.08 ? 0.4 + (k / 0.08) * 1.6 : k < 0.2 ? 2.0 - ((k - 0.08) / 0.12) * 0.7 : 1.3 - Math.min((k - 0.2) * 0.4, 0.15)) // crítico: estoura grande e assenta
+        : k < 0.12 ? 0.6 + (k / 0.12) * 0.7 : 1.3 - Math.min((k - 0.12) * 1.5, 0.3);
+      const jit = it.cr && k < 0.25 ? (1 - k / 0.25) : 0; // crítico: treme no começo
+      const rot = jit ? ` rotate(${(Math.sin(it.age * 90) * 7 * jit).toFixed(1)}deg)` : '';
+      it.el.style.transform = `translate(${(sx + (jit ? Math.sin(it.age * 70) * 4 * jit : 0)).toFixed(1)}px, ${sy}px) translate(-50%, -50%) scale(${pop.toFixed(3)})${rot}`;
       it.el.style.opacity = k > (it.say ? 0.85 : 0.7) ? ((1 - k) / (it.say ? 0.15 : 0.3)).toFixed(2) : '1';
     }
   }
@@ -636,7 +643,14 @@ export class Combat {
     else if (frozenHit) this.text.add('Congelado ×2', e.position, 'crit', 2.6);
     if (shatter) wbOnShatter(this, p, e);
     if (frozenHit) this.ice2.onHitFrozen(p, e, nx, nz, died); // Curling (Cajado de Gelo)
-    if (!held) this.text.add(crit2 ? `${dmg}!` : String(dmg), e.position, step.heavy || crit2 ? 'dmg big' : 'dmg');
+    if (!held) this.text.add(crit2 ? `${dmg}!` : String(dmg), e.position, crit2 ? `dmg big critn cp${this.players.indexOf(p)}` : step.heavy ? 'dmg big' : 'dmg');
+    if (crit2 && !held) { // Acerto crítico (13/12): som próprio, pausa e tremida maiores, explosão vermelha no golpe
+      audio.play('crit', e.position.x, e.position.z);
+      this.addHitstop(FEEL.hitstopCrit);
+      this.shakeFor(p, FEEL.shakeCrit);
+      this.vfx.cfx.critBurst(chest, nx, nz);
+      if (p === this.player) this.vfx.cfx.critScreen(); // só na tela de quem acertou (o J2 recebe pelo número: cp1)
+    }
     if (crit2) this.text.add(backstab ? 'Pelas costas!' : 'Crítico!', e.position, 'crit', 3.4);
     // Garras: todo 5º golpe soma +1 de sangramento; o inimigo perde 1 de vida por sangramento sempre que atacar, até morrer.
     if (step.bleed && !died) { e.bleedStacks = (e.bleedStacks || 0) + step.bleed.stacks; e.bleedBy = p; this.text.add(e.bleedStacks > 1 ? `Sangramento ×${e.bleedStacks}` : 'Sangrando!', e.position, 'bleed', 3.0); }
