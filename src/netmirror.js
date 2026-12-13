@@ -291,6 +291,7 @@ export class MirrorHost {
   markEntities() {
     this.combat.players.forEach((p, i) => { p.group.userData.nent = ['h', i]; });
     for (const e of this.combat.enemies) if (!e.pvpOwner) e.group.userData.nent = ['e', e.id];
+    if (this.combat.bro) for (const j of this.combat.bro.jumps) j.e.group.userData.nent = ['e', j.e.id]; // Venham, Irmãos: no ar
   }
 
   collect() {

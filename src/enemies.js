@@ -625,6 +625,7 @@ export class Enemy {
       const sc = this.group.scale.x || 1;
       this.iceBlock = makeIceBlock(this.data.radius / sc + 0.15, 2.1);
       this.group.add(this.iceBlock);
+      this.iceBlock.userData.nsrc = 'X'; // co-op: o bloco de gelo vai pelo espelho (netmirror.js)
     }
     this.iceBlock.visible = true;
     if (first && combat) {

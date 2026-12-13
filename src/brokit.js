@@ -172,6 +172,7 @@ export class BroKit {
     }
     const e = new Enemy('brother', from.x, from.z, { data, awake: true, undead: p, facing: Math.atan2(to.x - from.x, to.z - from.z) });
     e.bro = s;
+    e.id = (this.c.enemySeq = (this.c.enemySeq || 0) + 1); // co-op: o J2 já vê o irmão no ar
     broDress(e, s);
     e.position.y = top;
     this.scene.add(e.group);
@@ -218,7 +219,7 @@ export class BroKit {
   land(j) {
     const c = this.c, e = j.e, p = j.p;
     e.position.y = 0; e.model.rotation.y = 0;
-    e.id = (c.enemySeq = (c.enemySeq || 0) + 1);
+    if (!e.id) e.id = (c.enemySeq = (c.enemySeq || 0) + 1);
     e.dmgScale = 1; e.hpScale = 1; e.damage = e.data.damage; e.combat = c;
     e.maxHp = R.hp; e.hp = j.hp ? Math.min(R.hp, Math.max(1, j.hp)) : R.hp;
     e.drewAggro = true; e.noGrave = true; e.noUltCharge = true;

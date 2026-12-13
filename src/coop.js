@@ -10,6 +10,7 @@ import { ENEMIES } from './enemies.js';
 import { sizeOf } from './net.js';
 import { audio } from './audio.js';
 import { MirrorHost, NM } from './netmirror.js';
+import { broPack } from './brolook.js';
 
 const AUTH_STATES = new Set(['idle', 'run', 'attack', 'dodge', 'block']);
 const AUTH_MAX = 3; // igual ao AUTH_MAX do predict.js
@@ -22,6 +23,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
 const clipIdx = (anim) => clipNames.indexOf(anim.currentName);
 export const PROJ_KINDS = ['arrow', 'orb', 'wave', 'star', 'shard', 'kunai', 'bolt'];
+const NOMAT = { emissive: { r: 0, g: 0, b: 0 }, emissiveIntensity: 0 };
 const vec = (a) => (a && a.isVector3 ? { v: [r2(a.x), r2(a.y), r2(a.z)] } : a);
 
 // Comandos do Jogador 2 chegando pela rede, com a mesma "cara" do teclado/controle (input.js).
@@ -93,6 +95,7 @@ export class CoopHost {
     this.run.onUnlock = (h) => this.event(['U', h]); // cena de desbloqueio também na tela do Jogador 2
     this.combat.props.onBreak = (i) => this.event(['pb', i]); // objeto quebrado também some na tela do Jogador 2
     this.combat.demo.onTopple = (i, dx, dz) => this.event(['pt', i, dx, dz]); // Demolidor: pilar derrubado
+    this.combat.axe2.onSplit = (e, f) => this.event(['ah', e.id, r2(f)]); // Corte ao Meio: a tela do J2 corta a cópia dela
   }
 
   // Tudo que é "efeito" (faíscas, números de dano, tremidas, avisos) também vai para o Jogador 2.
@@ -176,7 +179,7 @@ export class CoopHost {
 
   // ---------- O que o Jogador 2 precisa desenhar ----------
   heroEntry(p) {
-    const m = p.bodyMats[0];
+    const m = p.bodyMats[0] || NOMAT; // Gênio de Fogo esvazia a lista (genielook.js): antes travava o envio ao J2
     const rollT = p.state === 'dodge' ? r2(p.stateTime / p.hero.dodge.time) : -1;
     const bl = Object.entries(p.blessings).filter(([, n]) => n > 0).map(([k, n]) => `${k}:${n}`).join(',');
     return [r2(p.position.x), r2(p.position.z), r2(p.facing), p.anim.playId, clipIdx(p.anim), r2(p.anim.netSpeed), p.anim.netOnce ? 1 : 0,
@@ -191,7 +194,8 @@ export class CoopHost {
     const code = e.finale ? e.finale.code : !e.alive ? (e.shattered ? 2 : 1) : (e.state === 'spinGather' || e.state === 'spin') && e.boneSword ? 3 : e.state === 'cast' ? 4 : 0;
     const eyes = e.eyes.length ? r1(e.eyes[0].emissiveIntensity) : 0;
     return [e.id, ENEMY_TYPES.indexOf(e.type), r2(e.position.x), r2(e.position.z), r2(e.facing), r2(e.group.position.y), r2(e.group.scale.x),
-      e.anim.playId, clipIdx(e.anim), r2(e.anim.netSpeed), e.anim.netOnce ? 1 : 0, r1(e.flash), eyes, code, e.immune ? 1 : 0, r2(e.alpha ?? 1), e.state === 'roll' ? r2(e.rollK ?? -1) : -1, e._sfxCode || 0]; // último: condições (statusfx.js)
+      e.anim.playId, clipIdx(e.anim), r2(e.anim.netSpeed), e.anim.netOnce ? 1 : 0, r1(e.flash), eyes, code, e.immune ? 1 : 0, r2(e.alpha ?? 1), e.state === 'roll' ? r2(e.rollK ?? -1) : -1, e._sfxCode || 0, // condições (statusfx.js)
+      e.bro ? (e.__nbro || (e.__nbro = broPack(e.bro))) : 0, e.bro ? r2(e.model.rotation.y) : 0]; // Venham, Irmãos: quem é o irmão; giro no salto
   }
 
   state() {
@@ -206,7 +210,7 @@ export class CoopHost {
       sx: [p1._sfxCode || 0, p2 ? p2._sfxCode || 0 : 0], // condições dos heróis (statusfx.js)
       ss: [p1.swordSkin || 'base', p2 ? p2.swordSkin || 'base' : 'base'], // espada escolhida (swordskins.js)
       mk: this.combat.mech ? [this.combat.mech.netEntry(p1), p2 ? this.combat.mech.netEntry(p2) : 0] : 0, // Forma Final: o robô de cada herói
-      e: this.combat.enemies.filter((e) => !e.pvpOwner).map((e) => this.enemyEntry(e)),
+      e: [...this.combat.enemies.filter((e) => !e.pvpOwner), ...(this.combat.bro ? this.combat.bro.jumps.map((j) => j.e) : [])].map((e) => this.enemyEntry(e)),
       pk: run.pickups.filter((p) => p.kind !== 'bed').map((p) => [p.id, PICKUP_KINDS.indexOf(p.kind), r2(p.pos.x), r2(p.pos.z),
         p.opts.color ?? 0, p.opts.ringColor ?? -1, p.opts.item === 'potion' ? 1 : 0, p.opts.price || 0, p.opts.size || 1,
         (p.boughtBy && p2 && p.boughtBy.has(p2)) || p.taken ? 1 : 0, p.opts.gold === false ? 0 : 1, p.opts.item === 'weapon' ? `w${p.opts.slot}` : p.opts.item === 'hero' ? 'h' : p.opts.item === 'hire' ? 'm' : 0,

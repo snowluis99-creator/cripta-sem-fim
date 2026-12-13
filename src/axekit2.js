@@ -287,31 +287,8 @@ export class AxeKit2 {
   split(e, p) {
     e.halved = true;
     const c = this.c;
-    e.group.updateMatrixWorld(true);
-    const sx = Math.cos(p.facing), sz = -Math.sin(p.facing); // lado do herói
-    for (const s of [1, -1]) {
-      const n = v3(sx * s, 0, sz * s);
-      const g = new THREE.Group();
-      g.position.set(e.position.x, 0, e.position.z);
-      g.rotation.y = e.facing;
-      g.scale.copy(e.group.scale);
-      const m = SkeletonUtils.clone(e.model);
-      const plane = new THREE.Plane(n.clone(), -(n.x * e.position.x + n.z * e.position.z));
-      m.traverse((o) => {
-        if (!o.isMesh) return;
-        o.material = o.material.clone();
-        if (o.material.emissive) o.material.emissive.setHex(0);
-        o.material.clippingPlanes = [plane];
-        o.material.clipShadows = true;
-        o.material.side = THREE.DoubleSide;
-      });
-      g.add(m);
-      this.scene.add(g);
-      g.updateMatrixWorld(true);
-      const local = plane.clone().applyMatrix4(g.matrixWorld.clone().invert());
-      const axis = new THREE.Vector3().crossVectors(UP, n).normalize(); // tomba para fora
-      this.halves.push({ g, plane, local, vel: v3(n.x * AXE2.halve.side, AXE2.halve.up, n.z * AXE2.halve.side), axis, tilt: 0, t: 0, hit: new Set([e]), p, n, q0: g.quaternion.clone() });
-    }
+    for (const h of halfPieces(this.scene, e, p.facing)) { h.hit = new Set([e]); h.p = p; this.halves.push(h); }
+    if (this.onSplit) this.onSplit(e, p.facing); // co-op: a tela do J2 corta a cópia dela (replica.js)
     e.group.visible = false;
     e.shattered = true; // sem a chuva de ossos
     c.vfx.sparks(v3(e.position.x, 1.2, e.position.z), 0xffffff, 18);
@@ -391,31 +368,20 @@ export class AxeKit2 {
     const H = AXE2.halve;
     for (let i = this.halves.length - 1; i >= 0; i--) {
       const h = this.halves[i], g = h.g;
-      h.t += dt;
-      if (g.position.y > 0 || h.vel.y > 0) {
-        h.vel.y -= 22 * dt;
-        g.position.addScaledVector(h.vel, dt);
-        if (c.world && c.world.blocked(g.position.x, g.position.z, 0.3)) { g.position.x -= h.vel.x * dt; g.position.z -= h.vel.z * dt; h.vel.x *= -0.2; h.vel.z *= -0.2; }
-        if (g.position.y <= 0) { g.position.y = 0; h.vel.set(0, 0, 0); c.vfx.dust(v3(g.position.x, 0.1, g.position.z), v3(0, 0, 0), 5); audio.play('bones', g.position.x, g.position.z, { v: 0.6 }); }
-        if (h.t < H.fly) {
-          for (const o of [...c.enemies]) {
-            if (!o.targetable || h.hit.has(o)) continue;
-            if (Math.hypot(o.position.x - g.position.x, o.position.z - g.position.z) > H.r + o.data.radius) continue;
-            h.hit.add(o);
-            c.bonusDamage(o, Math.round(H.damage * h.p.stats.damageMul), h.n.x, h.n.z, 'dmg big', h.p);
-            c.vfx.sparks(v3(o.position.x, 1.2, o.position.z), 0xffffff, 8);
-            audio.play('hit', o.position.x, o.position.z);
-            if (c.log) c.log({ type: 'axeHalfHit', enemy: o });
-          }
+      const flying = g.position.y > 0 || h.vel.y > 0;
+      const done = halfStep(h, dt, c.world, (q) => { c.vfx.dust(v3(q.x, 0.1, q.z), v3(0, 0, 0), 5); audio.play('bones', q.x, q.z, { v: 0.6 }); });
+      if (flying && h.t < H.fly) {
+        for (const o of [...c.enemies]) {
+          if (!o.targetable || h.hit.has(o)) continue;
+          if (Math.hypot(o.position.x - g.position.x, o.position.z - g.position.z) > H.r + o.data.radius) continue;
+          h.hit.add(o);
+          c.bonusDamage(o, Math.round(H.damage * h.p.stats.damageMul), h.n.x, h.n.z, 'dmg big', h.p);
+          c.vfx.sparks(v3(o.position.x, 1.2, o.position.z), 0xffffff, 8);
+          audio.play('hit', o.position.x, o.position.z);
+          if (c.log) c.log({ type: 'axeHalfHit', enemy: o });
         }
       }
-      h.tilt = Math.min(Math.PI / 2, h.tilt + dt * 5);
-      g.quaternion.setFromAxisAngle(h.axis, h.tilt).multiply(h.q0);
-      const after = h.t - H.fly - H.lie;
-      if (after > 0) g.position.y = -after / H.sink * 1.2;
-      g.updateMatrixWorld(true);
-      h.plane.copy(h.local).applyMatrix4(g.matrixWorld);
-      if (after >= H.sink) { this.scene.remove(g); this.halves.splice(i, 1); }
+      if (done) { this.scene.remove(g); this.halves.splice(i, 1); }
     }
     // Estilhaços.
     const A = AXE2.shards;
@@ -447,4 +413,54 @@ export class AxeKit2 {
     for (const s of this.shardList) this.scene.remove(s.m);
     this.cracks.length = 0; this.halves.length = 0; this.shardList.length = 0;
   }
+}
+
+// ---------- Corte ao Meio: as duas metades (o anfitrião e a tela do J2 usam o mesmo código) ----------
+export function halfPieces(scene, e, facing) {
+  const out = [];
+  e.group.updateMatrixWorld(true);
+  const sx = Math.cos(facing), sz = -Math.sin(facing); // lado do herói
+  for (const s of [1, -1]) {
+    const n = v3(sx * s, 0, sz * s);
+    const g = new THREE.Group();
+    g.userData.nmSkip = true; // co-op: a tela do J2 monta as metades dela (não vai pelo espelho)
+    g.position.set(e.position.x, 0, e.position.z);
+    g.rotation.y = e.facing;
+    g.scale.copy(e.group.scale);
+    const m = SkeletonUtils.clone(e.model);
+    const plane = new THREE.Plane(n.clone(), -(n.x * e.position.x + n.z * e.position.z));
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone();
+      if (o.material.emissive) o.material.emissive.setHex(0);
+      o.material.clippingPlanes = [plane];
+      o.material.clipShadows = true;
+      o.material.side = THREE.DoubleSide;
+    });
+    g.add(m);
+    scene.add(g);
+    g.updateMatrixWorld(true);
+    const local = plane.clone().applyMatrix4(g.matrixWorld.clone().invert());
+    const axis = new THREE.Vector3().crossVectors(UP, n).normalize(); // tomba para fora
+    out.push({ g, plane, local, vel: v3(n.x * AXE2.halve.side, AXE2.halve.up, n.z * AXE2.halve.side), axis, tilt: 0, t: 0, n, q0: g.quaternion.clone() });
+  }
+  return out;
+}
+// Um passo do voo/tombo/afundar. Devolve true quando a metade já sumiu no chão.
+export function halfStep(h, dt, world, onLand) {
+  const H = AXE2.halve, g = h.g;
+  h.t += dt;
+  if (g.position.y > 0 || h.vel.y > 0) {
+    h.vel.y -= 22 * dt;
+    g.position.addScaledVector(h.vel, dt);
+    if (world && world.blocked(g.position.x, g.position.z, 0.3)) { g.position.x -= h.vel.x * dt; g.position.z -= h.vel.z * dt; h.vel.x *= -0.2; h.vel.z *= -0.2; }
+    if (g.position.y <= 0) { g.position.y = 0; h.vel.set(0, 0, 0); if (onLand) onLand(g.position); }
+  }
+  h.tilt = Math.min(Math.PI / 2, h.tilt + dt * 5);
+  g.quaternion.setFromAxisAngle(h.axis, h.tilt).multiply(h.q0);
+  const after = h.t - H.fly - H.lie;
+  if (after > 0) g.position.y = -after / H.sink * 1.2;
+  g.updateMatrixWorld(true);
+  h.plane.copy(h.local).applyMatrix4(g.matrixWorld);
+  return after >= H.sink;
 }

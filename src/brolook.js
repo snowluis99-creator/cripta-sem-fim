@@ -155,6 +155,19 @@ export function broData(s) {
 // ---------- Visual: cor, enfeite na cabeça e cavalo ----------
 const tmpC = new THREE.Color();
 export function broDress(e, s) {
+  const { tint, col } = broBody(e, s);
+  if (s.head !== 'none') { const rig = addHeadgear(e, s.head, col); if (rig) rig.userData.nsrc = 'X'; } // co-op: vai pelo espelho (netmirror.js)
+  if (s.mount >= 0) {
+    const h = HORSES[s.mount];
+    const horse = makeHorse({ coat: h.coat, mane: h.mane, cloth: tint.c });
+    horse.g.scale.setScalar(B().horseScale);
+    horse.g.userData.nsrc = 'X'; // co-op: o cavalo vai pelo espelho
+    e.group.add(horse.g);
+    e.horse = horse; e.horseT = Math.random() * 3;
+  }
+}
+// Só o corpo (cor e altura do assento). A tela do J2 usa isto; enfeite e cavalo chegam pelo espelho (netmirror.js).
+export function broBody(e, s) {
   const tint = BRO_TINTS[s.tint] || BRO_TINTS[0];
   const col = new THREE.Color(tint.c);
   // Capa/capuz na cor cheia; o resto do corpo puxado de leve para a cor.
@@ -163,16 +176,12 @@ export function broDress(e, s) {
     if (/Cape|Hat/.test(o.name)) { o.material.map = null; o.material.color.copy(col); o.material.needsUpdate = true; } // capa, chapéu da Maga, chapéu de urso do Bárbaro
     else if (tint.id !== 'branco') o.material.color.copy(tmpC.setRGB(1, 1, 1).lerp(col, tint.id === 'negro' ? 0.6 : 0.38));
   });
-  if (s.head !== 'none') addHeadgear(e, s.head, col);
-  if (s.mount >= 0) {
-    const h = HORSES[s.mount];
-    const horse = makeHorse({ coat: h.coat, mane: h.mane, cloth: tint.c });
-    horse.g.scale.setScalar(B().horseScale);
-    e.group.add(horse.g);
-    e.horse = horse; e.horseT = Math.random() * 3;
-    e.model.position.y = B().seat;
-  }
+  if (s.mount >= 0) e.model.position.y = B().seat;
+  return { tint, col };
 }
+// Co-op: o irmão em poucas letras (e de volta).
+export const broPack = (s) => [s.model, s.weapon, s.tint, s.size, s.mount, s.shield, s.gold ? 1 : 0, s.name];
+export const broUnpack = (a) => ({ model: a[0], weapon: a[1], tint: a[2], size: a[3], mount: a[4], shield: a[5], gold: !!a[6], name: a[7], head: 'none' });
 
 function dirToLocal(bone, v) {
   const q = bone.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -229,4 +238,5 @@ function addHeadgear(e, kind, col) {
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   e.headgear = g;
+  return rig;
 }

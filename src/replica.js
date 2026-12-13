@@ -30,9 +30,12 @@ import { mechNetDraw } from './mechkit.js';
 import { WEAPONS, heroWith, ownsHero } from './heroes.js';
 import { UnlockScene } from './unlock.js';
 import { updateFlail } from './flail.js';
+import { tickWeaponFx } from './weaponfx.js';
 import { tickDome } from './ultimate.js';
 import { input } from './input.js';
 import { MirrorView } from './netmirror.js';
+import { broData, broBody, broUnpack } from './brolook.js';
+import { halfPieces, halfStep } from './axekit2.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (dt, k = 14) => 1 - Math.exp(-k * dt);
@@ -57,6 +60,7 @@ export class Replica {
     this.pickups = new Map();
     this.shots = new Map();
     this.icons = [];
+    this.halves = []; // Corte ao Meio (axekit2.js)
     this.built = null;
     this.rv = -1;
     this.npc = null;
@@ -194,6 +198,8 @@ export class Replica {
     this.shots.clear();
     for (const i of this.icons) this.scene.remove(i);
     this.icons.length = 0;
+    for (const h of this.halves) this.scene.remove(h.g);
+    this.halves.length = 0;
     if (this.npc) { this.scene.remove(this.npc.group); this.npc = null; }
     this.tavern.clear();
     this.hazards.clear();
@@ -212,19 +218,25 @@ export class Replica {
   applyEnemies(list) {
     const seen = new Set();
     for (const a of list) {
-      const [id, ti, x, z, f, y, sc, pid, clip, spd, once, flash, eyes, code, imm = 0, alpha = 1, rk = -1, sfx = 0] = a;
+      const [id, ti, x, z, f, y, sc, pid, clip, spd, once, flash, eyes, code, imm = 0, alpha = 1, rk = -1, sfx = 0, bro = 0, mry = 0] = a;
       seen.add(id);
       let e = this.enemies.get(id);
       if (!e) {
         const type = ENEMY_TYPES[ti];
-        if (!type) continue;
-        e = new Enemy(type, x, z, { awake: true, passive: true, abilities: false, facing: f });
+        if (!type && !bro) continue;
+        if (bro) { // Venham, Irmãos: o mesmo irmão (modelo, arma, cor, tamanho); enfeite e cavalo vêm pelo espelho
+          const s = broUnpack(bro);
+          e = new Enemy('brother', x, z, { data: broData(s).data, awake: true, passive: true, abilities: false, facing: f });
+          broBody(e, s);
+          e.broNet = true;
+        } else e = new Enemy(type, x, z, { awake: true, passive: true, abilities: false, facing: f });
         e.anim.syncId = -1;
         e.code = 0;
         this.scene.add(e.group);
         this.enemies.set(id, e);
       }
       e.tx = x; e.tz = z; e.tf = f;
+      if (e.broNet) e.model.rotation.y = mry;
       e.group.position.y = y;
       e.group.scale.setScalar(sc);
       if (rk >= 0 || e.netRoll) { applyEnemyRoll(e, rk); e.netRoll = rk >= 0; } // cambalhota do Arqueiro
@@ -267,6 +279,7 @@ export class Replica {
       e.weapons.length = 0;
       try { e.anim.play(e.data.anims.death, { once: true, restart: true, fade: 0.05, speed: 1.4 }); } catch (err) { /* nada */ }
     }
+    if (code === 2 && e.halvedNet) { e.group.visible = false; return; } // Corte ao Meio: já virou metades
     if (code === 2) {
       // Desmontou em ossos.
       e.group.visible = false;
@@ -366,6 +379,15 @@ export class Replica {
         if (b && !b.broken) {
           b.broken = true; b.obj.visible = false;
           if (b.rect) { const j = this.world.rects.indexOf(b.rect); if (j >= 0) this.world.rects.splice(j, 1); }
+        }
+        break;
+      }
+      case 'ah': { // Corte ao Meio: o esqueleto vira duas metades que voam (mesmo código do anfitrião)
+        const en = this.enemies.get(e[1]);
+        if (en && !en.halvedNet) {
+          en.halvedNet = true;
+          for (const h of halfPieces(this.scene, en, e[2])) this.halves.push(h);
+          en.group.visible = false;
         }
         break;
       }
@@ -508,6 +530,7 @@ export class Replica {
       p.aimForward(); // besta do Ladino apontada para a frente
       try { mechNetDraw(this, p, mk, dt, i === 1 && !this.spectator); } catch (err) { /* o robô é só enfeite na tela do Jogador 2: nunca derruba o jogo */ }
       if (p.weapon && p.weapon.userData.flail) updateFlail(p.weapon, dt);
+      if (p.weapon) tickWeaponFx(p.weapon, dt); // brilhos do cajado da Maga (cristal, faíscas, runas) também se mexem aqui
     });
     this.snapHeroes = false;
     // HUD do Jogador 2 (ele mesmo) e a barrinha do parceiro.
@@ -573,6 +596,7 @@ export class Replica {
       } else { s.g.position.x = s.x; s.g.position.z = s.z; }
     }
     for (const p of this.pickups.values()) p.update(dt);
+    for (let i = this.halves.length - 1; i >= 0; i--) if (halfStep(this.halves[i], dt, this.world)) { this.scene.remove(this.halves[i].g); this.halves.splice(i, 1); } // Corte ao Meio
     if (this.inTavern) this.tavern.update(dt, this.heroes.filter((h) => h.group.visible));
     if (this.unlockScene && this.unlockScene.active) this.unlockScene.update(dt);
     for (const i of this.icons) { i.rotation.y += dt * 1.2; i.position.y = 5.2 + Math.sin(time * 2 + i.position.x) * 0.15; }
