@@ -160,6 +160,30 @@ export function undress(p) {
   if (p.weapon) p.weapon.visible = true;
   p.genieLook = null;
 }
+// Tela do Jogador 2: o corpo da Maga gênio (cor de brasa, tamanho, flutuar, sem chapéu/pernas/arma). Chamas, olhos,
+// braceletes e redemoinho já chegam pelo espelho (netmirror.js); aqui só o que mexe nas peças do próprio herói.
+export function netBody(p, k, dt) {
+  let N = p.__gnet;
+  if (N && N.model !== p.model) N = p.__gnet = null; // herói refeito: mede de novo
+  if (!(k > 0)) {
+    if (!N) return;
+    for (const [m, c] of N.mats) m.color.copy(c);
+    for (const o of N.hidden) o.visible = true;
+    if (p.model) { p.model.scale.setScalar(1); p.model.position.y = 0; }
+    if (p.weapon) p.weapon.visible = true;
+    p.__gnet = null; return;
+  }
+  if (!N) {
+    N = p.__gnet = { model: p.model, t: 0, mats: (p.bodyMats || []).filter((m) => m.color).map((m) => [m, m.color.clone()]), hidden: [] };
+    p.model.traverse((o) => { if (o.isMesh && /_(Hat|LegLeft|LegRight)$/.test(o.name) && o.visible) { o.visible = false; N.hidden.push(o); } });
+  }
+  N.t += dt;
+  const tint = TINT.clone().lerp(ONE, 1 - k);
+  for (const [m, c] of N.mats) m.color.copy(c).multiply(tint);
+  p.model.scale.setScalar(1 + (G.scale - 1) * k);
+  p.model.position.y = (G.float + Math.sin(N.t * 2.2) * 0.12) * k;
+  if (p.weapon && p.weapon.visible) p.weapon.visible = false;
+}
 // k = 0..1 (quanto já virou gênio). Também cuida da piscada vermelha ao apanhar.
 export function lookTick(p, dt, k, fx) {
   const L = p.genieLook;

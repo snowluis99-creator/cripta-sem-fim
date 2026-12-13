@@ -36,6 +36,9 @@ import { input } from './input.js';
 import { MirrorView } from './netmirror.js';
 import { broData, broBody, broUnpack } from './brolook.js';
 import { halfPieces, halfStep } from './axekit2.js';
+import { netBody } from './genielook.js';
+import { divineSpirit, animDivine } from './boltprops.js';
+const DIV = { life: 1.1, back: 0.35, scale: 1.3 }; // Divindade (igual a BES.divine em boltkit.js)
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (dt, k = 14) => 1 - Math.exp(-k * dt);
@@ -200,6 +203,8 @@ export class Replica {
     this.icons.length = 0;
     for (const h of this.halves) this.scene.remove(h.g);
     this.halves.length = 0;
+    for (const s of this.spirits || []) this.scene.remove(s.g);
+    if (this.spirits) this.spirits.length = 0;
     if (this.npc) { this.scene.remove(this.npc.group); this.npc = null; }
     this.tavern.clear();
     this.hazards.clear();
@@ -391,6 +396,16 @@ export class Replica {
         }
         break;
       }
+      case 'dv': { // Divindade: a entidade surge atrás do Ladino e atira junto (mesmo modelo e animação do anfitrião)
+        const p = this.heroes[e[1]];
+        if (p) {
+          const g = divineSpirit(); g.scale.setScalar(DIV.scale); g.rotation.y = e[2];
+          g.position.set(p.position.x - Math.sin(e[2]) * DIV.back, 0, p.position.z - Math.cos(e[2]) * DIV.back);
+          this.scene.add(g);
+          (this.spirits ||= []).push({ g, t: 0, p, a: e[2] });
+        }
+        break;
+      }
       case 'pt': { // Demolidor: pilar derrubado (cai deitado, some depois e libera a passagem)
         const s = this.built && this.built.solids && this.built.solids[e[1]];
         if (s && !s.down) {
@@ -480,8 +495,9 @@ export class Replica {
       if (!h) { p.group.visible = false; return; }
       const [x, z, f, pid, clip, spd, once, roll, glow, fr, fg, fb, fi, hp, mhp, pot, gold, spec, vis, dead, , y = 0, sh = 10, , rm = 1, wid] = h;
       if (wid) {
-        const [hid, w] = String(wid).includes('/') ? String(wid).split('/') : ['knight', wid];
+        const [hid, w, gk] = String(wid).includes('/') ? String(wid).split('/') : ['knight', wid];
         if (hid !== p.heroId) p.setHero(hid, w); else if (w !== p.weaponId) p.setWeapon(w);
+        p.netGenie = +gk || 0; // Gênio de Fogo (genielook.js)
       }
       if (p.shield !== sh) { p.shield = sh; shieldVisual(p); }
       // Espada escolhida (pausa ou bênção): precisa das bênçãos do herói para liberar a espada.
@@ -530,6 +546,7 @@ export class Replica {
       p.aimForward(); // besta do Ladino apontada para a frente
       try { mechNetDraw(this, p, mk, dt, i === 1 && !this.spectator); } catch (err) { /* o robô é só enfeite na tela do Jogador 2: nunca derruba o jogo */ }
       if (p.weapon && p.weapon.userData.flail) updateFlail(p.weapon, dt);
+      try { netBody(p, p.netGenie || 0, dt); } catch (err) { /* só visual */ }
       if (p.weapon) tickWeaponFx(p.weapon, dt); // brilhos do cajado da Maga (cristal, faíscas, runas) também se mexem aqui
     });
     this.snapHeroes = false;
@@ -596,6 +613,14 @@ export class Replica {
       } else { s.g.position.x = s.x; s.g.position.z = s.z; }
     }
     for (const p of this.pickups.values()) p.update(dt);
+    for (let i = (this.spirits || []).length - 1; i >= 0; i--) { // Divindade
+      const s = this.spirits[i], p = s.p;
+      s.t += dt;
+      s.g.position.x += (p.position.x - Math.sin(s.a) * DIV.back - s.g.position.x) * Math.min(1, dt * 10);
+      s.g.position.z += (p.position.z - Math.cos(s.a) * DIV.back - s.g.position.z) * Math.min(1, dt * 10);
+      animDivine(s.g, s.t / DIV.life, time);
+      if (s.t >= DIV.life) { this.scene.remove(s.g); this.spirits.splice(i, 1); }
+    }
     for (let i = this.halves.length - 1; i >= 0; i--) if (halfStep(this.halves[i], dt, this.world)) { this.scene.remove(this.halves[i].g); this.halves.splice(i, 1); } // Corte ao Meio
     if (this.inTavern) this.tavern.update(dt, this.heroes.filter((h) => h.group.visible));
     if (this.unlockScene && this.unlockScene.active) this.unlockScene.update(dt);

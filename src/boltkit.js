@@ -206,6 +206,8 @@ export class BoltKit {
   divine(p, it) {
     const D = BES.divine, a = it.a;
     const g = divineSpirit(); g.scale.setScalar(D.scale); // o Ladino fica dentro do peito da entidade
+    g.userData.nmSkip = true; // co-op: a tela do J2 monta a própria entidade (evento 'dv'), não peça por peça
+    if (this.onDivine) this.onDivine(this.c.players.indexOf(p), a);
     g.position.set(p.position.x - Math.sin(a) * D.back, 0, p.position.z - Math.cos(a) * D.back); g.rotation.y = a;
     this.scene.add(g);
     this.spirits.push({ g, t: 0, p, a });

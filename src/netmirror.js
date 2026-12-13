@@ -108,7 +108,8 @@ function matDyn(m) { // [cor, opacidade, emissivo, intensidade do emissivo]
 }
 
 const CHUNK = 2500;          // letras por pedaço de molde/recurso
-const BUDGET = 3700;         // bytes por envio (a presença aceita 4 KiB)
+const BUDGET = 3700;
+const REFULL = 8;            // envios entre um completo e outro de um objeto parado (se a tela do J2 perdeu algum)         // bytes por envio (a presença aceita 4 KiB)
 const enc = new TextEncoder();
 const bytes = (o) => enc.encode(JSON.stringify(o)).length;
 const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
@@ -407,18 +408,22 @@ export class MirrorHost {
       } else if (d.length) it.push(d);
       o.getWorldPosition(_p);
       const dist = focus ? Math.hypot(_p.x - focus.x, _p.z - focus.z) : 0;
-      items.push([dist, it]);
+      // Parado igual ao último envio: vai só o número ("continua aqui"); completo de novo a cada REFULL envios.
+      const str = JSON.stringify(it);
+      const same = it.length <= 12 && info.lastStr === str && info.lastId === id && this.tick - info.fullAt < REFULL;
+      items.push([dist, same ? id : it, same ? null : { info, str, id }]);
     }
     items.sort((a, b) => a[0] - b[0]);
+    const sentFull = (x) => { if (x) { x.info.lastStr = x.str; x.info.lastId = x.id; x.info.fullAt = this.tick; } };
     const msg = { k: this.tick, i: [], f: 1, hd: this.hidden() };
     let size = bytes(msg);
     // Os mais perto vão sempre; se não couber tudo, o resto vai em rodízio (cada um a cada poucos envios).
-    const lim = BUDGET - (this.need.length ? 1800 : this.push.length ? 900 : 0); // pedido da tela do J2: metade do envio para moldes
+    const lim = BUDGET - (this.need.length || this.push.length ? 1800 : 0); // pedido da tela do J2: metade do envio para moldes
     let k = 0;
     for (; k < items.length; k++) {
       const b = bytes(items[k][1]) + 1;
       if (size + b > lim * 0.55) break;
-      msg.i.push(items[k][1]); size += b;
+      msg.i.push(items[k][1]); size += b; sentFull(items[k][2]);
     }
     if (k < items.length) {
       const rest = items.length - k;
@@ -426,7 +431,7 @@ export class MirrorHost {
       for (; j < rest; j++) {
         const it = items[k + ((this.rot + j) % rest)][1], b = bytes(it) + 1;
         if (size + b > lim) break;
-        msg.i.push(it); size += b;
+        msg.i.push(it); size += b; sentFull(items[k + ((this.rot + j) % rest)][2]);
       }
       if (j < rest) { msg.f = 0; this.stats.cut++; this.rot = (this.rot + j) % rest; } else this.rot = 0;
     }
@@ -652,9 +657,12 @@ export class MirrorView {
   }
 
   apply(it) {
+    if (typeof it === 'number') { const s0 = this.inst.get(it); if (s0) s0.seen = this.time; return; } // parado: continua igual
     const [id, n, ent, px, py, pz, qx, qy, qz, qw, sc, d, partial] = it;
     let s = this.inst.get(id);
-    if (s && s.tpl !== n) { this.drop(id); s = null; }
+    // Molde novo (o objeto mudou de peças): a cópia antiga continua na tela até o novo chegar, sem buraco.
+    const keepOld = s && s.tpl !== n && !this.ready(n);
+    if (s && s.tpl !== n && !keepOld) { this.drop(id); s = null; }
     if (!s) {
       if (!this.ready(n)) return;
       let list;
@@ -675,6 +683,7 @@ export class MirrorView {
     s.obj.position.set(px / 100, py / 100, pz / 100);
     s.obj.quaternion.set(qx / 1000, qy / 1000, qz / 1000, qw / 1000).normalize();
     if (Array.isArray(sc)) s.obj.scale.set(sc[0] / 100, sc[1] / 100, sc[2] / 100); else s.obj.scale.setScalar(sc / 100);
+    if (keepOld) return; // peças do molde antigo: só a posição
     // o que mudou dentro do objeto (o resto volta ao molde)
     const tpl = this.res.get(n).tpl, now = new Set();
     if (d) {

@@ -95,7 +95,8 @@ export class CoopHost {
     this.run.onUnlock = (h) => this.event(['U', h]); // cena de desbloqueio também na tela do Jogador 2
     this.combat.props.onBreak = (i) => this.event(['pb', i]); // objeto quebrado também some na tela do Jogador 2
     this.combat.demo.onTopple = (i, dx, dz) => this.event(['pt', i, dx, dz]); // Demolidor: pilar derrubado
-    this.combat.axe2.onSplit = (e, f) => this.event(['ah', e.id, r2(f)]); // Corte ao Meio: a tela do J2 corta a cópia dela
+    this.combat.axe2.onSplit = (e, f) => this.event(['ah', e.id, r2(f)]);
+    this.combat.bolt.onDivine = (i, a) => this.event(['dv', i, r2(a)]); // Divindade: a tela do J2 monta a entidade // Corte ao Meio: a tela do J2 corta a cópia dela
   }
 
   // Tudo que é "efeito" (faíscas, números de dano, tremidas, avisos) também vai para o Jogador 2.
@@ -179,13 +180,13 @@ export class CoopHost {
 
   // ---------- O que o Jogador 2 precisa desenhar ----------
   heroEntry(p) {
-    const m = p.bodyMats[0] || NOMAT; // Gênio de Fogo esvazia a lista (genielook.js): antes travava o envio ao J2
+    const gL = p.genieLook, m = (gL && gL.mats[0] && gL.mats[0].m) || p.bodyMats[0] || NOMAT; // Gênio de Fogo esvazia a lista (genielook.js): antes travava o envio ao J2
     const rollT = p.state === 'dodge' ? r2(p.stateTime / p.hero.dodge.time) : -1;
     const bl = Object.entries(p.blessings).filter(([, n]) => n > 0).map(([k, n]) => `${k}:${n}`).join(',');
     return [r2(p.position.x), r2(p.position.z), r2(p.facing), p.anim.playId, clipIdx(p.anim), r2(p.anim.netSpeed), p.anim.netOnce ? 1 : 0,
       rollT, r2(p.glow), r2(m.emissive.r), r2(m.emissive.g), r2(m.emissive.b), r2(m.emissiveIntensity),
       Math.ceil(p.hp), p.maxHp, p.potions, p.gold, p.spectralReady ? 1 : 0, p.group.visible ? 1 : 0, p.state === 'dead' ? 1 : 0, bl, r2(p.position.y), p.shield, shieldMax(p), r2(p.stats.rangeMul),
-      `${p.heroId}/${p.weaponId}`,
+      `${p.heroId}/${p.weaponId}${gL ? '/' + r2(gL.k) : ''}`, // 3ª parte: quanto a Maga já virou Gênio de Fogo
       ...(p.saveData ? [p.saveData.soul, p.saveData.ups, p.saveData.runs, p.saveData.best] : [])];
   }
 
