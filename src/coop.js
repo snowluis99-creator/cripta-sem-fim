@@ -141,8 +141,8 @@ export class CoopHost {
   }
 
   // Avisos só para a tela do Jogador 2.
-  remoteUx() {
-    const to = (...e) => this.event(['T', ...e]);
+  remoteUx(slot = null) {
+    const to = slot === null ? (...e) => this.event(['T', ...e]) : (...e) => this.event(['Ts', slot, ...e]); // Arena 2x2: só na tela daquele jogador
     return {
       hurt: (a) => to('hurt', r2(a)),
       shake: (a) => to('k', r2(a)),
@@ -242,10 +242,10 @@ export class CoopHost {
   }
 
   // Para o Jogador 2 andar na hora na tela dele (predict.js): qual comando dele já foi usado aqui e se o herói está livre.
-  predInfo(p) {
+  predInfo(p, inp = this.input) {
     const free = (p.state === 'idle' || p.state === 'run') && !p.frozen && !p.choosing ? 1 : 0;
     const d = p.hero.dodge;
-    return [this.input.seq, r2(Math.max(0, this.time - this.input.seqAt)), free, r2(p.hero.moveSpeed * p.moveMul),
+    return [inp.seq, r2(Math.max(0, this.time - inp.seqAt)), free, r2(p.hero.moveSpeed * p.moveMul),
       r2(d.distance * p.stats.dodgeMul), r2(d.time), p.dodgeCooldown <= 0 ? 1 : 0, r2(d.cooldown),
       r2(p.atkSpeed || 1), r2(p.stats.rangeMul || 1), p.state === 'attack' ? 1 : 0, // combo previsto no Jogador 2
       p.netAuth ? 1 : 0, p.canDodgeNow() ? 1 : 0]; // [11] a posição dele vale, [12] pode rolar agora
@@ -253,8 +253,8 @@ export class CoopHost {
 
   // A tela do Jogador 2 manda na posição do herói dele (sem deslizar lá) enquanto ele está no controle:
   // parado, correndo, golpeando, rolando ou bloqueando. Empurrões, agarrões, quedas, cenas = o anfitrião manda.
-  authPos(p, dt) {
-    const a = this.input.pos;
+  authPos(p, dt, inp = this.input) {
+    const a = inp.pos;
     const ok = a && AUTH_STATES.has(p.state) && !p.frozen && !p.choosing && !p.backToBack;
     const d = ok ? Math.hypot(a[0] - p.position.x, a[1] - p.position.z) : 99;
     p.netAuth = d < AUTH_MAX; // longe demais = troca de sala/teleporte: vale a posição daqui até a tela dele alcançar

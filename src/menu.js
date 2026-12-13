@@ -26,6 +26,7 @@ export class Menu {
           <button type="button" data-a="local">2 jogadores no mesmo PC</button>
           <button type="button" data-a="host">Criar sala (2 jogadores)</button>
           <button type="button" data-a="join">Entrar ou assistir a sala de um amigo</button>
+          <button type="button" data-a="arena">Arena 2x2 (4 jogadores)</button>
           <button type="button" class="ghost" data-a="config">Configurações</button>
           <button type="button" class="ghost" data-a="controls">Controles</button>
           <button type="button" class="ghost" data-a="field">← Voltar ao campo</button>
@@ -44,6 +45,14 @@ export class Menu {
           <p class="small">Ou digite o código:</p>
           <div class="row"><input maxlength="8" placeholder="ABCD" autocomplete="off" spellcheck="false"><button type="button" data-a="go">Entrar</button><button type="button" class="watch" data-a="gowatch">👁 Assistir</button></div>
           <p class="small padcode" hidden>Controle: <b>↑↓</b> troca a letra · <b>←→</b> anda · <b>A</b> entra · <b>X</b> assiste · <b>B</b> sai</p>
+          <button type="button" class="ghost" data-a="back">Voltar</button>
+        </section>
+        <section data-s="arena">
+          <p>Arena 2x2 · 4 jogadores · melhor de 3</p>
+          <button type="button" data-a="acreate">Criar arena</button>
+          <p class="small">Arenas abertas agora</p>
+          <div class="arooms"></div>
+          <div class="row"><input class="acode" maxlength="8" placeholder="ABCD" autocomplete="off" spellcheck="false"><button type="button" data-a="ago">Entrar</button></div>
           <button type="button" class="ghost" data-a="back">Voltar</button>
         </section>
         <section data-s="msg">
@@ -74,7 +83,14 @@ export class Menu {
       if (a === 'room') return this.fire('join', b.dataset.code);
       if (a === 'gowatch') return this.fire('watch', this.$('input').value.trim().toUpperCase());
       if (a === 'watchroom') return this.fire('watch', b.dataset.code);
+      if (a === 'ago') return this.fire('arenaJoin', this.$('input.acode').value.trim().toUpperCase());
+      if (a === 'aroom') return this.fire('arenaJoin', b.dataset.code);
+      if (a === 'acreate') return this.fire('arenaHost');
       this.fire(a);
+    });
+    this.$('input.acode').addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') this.fire('arenaJoin', this.$('input.acode').value.trim().toUpperCase());
     });
     this.$('input').addEventListener('keydown', (e) => {
       e.stopPropagation();
@@ -160,14 +176,31 @@ export class Menu {
   codeSelDone() { const inp = this.$('input'); inp.focus({ preventScroll: true }); try { inp.setSelectionRange(4, 4); } catch (e) { /* nada */ } }
 
   setCoop(available, note = '') {
-    this.root.querySelectorAll('[data-a="host"], [data-a="join"]').forEach((b) => { b.disabled = !available; });
+    this.root.querySelectorAll('[data-a="host"], [data-a="join"], [data-a="arena"]').forEach((b) => { b.disabled = !available; });
     this.$('.note').textContent = note;
   }
 
   setCode(code) { this.$('.code').textContent = code; }
   setWait(text) { this.$('.wait').textContent = text; }
 
+  // Arenas 2x2 abertas (com vaga).
+  setArenaRooms(list) {
+    const el = this.$('.arooms');
+    list = list.filter((r) => r.arena && r.open);
+    const key = list.map((r) => `${r.code}${r.n}`).join(',');
+    if (key === this.aroomsKey) return;
+    this.aroomsKey = key;
+    el.innerHTML = list.length ? '' : '<p class="small">Nenhuma arena aberta ainda.</p>';
+    for (const r of list) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.a = 'aroom'; b.dataset.code = r.code;
+      b.textContent = `Entrar na arena ${r.code} (${r.n || 1}/4)`;
+      el.appendChild(b);
+    }
+  }
+
   setRooms(list) {
+    list = list.filter((r) => !r.arena);
     const el = this.$('.rooms');
     const key = list.map((r) => `${r.code}${r.open ? '+' : ''}`).join(',');
     if (key === this.roomsKey) return;

@@ -176,7 +176,7 @@ export function buildRoom(room, opts = {}) {
   // --- Tochas (sempre MAX_TORCH_LIGHTS luzes; as que sobram ficam apagadas) ---
   const torches = room.torches.slice(0, MAX_TORCH_LIGHTS).map(([side, i]) => {
     const s = wallSpot(side, i, WALL_HALF_THICK);
-    return addTorch(group, s.x, s.z, s.rot, mood === 'blood' ? 0xff2412 : room.torchColor); // Sala Carmesim: fogo vermelho
+    return addTorch(group, s.x, s.z, s.rot, mood === 'blood' ? 0xff2412 : room.torchColor, room.torchPower, room.torchRange); // Sala Carmesim: fogo vermelho
   });
   while (torches.length < MAX_TORCH_LIGHTS) {
     const light = new THREE.PointLight(0xff8a3a, 0, 1);
@@ -308,7 +308,7 @@ export function buildRoom(room, opts = {}) {
   };
 }
 
-function addTorch(group, x, z, rotY, color = 0xff8a3a) {
+function addTorch(group, x, z, rotY, color = 0xff8a3a, power = 28, range = 16) {
   place(group, 'torch_mounted', x, TORCH_HEIGHT, z, rotY);
   const tip = new THREE.Vector3(0, 0.78, 0.42).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
   const fx = x + tip.x, fy = TORCH_HEIGHT + tip.y, fz = z + tip.z;
@@ -319,12 +319,12 @@ function addTorch(group, x, z, rotY, color = 0xff8a3a) {
   sprite.scale.setScalar(1.2);
   group.add(sprite);
   if (color !== 0xff8a3a) sprite.material.color.setHex(color).lerp(new THREE.Color(0xffffff), 0.35);
-  const light = new THREE.PointLight(color, 28, 16, 1.8);
+  const light = new THREE.PointLight(color, power, range, 1.8); // Arena 2x2: tochas mais fortes e de alcance maior (sala enorme)
   const out = new THREE.Vector3(0, 0, 0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
   light.position.set(fx + out.x, fy, fz + out.z);
   group.add(light);
   sprite.userData.noLight = true; // a tocha já tem luz própria (livelight.js não usa)
-  return { sprite, light, base: 28, seed: Math.random() * 100, home: light.position.clone() };
+  return { sprite, light, base: power, seed: Math.random() * 100, home: light.position.clone() };
 }
 
 // ---------- Salas com clima (v228, só visual) ----------

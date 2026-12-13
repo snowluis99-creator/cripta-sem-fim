@@ -551,6 +551,31 @@ export const ROOMS = {
     reward: [0, -2.5],
     special: 'bet',
   },
+  // Arena 2x2 (13/12): modo de 4 jogadores, Time Laranja (oeste) × Time Azul (leste). Sala enorme, sem portas,
+  // pilares e caixotes para se esconder. No co-op vira 18 × 12 tiles (72 × 48 unidades).
+  arena2x2: {
+    name: 'Arena 2x2',
+    width: 16, depth: 11,
+    floor: 'floor_tile_large', torchColor: 0xffb070, torchPower: 70, torchRange: 34,
+    floorDetails: [[7, 5, 0, 'floor_tile_small_decorated'], [8, 5, 1, 'floor_tile_small_decorated'], [7, 6, 2, 'floor_tile_small_decorated'],
+      [8, 6, 3, 'floor_tile_small_decorated'], [1, 1, 1, 'floor_tile_small_broken_A'], [14, 9, 2, 'floor_tile_small_broken_B'],
+      [3, 8, 0, 'floor_tile_small_weeds_A'], [12, 2, 3, 'floor_tile_small_weeds_B'], [5, 3, 1, 'floor_tile_small_broken_B'], [10, 7, 0, 'floor_tile_small_broken_A']],
+    walls: { N: ['wall', 'wall', 'wall_cracked', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall_cracked', 'wall', 'wall'],
+      S: ['wall', 'wall', 'wall', 'wall', 'wall_cracked', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall_cracked', 'wall', 'wall', 'wall', 'wall'],
+      W: ['wall', 'wall', 'wall_cracked', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall'],
+      E: ['wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall_cracked', 'wall', 'wall', 'wall'] },
+    doors: [], entrance: 7,
+    torches: [['N', 3], ['N', 11], ['W', 2], ['W', 7], ['E', 2], ['E', 7]],
+    wallDeco: [['banner_triple_red', 'W', 4, 0], ['banner_red', 'W', 1, 0], ['banner_red', 'W', 8, 0],
+      ['banner_triple_blue', 'E', 5, 0], ['banner_blue', 'E', 1, 0], ['banner_blue', 'E', 8, 0],
+      ['banner_red', 'N', 5, 0], ['banner_blue', 'N', 9, 0], ['sword_shield_gold', 'N', 7, 2.6]],
+    props: [['pillar_decorated', -14, -9, 0, true], ['pillar_decorated', 14, -9, 0, true], ['pillar_decorated', -14, 9, 0, true], ['pillar_decorated', 14, 9, 0, true],
+      ['pillar', -4, -5, 0, true], ['pillar', 4, 5, 0, true],
+      ['crates_stacked', 0, -13, 0, true], ['crates_stacked', 0, 13, 0, true], ['box_large', -22, 0, 20, true], ['box_large', 22, 0, -20, true],
+      ['barrel_large', -26, -15, 0, true], ['barrel_large', 26, 15, 0, true], ['barrel_small', 26, -16, 0, true], ['barrel_small', -26, 16, 0, true]],
+    reward: [0, 0],
+    special: 'arena2x2',
+  },
   // Atrás do cadeado: chão todo de feno, paredes de grade e um ovo num ninho no meio.
   ninho: {
     name: 'O Ninho Escondido',
@@ -587,7 +612,7 @@ export const COMBAT_ROOMS = ['guarita', 'pilares', 'deposito', 'refeitorio', 'ru
 
 // Pelo menos 1 baú (que quebra: 10% de poção) em toda sala (pedido do dono, 04/11). Sala sem baú ganha um
 // num canto livre (longe dos objetos, da recompensa e das armadilhas).
-const NO_CHEST = new Set(['merchant', 'tavern', 'nest']);
+const NO_CHEST = new Set(['merchant', 'tavern', 'nest', 'arena2x2']);
 function ensureChest(r) {
   if (NO_CHEST.has(r.special) || (r.props || []).some((p) => /trunk|chest/.test(p[0]))) return;
   const hw = r.width * TILE / 2, hd = r.depth * TILE / 2;

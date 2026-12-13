@@ -27,7 +27,8 @@ class PvpProxy extends Enemy {
   get immune() { return false; } // rolamento/escudo: quem decide é o hitPlayer do herói
   get targetable() {
     const o = this.pvpOwner, c = this.combat;
-    return !!(o && c && c.pvp && o.state !== 'dead' && o.group.visible && c.actor !== o && !o.choosing);
+    if (!(o && c && c.pvp && o.state !== 'dead' && o.group.visible && c.actor !== o && !o.choosing)) return false;
+    return !(c.pvp.team && c.actor && c.pvp.team.get(c.actor) === c.pvp.team.get(o)); // Arena 2x2: o parceiro não mira em você
   }
   shieldCovers() { return false; }
   setState(s) { this.state = 'chase'; this.t = 0; } // nunca fica "preso", "arremessado"...: quem se mexe é o herói
@@ -39,14 +40,16 @@ class PvpProxy extends Enemy {
   daze(t) { // Amedrontador (ultimate): atordoa o adversário
     const o = this.pvpOwner;
     if (!o || this.combat.actor === o || o.state === 'dead') return false;
+    if (this.combat.pvp && this.combat.pvp.team && this.combat.actor && !pvpFoe(this.combat, o, this.combat.actor)) return false;
     return o.staggerBack(Math.sin(o.facing), Math.cos(o.facing), Math.min(t, 1.2), 0);
   }
   // O adversário bloqueou o golpe deste herói: ele é rebatido e fica sem defesa um instante.
   offBalance(dirX, dirZ, time = 0.6, push = 9) {
     const o = this.pvpOwner;
+    if (o && this.combat.pvp && this.combat.pvp.team && this.combat.actor && !pvpFoe(this.combat, o, this.combat.actor)) return false;
     return !!(o && o.state !== 'dead' && o.staggerBack(-dirX, -dirZ, Math.min(time, 0.8), push * 0.6));
   }
-  repelled(dirX, dirZ) { const o = this.pvpOwner; if (o) o.staggerBack(-dirX, -dirZ, 0.5, 6); }
+  repelled(dirX, dirZ) { const o = this.pvpOwner; if (o && !(this.combat.pvp && this.combat.pvp.team && this.combat.actor && !pvpFoe(this.combat, o, this.combat.actor))) o.staggerBack(-dirX, -dirZ, 0.5, 6); }
   takeDamage(amount, dirX, dirZ, push, heavy, noStagger = false) {
     const by = this.lastHitBy;
     this.lastHitBy = null;
@@ -74,20 +77,32 @@ class PvpProxy extends Enemy {
   }
 }
 
-// Quem é o adversário de p no duelo (ou null).
+// Quem é o adversário de p no duelo (ou null). Arena 2x2: o inimigo vivo mais perto.
 export function pvpOpponent(combat, p) {
   const v = combat.pvp;
   if (!v) return null;
+  if (v.team) {
+    let best = null, bd = 1e9;
+    for (const [q, t] of v.team) if (t !== v.team.get(p) && q.state !== 'dead') { const d = q.position.distanceTo(p.position); if (d < bd) { bd = d; best = q; } }
+    return best;
+  }
   return v.a === p ? v.b : v.b === p ? v.a : null;
 }
-const proxyOf = (combat, p) => (combat.pvp ? (combat.pvp.a === p ? combat.pvp.pa : combat.pvp.pb) : null);
+// by é inimigo de o? (duelo: o adversário; Arena 2x2: alguém do outro time — o parceiro nunca fere)
+export function pvpFoe(combat, o, by) {
+  const v = combat.pvp;
+  if (!v || !by || by === o) return false;
+  if (v.team) return v.team.has(by) && v.team.has(o) && v.team.get(by) !== v.team.get(o);
+  return pvpOpponent(combat, o) === by;
+}
+const proxyOf = (combat, p) => (combat.pvp ? (combat.pvp.team ? combat.pvp.proxies.get(p) : combat.pvp.a === p ? combat.pvp.pa : combat.pvp.pb) : null);
 
 // Golpe direto (golpe, projétil, magia, onda...): passa pela defesa do herói.
 function pvpHit(px, by, amount, push, noStagger) {
   const c = px.combat, o = px.pvpOwner;
   if (!c || !c.pvp || !o || o.state === 'dead') return;
-  const foe = pvpOpponent(c, o);
-  if (!by || by !== foe) return; // não veio do adversário (ou não se sabe de quem veio): ignora
+  if (!pvpFoe(c, o, by)) return; // não veio do adversário (ou não se sabe de quem veio): ignora
+  const foe = by;
   const src = proxyOf(c, foe);
   const dmg = Math.max(1, Math.round(amount * PVP.dmgMul));
   // Barreira da Maga levantada de frente: segura o golpe (igual às habilidades de chefe).
@@ -134,11 +149,19 @@ export function pvpStart(combat, a, b) {
   combat.pvp.pb = makeProxy(combat, b);
 }
 
+// Arena 2x2: todos contra todos do outro time. teams[i] = 0 (Laranja) ou 1 (Azul).
+export function pvpStartTeams(combat, players, teams) {
+  pvpStop(combat);
+  const v = { a: null, b: null, pa: null, pb: null, team: new Map(), proxies: new Map() };
+  combat.pvp = v;
+  players.forEach((p, i) => { v.team.set(p, teams[i]); v.proxies.set(p, makeProxy(combat, p)); });
+}
+
 export function pvpStop(combat) {
   const v = combat.pvp;
   if (!v) return;
   combat.pvp = null;
-  for (const e of [v.pa, v.pb]) {
+  for (const e of v.proxies ? [...v.proxies.values()] : [v.pa, v.pb]) {
     if (!e) continue;
     const i = combat.enemies.indexOf(e);
     if (i >= 0) combat.enemies.splice(i, 1);

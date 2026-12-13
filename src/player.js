@@ -77,7 +77,7 @@ function brighten(model, map) {
   });
 }
 
-function tintCape(model, color) {
+export function tintCape(model, color) {
   model.traverse((o) => {
     if (!o.isMesh || !/cape/i.test(o.name)) return;
     const m = o.material.clone();

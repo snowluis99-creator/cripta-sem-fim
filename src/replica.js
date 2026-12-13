@@ -75,15 +75,16 @@ export class Replica {
     this.shim = {
       scene: this.scene, vfx: this.vfx, debris: this.debris, cam: this.cam, world: this.world, text: this.text,
       players: [], merchant: null, hazards: { bounds: null }, projectiles: { fire() {} },
-      nearestPlayer: () => this.heroes[1],
+      nearestPlayer: () => this.me,
     };
     this.hazards = new Hazards(this.scene, this.vfx, this.text);
     this.rain = new Projectiles(this.scene, this.shim);
     this.rain.visual = true;
     this.omen = new OmenView(this.scene); // Visão Espectral (avisos vermelhos no chão)
     this.omens = [];
-    this.heroState = [null, null];
-    this.rolls = [-1, -1];
+    this.myIdx = g.myIdx ?? 1; // Arena 2x2: este computador pode ser o Jogador 2, 3 ou 4
+    this.heroState = this.heroes.map(() => null);
+    this.rolls = this.heroes.map(() => -1);
     this.mm = '';
     this.go = 0;
     this.choiceId = 0;
@@ -99,8 +100,8 @@ export class Replica {
     this.skins = ['base', 'base'];
   }
 
-  get me() { return this.heroes[1]; }
-  get mine() { return this.heroState[1]; }
+  get me() { return this.heroes[this.myIdx]; }
+  get mine() { return this.heroState[this.myIdx]; }
 
   // ---------- Estado (sala A) ----------
   applyState(s) {
@@ -118,11 +119,12 @@ export class Replica {
       for (const p of this.pickups.values()) this.removePickup(p);
       this.pickups.clear();
     }
-    s.h.forEach((h, i) => { if (h) this.heroState[i] = h; });
+    s.h.forEach((h, i) => { if (h && i < this.heroes.length) this.heroState[i] = h; });
     this.heroes.forEach((p, i) => { p.netSfx = s.sx ? s.sx[i] || 0 : 0; }); // condições (statusfx.js)
     if (s.ss) this.skins = s.ss; // espada escolhida de cada herói (swordskins.js)
     this.mechState = s.mk || null; // Forma Final (robô gigante)
-    if (this.pred && s.h[1]) this.pred.server(s.h[1][0], s.h[1][1], s.p2 || null);
+    const mh = s.h[this.myIdx];
+    if (this.pred && mh) this.pred.server(mh[0], mh[1], (s.pi ? s.pi[this.myIdx] : s.p2) || null);
     this.omens = s.om || [];
     this.applyEnemies(s.e || []);
     this.applyPickups(s.pk || []);
@@ -179,7 +181,7 @@ export class Replica {
   }
 
   buildTavernDecor(world = null) {
-    const me = this.heroes[1];
+    const me = this.me;
     this.tavern.buildDecor(world, me.heroId, (h) => ownsHero(save.data.ups, h));
   }
 
@@ -308,7 +310,7 @@ export class Replica {
         const isW = typeof wid === 'string' && wid[0] === 'w';
         const opts = { color: color || undefined, size, item: isPotion ? 'potion' : isW ? 'weapon' : wid === 'h' ? 'hero' : wid === 'm' ? 'hire' : 'blessing', gold: gold ? undefined : false };
         if (isW) { // suporte de armas: mostra a arma do herói deste jogador
-          const me = this.heroes[1], slot = +wid.slice(1);
+          const me = this.me, slot = +wid.slice(1);
           opts.slot = slot;
           opts.weapon = WEAPONS[me.heroId][slot] || WEAPONS.knight[slot];
           opts.arms = heroWith(me.heroId, opts.weapon.id).weapons;
@@ -420,7 +422,7 @@ export class Replica {
       }
       case 'v': { const fn = this.vfx[e[1]]; if (fn) fn.apply(this.vfx, e.slice(2).map(unvec)); break; }
       case 't': this.text.add(e[1], { x: e[2], z: e[3] }, e[4], e[5]);
-        if (/\bcritn\b/.test(e[4] || '')) try { this.vfx.cfx.critBurst(new THREE.Vector3(e[2], 1.2, e[3])); if (!this.spectator && /\bcp1\b/.test(e[4])) this.vfx.cfx.critScreen(); } catch (err) { /* só visual */ }
+        if (/\bcritn\b/.test(e[4] || '')) try { this.vfx.cfx.critBurst(new THREE.Vector3(e[2], 1.2, e[3])); if (!this.spectator && new RegExp(`\\bcp${this.myIdx}\\b`).test(e[4])) this.vfx.cfx.critScreen(); } catch (err) { /* só visual */ }
         break;
       case 'k': this.cam.shake(e[1]); break;
       case 's': if (this.echoSound(e[1], e[2], e[3])) break; audio.play(e[1], e[2] ?? undefined, e[3] ?? undefined, { net: false, v: e[4] }); break;
@@ -435,6 +437,11 @@ export class Replica {
         else if (sub === 'gw') this.hud.goldWarn();
         else if (sub === 'sw') this.hud.shieldWarn();
         else if (sub === 'b') this.hud.banner(a, b);
+        break;
+      }
+      case 'Ts': { // Arena 2x2: aviso só para a tela de um jogador
+        if (this.spectator || e[1] !== this.myIdx) break;
+        this.event(['T', ...e.slice(2)]);
         break;
       }
       case 'rain': this.rain.rain(e[1].map(([x, z, delay]) => ({ x, z, delay })), { fall: e[2], radius: e[3] }); break;
@@ -481,7 +488,7 @@ export class Replica {
 
   // Som mandado pelo anfitrião: golpe/acerto do Jogador 2 que já tocou aqui na hora não toca de novo.
   echoSound(name, x, z) {
-    const pr = this.pred, me = this.heroes[1];
+    const pr = this.pred, me = this.me;
     if (!pr || !me || x == null || Math.hypot(x - me.position.x, z - me.position.z) > 4.5) return false;
     if (name === 'swing' || name === 'swingHeavy') return pr.echoed('swing');
     if (name === 'hit' || name === 'hitHeavy') return pr.echoed('hit');
@@ -517,7 +524,7 @@ export class Replica {
       if (p.weaponMul !== rm && p.syncWeaponSize) p.syncWeaponSize(rm);
       // Herói deste computador: responde na hora (predict.js); o anfitrião só corrige.
       const mk = this.mechState ? this.mechState[i] : 0; // Forma Final: dentro do robô quem manda é o anfitrião
-      const pr = i === 1 && this.pred && !mk ? this.pred.drive(p, dt, f, this.snapHeroes) : null;
+      const pr = i === this.myIdx && this.pred && !mk ? this.pred.drive(p, dt, f, this.snapHeroes) : null;
       if (pr) p.facing += wrap(pr.facing - p.facing) * smooth(dt, pr.local ? 22 : 14);
       else {
         if (this.snapHeroes) p.position.set(x, 0, z);
@@ -549,7 +556,7 @@ export class Replica {
       p.netDead = !!dead;
       p.anim.update(dt);
       p.aimForward(); // besta do Ladino apontada para a frente
-      try { mechNetDraw(this, p, mk, dt, i === 1 && !this.spectator); } catch (err) { /* o robô é só enfeite na tela do Jogador 2: nunca derruba o jogo */ }
+      try { mechNetDraw(this, p, mk, dt, i === this.myIdx && !this.spectator); } catch (err) { /* o robô é só enfeite na tela do Jogador 2: nunca derruba o jogo */ }
       if (p.weapon && p.weapon.userData.flail) updateFlail(p.weapon, dt);
       try { netBody(p, p.netGenie || 0, dt); } catch (err) { /* só visual */ }
       try { netDress(p, p.netPup || 0, dt); } catch (err) { /* só visual */ }
@@ -570,7 +577,7 @@ export class Replica {
       this.hud.setPotions(mine[15], 1);
       this.hud.setGold(mine[16]);
       if (mine[22] !== undefined) this.hud.setShield(mine[22], mine[23]);
-      const um = (this.ultState || [])[1];
+      const um = (this.ultState || [])[this.myIdx];
       if (um) this.hud.setUlt(um[0], um[1], input.device === 'pad' ? 'RT' : 'R');
       if (um) { const a = um[3]; this.hud.setAmmo(a ? { n: a[0], max: a[1], kind: a[2], stack: a[3] } : null); this.hud.setSmoke(um[4] ?? -1, !!um[5]); }
       if (mine[26] !== undefined) save.adopt(mine[26], mine[27], mine[28], mine[29]);
@@ -586,7 +593,7 @@ export class Replica {
       this.hud.update(dt, mine[13] / mine[14]);
     }
     const host = this.heroState[0];
-    if (host && !this.spectator) this.hud.setAlly('Jogador 1', host[13], host[14], `#${PLAYER_COLORS[1].toString(16)}`);
+    if (host && !this.spectator && !this.arena) this.hud.setAlly('Jogador 1', host[13], host[14], `#${PLAYER_COLORS[1].toString(16)}`);
     // Esqueletos.
     for (const e of this.enemies.values()) {
       if (e.tx === undefined) continue;

@@ -318,6 +318,7 @@ export class Combat {
   bonusDamage(e, dmg, nx, nz, cls = 'dmg', by = null, noStagger = false) {
     if (!e.targetable || e.immune) return;
     if (e.pvpOwner && (e.pvpOwner === by || !by)) return; // Duelo: o próprio boneco (ou de quem não se sabe)
+    if (e.pvpOwner && this.pvp && this.pvp.team && this.pvp.team.get(by) === this.pvp.team.get(e.pvpOwner)) return; // Arena 2x2: parceiro
     if (by && this.kit2.duelBlocks(by, e)) return; // Duelo Sagrado
     if (by) e.lastHitBy = by;
     if (e.frozenT > 0) dmg *= 2; // congelado: dano dobrado em qualquer ataque
@@ -557,6 +558,7 @@ export class Combat {
   // opts.spell: magia da Maga (o escudo do Guerreiro também segura, menos a magia forte).
   damageEnemy(p, e, step, nx, nz, opts = {}) {
     if (e.pvpOwner && e.pvpOwner === p) return false; // Duelo: o próprio boneco
+    if (e.pvpOwner && this.pvp && this.pvp.team && this.pvp.team.get(p) === this.pvp.team.get(e.pvpOwner)) return false; // Arena 2x2: parceiro
     if (!e.targetable) return false;
     if (this.kit2.duelBlocks(p, e)) return false; // Duelo Sagrado: não atravessa o círculo
     const st = p.stats;

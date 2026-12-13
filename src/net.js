@@ -43,7 +43,7 @@ export class Net {
     const seen = new Set();
     return this.room.peers()
       .filter((p) => !p.sameTab && p.presence && p.presence.coop && (p.presence.coop.open || p.presence.coop.live))
-      .map((p) => ({ code: String(p.presence.coop.code || '').slice(0, 8), peer: p.peer, open: !!p.presence.coop.open }))
+      .map((p) => ({ code: String(p.presence.coop.code || '').slice(0, 8), peer: p.peer, open: !!p.presence.coop.open, arena: !!p.presence.coop.arena, n: p.presence.coop.n | 0 }))
       .filter((r) => /^[A-Z0-9]{3,8}$/.test(r.code) && !seen.has(r.code) && seen.add(r.code));
   }
 
@@ -63,6 +63,22 @@ export class Net {
     await this.joinRooms(code);
     await this.a.presence({ role: 'host' });
     await this.room.presence({ coop: { code, open: true } });
+  }
+
+  // Arena 2x2 (4 jogadores): anuncia a sala com quantos já estão nela.
+  async hostArena(code) {
+    this.role = 'host';
+    this.code = code;
+    this.arena = true;
+    await this.joinRooms(code);
+    await this.a.presence({ role: 'host' });
+    await this.room.presence({ coop: { code, open: true, arena: 1, n: 1 } });
+  }
+  arenaCount(n, open) {
+    const k = `${n}|${open}`;
+    if (k === this.arenaKey) return;
+    this.arenaKey = k;
+    this.room.presence({ coop: open ? { code: this.code, open: true, arena: 1, n } : null }).catch(() => {});
   }
 
   // Sala cheia (o Jogador 2 entrou) ou fechada.

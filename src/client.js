@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { input } from './input.js';
 import { save } from './save.js';
 import { Predictor } from './predict.js';
+import { BLESSING_BY_ID } from './blessings.js';
 
 export const GAME_VERSION = 174; // aparece na linha de diagnóstico do Jogador 2
 
@@ -17,6 +18,7 @@ export class CoopClient {
   constructor(g) {
     Object.assign(this, g);
     this.spectator = !!g.spectator;
+    this.arena = !!g.arena; // Arena 2x2 (arenaui.js): placar, nomes e a bênção de cada rodada
     this.fitKey = '';
     this.look = new THREE.Vector3();
     this.cnt = { atk: 0, dge: 0, pot: 0, use: 0, rt: 0, ult: 0 };
@@ -27,6 +29,7 @@ export class CoopClient {
     this.time = 0;
     const r = this.replica;
     r.spectator = this.spectator;
+    r.arena = this.arena;
     this.sq = 0;
     if (this.spectator) { this.hud.setSpectator(true); return; }
     r.pred = new Predictor(r.world);
@@ -91,6 +94,7 @@ export class CoopClient {
     if (pred) this.sentRolls = pred.rolls;
     this.net.send(this.net.a, {
       role: 'guest',
+      aid: this.aid || 0, // Arena 2x2: quem é quem
       in: [Math.round(m.x * 100) / 100, Math.round(m.z * 100) / 100, aim === null ? null : Math.round(aim * 100) / 100,
         !this.ui.modal && input.blocking() ? 1 : 0, c.atk, pred ? pred.rolls : c.dge, c.pot, c.use, c.rt, c.ult, !this.ui.modal && input.attackHeld() ? 1 : 0],
       pk: this.pick || 0,
@@ -146,8 +150,10 @@ export class CoopClient {
     const host2 = this.replica.sp;
     this.hud.setWatchers(this.spectator ? Math.max(1, host2 || 1) : host2 || 0);
     if (this.spectator) { this.spectate(dt); return; }
-    const me = this.replica.me, other = this.replica.heroes[0];
-    const follow = me.netDead && other.group.visible ? other : me;
+    const me = this.replica.me;
+    const other = this.arena ? this.arenaMate() : this.replica.heroes[0];
+    const follow = me.netDead && other && other.group.visible ? other : me;
+    if (this.arena) this.arenaTick();
     const us = this.replica.unlockScene;
     // Sala de Apostas: o anfitrião manda o estado (bt); aqui só desenha e manda as escolhas.
     const bs = this.replica.lastState && this.replica.lastState.bt;
@@ -165,6 +171,31 @@ export class CoopClient {
     this.cam.follow(us && us.active ? us.focus : follow.position, dt, us && us.active ? 2.5 : 5);
     this.text.update(dt, this.cam.camera);
     this.ui.update(dt, this.cam.camera);
+  }
+
+  // ---------- Arena 2x2 ----------
+  arenaMate() {
+    const ar = this.replica.lastState && this.replica.lastState.ar, r = this.replica;
+    if (!ar) return null;
+    const t = ar.tm[r.myIdx];
+    const i = ar.tm.findIndex((tm, j) => j !== r.myIdx && tm === t && r.heroes[j] && !r.heroes[j].netDead && r.heroes[j].group.visible);
+    return i >= 0 ? r.heroes[i] : null;
+  }
+  arenaTick() {
+    const r = this.replica, ar = r.lastState && r.lastState.ar;
+    if (!ar) return;
+    // Bênção desta rodada: o menu abre aqui; a resposta volta no pk.
+    const c = ar.c && ar.c[r.myIdx];
+    if (c && c[0] !== this.arenaChoice) {
+      this.arenaChoice = c[0];
+      const opts = c[2].map((id) => BLESSING_BY_ID[id]).filter(Boolean);
+      if (this.ui.modal) this.ui.closeChoice();
+      this.ui.openChoice(opts, r.me.blessings || {}, (b, i) => { this.pick = [c[0], i]; this.send(true); }, c[1], 'Seu time e o outro estão escolhendo também');
+    } else if (!c && this.arenaChoice && this.ui.modal && this.ui.choice && !this.ui.choice.confirm) { this.ui.closeChoice(); this.arenaChoice = 0; }
+    if (this.arenaHud) {
+      const pl = r.heroes.map((h, i) => { const st = r.heroState[i]; return st ? { hp: st[13], max: st[14], dead: !!st[19], pos: h.position, vis: h.group.visible } : {}; });
+      this.arenaHud.update(ar, pl);
+    }
   }
 
   // Espectador: câmera parada mostrando a sala inteira (refaz o enquadramento ao trocar de sala ou de tamanho de tela).

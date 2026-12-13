@@ -39,7 +39,11 @@ import { Title } from './title.js';
 import { PauseMenu } from './pause.js';
 import { settings } from './settings.js';
 import { Net, makeCode, PUBLIC_URL } from './net.js';
-import { CoopHost } from './coop.js';
+import { CoopHost, RemoteInput } from './coop.js';
+import { ArenaMatch, ARENA } from './arena.js';
+import { ArenaHost } from './arenanet.js';
+import { ArenaLobby } from './arenalobby.js';
+import { ArenaHud } from './arenaui.js';
 import { Replica } from './replica.js';
 import { initStatusFx, updateStatusFx } from './statusfx.js'; // efeitos visuais das condições
 import { CoopClient } from './client.js';
@@ -361,11 +365,12 @@ async function start() {
       startClient(true);
     } catch (e) { menu.message(`Não deu para assistir a sala ${code} (${e.code || e.message || e}).`); }
   };
+  const watchLobby = () => { if (!unLobby) unLobby = net.onLobby(() => { const l = net.openRooms(); menu.setRooms(l); menu.setArenaRooms(l); }); };
   menu.on.join = async (code) => {
     if (code === undefined) {
       menu.show('join');
       menu.setRooms(net.openRooms());
-      if (!unLobby) unLobby = net.onLobby(() => menu.setRooms(net.openRooms()));
+      watchLobby();
       return;
     }
     if (!/^[A-Z0-9]{3,8}$/.test(code)) { menu.message('Código inválido.'); return; }
@@ -373,6 +378,77 @@ async function start() {
       await net.join(code);
       startClient();
     } catch (e) { menu.message(`Não deu para entrar na sala ${code} (${e.code || e.message || e}).`); }
+  };
+
+  // ---------- Arena 2x2 (4 jogadores, 13/12) ----------
+  // Saguão (arenalobby.js) -> anfitrião roda a partida (arena.js + arenanet.js); os outros só desenham (replica.js).
+  let arena = null, arenaHost = null, arenaLobby = null, arenaHud = null;
+  const arenaAid = Math.random().toString(36).slice(2, 10);
+  const leaveArena = () => { try { net.leave(); } catch (e) { /* tanto faz */ } setTimeout(() => location.reload(), 150); };
+  menu.on.arena = () => { menu.show('arena'); menu.setArenaRooms(net.openRooms()); watchLobby(); };
+  const openArenaLobby = (host) => {
+    if (unLobby) { unLobby(); unLobby = null; }
+    arenaLobby = new ArenaLobby({ net, host, aid: host ? 'H' : arenaAid, onStart: (defs) => startArenaHost(defs),
+      onMatch: (idx, st) => startArenaClient(idx, st), onLeave: leaveArena });
+    menu.hide();
+  };
+  menu.on.arenaHost = async () => {
+    try { await net.hostArena(makeCode()); openArenaLobby(true); } catch (e) { menu.message(`Não deu para criar a arena (${e.code || e.message || e}).`); }
+  };
+  menu.on.arenaJoin = async (code) => {
+    if (!/^[A-Z0-9]{3,8}$/.test(code || '')) { menu.message('Código inválido.'); return; }
+    try { await net.join(code); openArenaLobby(false); } catch (e) { menu.message(`Não deu para entrar na arena ${code} (${e.code || e.message || e}).`); }
+  };
+  // Anfitrião: cria os 3 heróis de fora (cada um com o próprio controle pela rede) e começa a rodada 1.
+  const startArenaHost = (defs) => {
+    if (arenaLobby) { arenaLobby.dispose(); arenaLobby = null; }
+    net.arenaCount(4, false);
+    const slots = defs.map((d, i) => {
+      let p = player, input = null;
+      if (i > 0) {
+        input = new RemoteInput();
+        p = new Player(hero, { id: i + 1, input, cape: ARENA.capes[d.team] });
+        p.saveData = null;
+        setupHero(p);
+        heroLight(p);
+        scene.add(p.group);
+        combat.players.push(p);
+      } else player.cape = ARENA.capes[d.team];
+      p.group.add(ownerRing(ARENA.teamColors[d.team], 0.95));
+      return { p, aid: d.aid, input, name: d.name, team: d.team, hero: d.hero, weapon: d.weapon, local: i === 0 };
+    });
+    arenaHost = new ArenaHost({ net, scene, combat, run, hud, ui, cam, vfx, waves, team, slots, match: null });
+    coop = arenaHost;
+    team.emit = (e) => arenaHost.event(e);
+    slots.forEach((sl, i) => { if (sl.input) sl.p.ux = arenaHost.remoteUx(i); });
+    arena = new ArenaMatch({ run, combat, hud, ui, vfx, cam, slots });
+    arenaHost.match = arena;
+    arenaHud = new ArenaHud({ ui, myIdx: 0, host: true, onAgain: () => { if (arena.phase === 'end') arena.start(); }, onLeave: leaveArena });
+    menu.hide(); title.hide();
+    setMode('host');
+    hud.setWave('');
+    arena.start();
+  };
+  // Os outros 3: só desenham o que o anfitrião manda (4 heróis; este computador é o idx).
+  const startArenaClient = (idx, st) => {
+    if (arenaLobby) { arenaLobby.dispose(); arenaLobby = null; }
+    run.clearRoom();
+    scene.remove(player.group);
+    const teams = st.ar.tm;
+    const hs = teams.map((t, i) => {
+      const h = new Player(hero, { id: i + 1, cape: ARENA.capes[t] });
+      scene.add(h.group); heroLight(h); h.group.add(ownerRing(ARENA.teamColors[t], 0.95));
+      return h;
+    });
+    const replica = new Replica({ scene, world, vfx, debris, hud, ui, cam, text: combat.text, heroes: hs, myIdx: idx });
+    client = new CoopClient({
+      net, replica, ui, hud, cam, text: combat.text, spectator: false, renderer, scene, vfx, makeBet: (ctx) => new BetGame(ctx), arena: true, aid: arenaAid,
+      onLost: () => { menu.message('A conexão com o anfitrião da arena caiu. Recarregue a página para jogar de novo.'); },
+    });
+    client.arenaHud = new ArenaHud({ ui, myIdx: idx, host: false, onLeave: leaveArena });
+    hud.setWave('');
+    menu.hide(); title.hide();
+    setMode('client');
   };
 
   // Anfitrião: o Jogador 2 chegou -> cria o segundo cavaleiro (capa azul) e começa a partida.
@@ -626,6 +702,8 @@ async function start() {
     } };
   Object.defineProperty(game, 'client', { get: () => client }); // testes do co-op
   Object.defineProperty(game, 'coop', { get: () => coop });
+  Object.defineProperty(game, 'arena', { get: () => arena }); // testes da Arena 2x2
+  Object.defineProperty(game, 'arenaLobby', { get: () => arenaLobby });
   state.game = game; // testes automáticos
   const selfTest = createSelfTest(state, game, () => DEBUG);
   run.skipDoorAsk = () => selfTest.running || !!bot; // teste automático / robô: entra direto (sem a pergunta da porta)
@@ -644,7 +722,7 @@ async function start() {
       return;
     }
     if (ui.modal) ui.updateModal(dt);
-    setCoopBlessings(players.length > 1); // bênçãos do co-op só aparecem com 2 heróis
+    setCoopBlessings(players.length > 1 && !arena); // bênçãos do co-op só aparecem com 2 heróis (Arena 2x2: nunca)
     if (coop) coop.input.beginFrame();
     // Sala de Apostas: jokenpô, escolha das peças, posicionar e a batalha (o resto do jogo fica parado).
     if (run.bet && run.bet.takeover) {
@@ -672,8 +750,11 @@ async function start() {
       }
       combat.actor = null;
       if (coop && p2 && !coop.local && coop.authPos) coop.authPos(p2, sim); // posição do Jogador 2 vem da tela dele
-      team.update(sim);
-      coopUpdate(combat, run, sim); // bênçãos do co-op (coopbless.js)
+      if (arenaHost) arenaHost.authAll(sim); // Arena 2x2: idem para os 3 de fora
+      if (!arena) {
+        team.update(sim);
+        coopUpdate(combat, run, sim); // bênçãos do co-op (coopbless.js)
+      }
       const nb = combat.bots.length; // o rival entra na lista de heróis só aqui (inimigos miram nele, golpes acertam...)
       if (nb) players.push(...combat.bots);
       try {
@@ -683,6 +764,7 @@ async function start() {
       } finally { if (nb) players.splice(players.length - nb, nb); }
       waves.update(sim);
       run.update(sim, simTime);
+      if (arena) arena.update(sim);
       debris.update(sim);
       vfx.update(sim);
       if (run.built) run.built.update(simTime, sim);
@@ -690,7 +772,7 @@ async function start() {
     updateStatusFx(sim, [...combat.enemies, ...players, ...combat.bots], cam.camera); // símbolos das condições (atordoado, queimando...)
     pickMusic(combat.enemies.filter((e) => e.data.boss && (e.alive || e.finale)), hud.deathVisible || (mode === 'solo' && player.state === 'dead'), combat.aliveCount > 0, simTime, run.inTavern ? 'tavern' : 'dungeon');
     // Câmera no herói deste computador (caído: no parceiro).
-    const follow = ult.cine ? ult.cine.p : player.state === 'dead' && p2 && p2.state !== 'dead' ? p2 : player;
+    const follow = ult.cine ? ult.cine.p : arena ? arena.watch(arena.slots[0]) : player.state === 'dead' && p2 && p2.state !== 'dead' ? p2 : player;
     let followPos = ult.cine && ult.cine.focus ? ult.cine.focus : (follow.camFocus || follow.position); // camFocus: Sniper (Besta, épica) olha a mira // cena do Vassalo: meio dos dois
     if (mode === 'local' && p2 && !ult.cine) { // co-op local: câmera no meio dos dois e afasta quando se separam
       const alive = players.filter((p) => p.state !== 'dead' && p.group.visible);
@@ -718,6 +800,7 @@ async function start() {
     hud.setSoul(save.data.soul, run.inTavern);
     hud.update(dt, player.hp / player.maxHp);
     if (p2) hud.setAlly('Jogador 2', p2.hp, p2.maxHp, `#${PLAYER_COLORS[2].toString(16)}`);
+    if (arenaHud) arenaHud.update(arena.net(), arena.slots.map((sl) => ({ hp: sl.p.hp, max: sl.p.maxHp, dead: sl.p.state === 'dead', pos: sl.p.position, vis: sl.p.group.visible })));
     if (mode === 'local') {
       localChoices();
       const rp = run.remotePrompt;
@@ -742,6 +825,8 @@ async function start() {
 
   // Anfitrião: lê os comandos do Jogador 2 e percebe se ele saiu.
   const hostNet = (dt) => {
+    if (arenaHost) { for (const i of arenaHost.poll(dt)) arena.leave(arena.slots[i]); return; } // Arena 2x2
+    if (net.arena) return; // saguão da arena: quem cuida é o arenalobby.js
     if (!net.a) return; // robô de teste (sem rede)
     const guest = net.other(net.a, 'guest');
     if (!p2) { if (guest && menu.screen === 'host' && menu.visible) addGuest(); return; }
@@ -808,6 +893,7 @@ async function start() {
       }
     } else if (mode === 'menu') {
       if (net.a) hostNet(realDt);
+      if (arenaLobby) arenaLobby.update(realDt);
       if (!pause.visible) { if (title.visible) title.nav(input.wasPressed); else menu.nav(input.wasPressed); }
       cam.follow(player.position, realDt, 5);
       input.endFrame();
@@ -818,6 +904,7 @@ async function start() {
       const n = bgFrame && mode === 'host' ? Math.min(10, Math.ceil(elapsed / 0.1)) : 1;
       for (let i = 0; i < n; i++) step((n > 1 ? elapsed / n : realDt) * state.timeScale);
       if (coop && p2) coop.update(realDt, simTime);
+      if (arenaHost) arenaHost.update(realDt, simTime);
       if (mode === 'host') hud.setWatchers(net.spectators());
     }
     // Som: ouvido no herói deste computador; música conforme a luta.
