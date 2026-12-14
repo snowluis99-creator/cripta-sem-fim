@@ -127,9 +127,11 @@ function makeRelief() {
 }
 
 // Poças mudam de lugar a cada sala.
-export const PUDDLE = { seed: { value: new THREE.Vector2(0, 0) }, pools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) } };
+export const PUDDLE = { on: { value: 1 }, seed: { value: new THREE.Vector2(0, 0) }, pools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) } };
 // pools: salas alagadas (v228) — poças grandes [x, z, raio]; raio 0 = sem poça.
-export function newPuddles(pools = []) {
+// on = false: sem nenhuma poça (andar 2, pedido do dono 14/12).
+export function newPuddles(pools = [], on = true) {
+  PUDDLE.on.value = on ? 1 : 0;
   PUDDLE.seed.value.set(Math.random() * 500, Math.random() * 500);
   PUDDLE.pools.value.forEach((v, i) => { const p = pools[i]; if (p) v.set(p.x, p.z, p.r); else v.set(0, 0, 0); });
 }
@@ -183,6 +185,7 @@ function patch(m, floor) {
     if (floor) {
       shader.uniforms.uRelief = { value: reliefTex };
       shader.uniforms.uSeed = PUDDLE.seed;
+      shader.uniforms.uPuddleOn = PUDDLE.on;
       shader.uniforms.uPools = PUDDLE.pools;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vMWPos;')
@@ -202,6 +205,7 @@ function patch(m, floor) {
 const FLOOR_HEAD = `
 uniform sampler2D uRelief;
 uniform vec2 uSeed;
+uniform float uPuddleOn;
 uniform vec3 uPools[6];
 varying vec3 vMWPos;
 float pHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -224,6 +228,7 @@ const FLOOR_BODY = `
     float d = length( wp - uPools[i].xy ) / uPools[i].z + ( pn - 0.5 ) * 0.55;
     puddleK = max( puddleK, smoothstep( 1.0, 0.9, d ) * up );
   }
+  puddleK *= uPuddleOn;
   vec4 rl = texture2D( uRelief, wp * 0.25 );
   vec2 g = rl.xy * 2.0 - 1.0;
   float k = ${f(MAT.bump)} * up * ( 1.0 - puddleK );

@@ -16,14 +16,18 @@ export const ATMOS = {
     mist: 0x7a5a3a, mistA: 0.0, dust: GHOST, dustA: 0.95, rise: 0.05, sparks: 1 },
   1: { name: 'A Masmorra', fog: 0x0b0a0d, fogNear: 10, fogFar: 85, sky: 0x6f78a8, ground: 0x1a1210, moon: 0x9aa8ff,
     mist: 0x6e6676, mistA: 0.2, dust: GHOST, dustA: 0.75, rise: 0.08, sparks: 1 },
-  2: { name: 'A Cripta', fog: 0x05120d, fogNear: 8, fogFar: 70, sky: 0x5d8f84, ground: 0x0e1a12, moon: 0x8affd0,
-    mist: 0x358a64, mistA: 0.27, dust: GHOST, dustA: 0.85, rise: 0.12, sparks: 1 },
+  // 14/12 (pedido do dono): andar 2 todo em roxo escuro (neblina, céu, chão, lua, névoa e poeira).
+  2: { name: 'A Cripta', fog: 0x0a0412, fogNear: 8, fogFar: 66, sky: 0x4e3878, ground: 0x100716, moon: 0x9a70e0,
+    mist: 0x4a2478, mistA: 0.26, dust: 0xb27aff, dustA: 0.85, rise: 0.12, sparks: 1 },
   3: { name: 'O Reino das Sombras', fog: 0x07061a, fogNear: 6, fogFar: 62, sky: 0x6a5ad8, ground: 0x0c0820, moon: 0x9a8cff,
     mist: 0x3a2f98, mistA: 0.24, dust: GHOST, dustA: 0.8, rise: -0.1, sparks: 1 }, // sombras: a "poeira" cai como cinza
 };
 // Sala Carmesim (built.mood 'blood', 07/12): tudo puxado para o vermelho, em qualquer andar.
 export const BLOOD = { name: 'Sala Carmesim', fog: 0x1c0303, fogNear: 7, fogFar: 66, sky: 0xa85454, ground: 0x2e0a0a, moon: 0xff6a5a,
   mist: 0xa01818, mistA: 0.32, dust: 0xff3a2a, dustA: 0.9, rise: 0.1, sparks: 1.6 };
+// Sala Carmesim no andar 2: continua roxa (o andar inteiro é roxo), com um toque de vermelho.
+export const BLOOD2 = { name: 'Sala Carmesim', fog: 0x16041a, fogNear: 7, fogFar: 66, sky: 0x8a4a96, ground: 0x260a26, moon: 0xd070ff,
+  mist: 0x7a1a74, mistA: 0.32, dust: 0xff4aa0, dustA: 0.9, rise: 0.1, sparks: 1.6 };
 const DUST_MAX = 260;
 const SPARK_MAX = 180;
 const DUST_USE = 0.12; // 01/12: "bolinhas demais" — 260 → ~80 → ~30 pontinhos de poeira (2ª vez)
@@ -252,7 +256,7 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
       if (built !== lastBuilt) { const first = !lastBuilt; setRoom(built); haze = api.clear ? HAZE.clear : HAZE.fight; if (first) dt = Math.max(dt, 10); }
       { const goal = api.clear ? HAZE.clear : HAZE.fight; haze += (goal - haze) * (1 - Math.exp(-Math.min(dt, 0.1) * (api.clear ? HAZE.outT : HAZE.inT))); }
       place = ATMOS[where] ? where : 1;
-      const P = built && built.mood === 'blood' ? BLOOD : ATMOS[place];
+      const P = built && built.mood === 'blood' ? (place === 2 ? BLOOD2 : BLOOD) : ATMOS[place];
       const g = gfx();
       const low = !!g.simple;
       time += dt;

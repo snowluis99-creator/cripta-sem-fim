@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { audio } from './audio.js';
 import { ROOMS, coopRoom } from './dungeon/rooms.js';
 import { buildRoom } from './dungeon/builder.js';
+import { themedRoom } from './dungeon/necrotheme.js';
+import { NecroRooms } from './necrorooms.js';
 import { generateFloor, NODE_INFO, FLOORS } from './dungeon/generator.js';
 import { repairShield } from './shield.js';
 import { updateSpikes } from './traps.js';
@@ -30,6 +32,13 @@ import { giveRivalBlessings, BOT } from './duelbot.js';
 import { BetGame, BET } from './bet.js';
 
 const PRICES = { potion: 150 };
+// Mercador do andar 2 (14/12): capuz e capa num roxo bem escuro (combina com a cripta).
+export function necroMerchant(model) {
+  model.traverse((o) => {
+    if (!o.isMesh || !/Hood|Cape/.test(o.name)) return;
+    o.material = o.material.clone(); o.material.map = null; o.material.color.setHex(0x2a1240); o.material.needsUpdate = true;
+  });
+}
 const GOLD_REWARD = [600, 600]; // sala do ouro
 const FADE = 0.35;
 export const PLAYER_COLORS = { 1: 0xffa040, 2: 0x4aa0ff };
@@ -90,6 +99,9 @@ export class Run {
     this.unlock = new UnlockScene({ scene: this.scene, vfx: this.vfx, tavern: this.tavern, players: this.players, cam: this.cam, text: this.combat.text });
     this.inTavern = false;
     this.combat.onKeyDrop = (pos) => this.dropKey(pos); // Contrabandista derrotado: a chave cai
+    this.necro = new NecroRooms(this); // salas de necromante do andar 2 (círculo, altares, caixões...)
+    this.combat.necro = this.necro;
+    this.waves.holdClear = () => this.necro.holdClear();
     this.pets = new Pets({ scene: this.scene, combat: this.combat, hud: this.hud, ui: this.ui, run: this }); // pets (ovo do Ninho Escondido)
   }
 
@@ -202,7 +214,7 @@ export class Run {
         if (healed) this.combat.text.add(`+${healed}`, p.position, 'heal');
       }
     }
-    const room = this.coop ? coopRoom(node.room) : ROOMS[node.room]; // co-op: sala um pouco maior
+    const room = themedRoom(this.coop ? coopRoom(node.room) : ROOMS[node.room], node.room, this.inTavern ? 0 : this.floorNum); // co-op: sala um pouco maior; andar 2: tema de necromante
     // Clandestinos: a única saída é a porta do cadeado, que leva ao Ninho (o passo do andar não avança).
     const options = node.kind === 'smuggler' ? [{ kind: 'nest', room: 'ninho', label: 'Cadeado' }] : this.nextOptions;
     const slots = this.chooseSlots(room, options.length);
@@ -281,6 +293,7 @@ export class Run {
     this.rewardsGiven = false;
     if (node.waves && !this.waves.noHold && !(node.kind === 'boss' && this.floorNum >= 3)) this.giveRewards(); // (noHold = testes antigos: recompensa no fim, como antes)
     if (node.kind === 'boss') this.hud.banner(node.intro || 'O chefe desperta…', 'big');
+    if (room.mech && node.waves) this.necro.start(built, node); // andar 2: mecânica da sala
     if (node.kind === 'merchant') this.addMerchant();
     if ((node.kind === 'boss' || node.kind === 'elite') && this.hired) this.addAlly(built);
     if (node.kind === 'rest') this.addBed();
@@ -740,6 +753,7 @@ export class Run {
 
   clearRoom() {
     this.unlock.abort();
+    if (this.necro) this.necro.clear();
     if (this.built) this.scene.remove(this.built.group);
     this.built = null;
     this.waves.stop();
@@ -855,6 +869,7 @@ export class Run {
   // O mercador fica na sala desde o começo (pode apanhar durante o combate e revidar).
   addMerchant() {
     this.npc = new Merchant(this.scene, this.combat, 0, -6.2);
+    if (this.floorNum === 2) necroMerchant(this.npc.model); // andar 2: capuz e capa roxo-escuros
     this.npc.onDeath = () => {
       // Morto: os itens somem e não dá mais para comprar.
       for (const p of [...this.pickups]) if (p.kind === 'shop') { if (p.label) p.label.el.remove(); this.removePickup(p); }
@@ -1162,6 +1177,7 @@ export class Run {
       }
     }
     if (this.built) updateSpikes(this.built.spikes, dt, time, this.combat);
+    if (this.built) this.necro.update(dt);
     if (this.inTavern) {
       this.tavern.update(dt, this.players);
       for (const p of this.pickups) if (p.opts.item === 'weapon') p.setEquipped(this.player.weaponId === (WEAPONS[this.player.heroId][p.opts.slot] || {}).id);

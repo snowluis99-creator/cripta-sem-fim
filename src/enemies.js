@@ -347,6 +347,8 @@ export const ENEMIES = {
     anims: { spawn: 'Spawn_Air', idle: 'Idle_B', walk: 'Running_A', hit: 'Hit_A', death: 'Death_A', block: 'Hit_B' },
   },
 };
+// Espectro (andar 2, Jarros de Alma, 14/12): a alma que escapou do jarro. Rápido e fraco, meio transparente, sem salto.
+ENEMIES.specter = { ...ENEMIES.minion, name: 'Espectro', hp: 20, speed: 4.4, walkAnimSpeed: 1.9, damage: 9, contact: 4, leap: undefined, knockback: 1.4 };
 Object.assign(ENEMIES, RIVAL_ENEMIES); // Sala do Duelo: Cavaleiro, Maga e Ladino rivais (rival.js)
 applyDifficulty(ENEMIES); // modo brutal (difficulty.js)
 // Cópia falsa do Ceifador: igual por fora, some com 1 golpe e depois de "life" segundos. Machuca menos.
@@ -522,6 +524,7 @@ export class Enemy {
   // noStagger: dano da Maga (magias) não empurra nem interrompe o que o esqueleto está fazendo.
   takeDamage(amount, dirX, dirZ, push, heavy, noStagger = false) {
     if (this.immune) return false;
+    if (this.soulShield) amount *= 0.25; // Altar das Almas (andar 2): perto de um altar aceso leva só 25% do dano
     statDamage(this, amount, this.hp); // estatísticas da descida
     this.hp -= amount;
     this.flash = 1;

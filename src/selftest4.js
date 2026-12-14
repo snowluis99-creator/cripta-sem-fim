@@ -2,7 +2,7 @@
 // Chamado por selftest.js (tecla Y = tudo; tecla M = só esta parte, parando nas pausas).
 import { BLESSINGS, BLESSING_BY_ID } from './blessings.js';
 import { generateFloor } from './dungeon/generator.js';
-import { ROOMS } from './dungeon/rooms.js';
+import { ROOMS, NECRO_ROOM_IDS } from './dungeon/rooms.js';
 import { SPIKES } from './traps.js';
 
 const press = (code) => {
@@ -122,7 +122,7 @@ export function* m4Tests(g, out, flags) {
   for (let i = 0; i < 20; i++) {
     const f2 = generateFloor(2);
     for (const n of [f2.first, ...f2.steps.flat()]) {
-      if (n.kind === 'combat' && !['cripta_entrada', 'cemiterio', 'ossario', 'caixoes', 'capela', 'corredor', 'tumulos'].includes(n.room)) bad++;
+      if (n.kind === 'combat' && !['cripta_entrada', ...NECRO_ROOM_IDS].includes(n.room)) bad++; // andar 2: salas de necromante (14/12)
       if (n.waves) for (const w of n.waves) for (const [t] of w) if (t === 'mage') mages++;
     }
     // Andar 2 termina com o Necromante e depois a descida.
@@ -146,10 +146,10 @@ export function* m4Tests(g, out, flags) {
   yield 'hold';
   // Salas da Cripta montam sem erro e com os espinhos certos.
   let spikeBad = 0;
-  for (const id of ['cemiterio', 'ossario', 'caixoes', 'capela', 'corredor', 'tumulos', 'catacumba', 'antessala', 'trono', 's_catacumba', 'santuario', 's_guarita']) {
+  for (const id of ['cemiterio', 'ossario', 'caixoes', 'capela', 'corredor', 'tumulos', 'catacumba', 'antessala', 'trono', 's_catacumba', 'santuario', 's_guarita', ...NECRO_ROOM_IDS]) {
     run.enter({ kind: 'combat', reward: 'gold', room: id, waves: [[['minion', 1]]], level: 1 }, true);
     waves.stop();
-    if (run.built.spikes.length !== (ROOMS[id].spikes || []).length || run.built.spikes.some((s) => !s.obj)) spikeBad++;
+    if (run.built.spikes.length !== (run.built.room.spikes || []).length || (run.built.room.necro && run.built.spikes.length) || run.built.spikes.some((s) => !s.obj)) spikeBad++;
     // A recompensa não pode cair em cima de um espinho nem dentro de um obstáculo.
     const rw = run.built.reward;
     if (run.built.spikes.some((s) => Math.abs(rw.x - s.x) < 2 && Math.abs(rw.z - s.z) < 2) || g.combat.world.blocked(rw.x, rw.z, 0.6)) { spikeBad++; out(`  ERRO recompensa em lugar ruim: ${id}`); }
@@ -157,12 +157,12 @@ export function* m4Tests(g, out, flags) {
     if (g.combat.world.blocked(run.built.entrance.x, run.built.entrance.z, 0.8)) { spikeBad++; out(`  ERRO entrada bloqueada: ${id}`); }
     yield 0.05;
   }
-  out(`  12 salas montadas, espinhos/recompensa/entrada: ${ok(spikeBad === 0, `${spikeBad}`)}`);
+  out(`  ${12 + NECRO_ROOM_IDS.length} salas montadas (andar 2 sem espinhos), espinhos/recompensa/entrada: ${ok(spikeBad === 0, `${spikeBad}`)}`);
 
   // ---------------- 22) Espinhos ----------------
   out('22) Armadilhas de espinho');
   fresh();
-  run.nextFloor(2);
+  run.nextFloor(3); // o andar 2 não tem mais espinhos (14/12): o corredor é montado no andar 3
   run.enter({ kind: 'combat', reward: 'gold', room: 'corredor', waves: [[['minion', 1]]], level: 1 }, true);
   waves.stop(); combat.clear();
   const sp = run.built.spikes[3];

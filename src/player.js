@@ -369,7 +369,7 @@ export class Player {
   get lowHp() { return this.hp < this.maxHp * 0.4; }
   // Reflexo: +30% durante o combo depois de escapar rolando. Fúria Desesperada: +30% com pouca vida.
   get atkSpeed() { return (this.maestry ? 2 : 1) * (this.stats.attackSpeed + (this.reflexCombo === 'active' ? 0.3 : 0) + (this.stats.fury && this.lowHp ? 0.3 : 0) + (this.hasteT > 0 ? (this.stats.w.critHaste || 0) : 0) + (this.surgeT > 0 ? 1 : 0) + (this.coopRage ? 0.5 : 0)) * rap2Mul(this) * kcAtkMul(this) * rcAtkMul(this) * krAtkMul(this) * e1AtkMul(this) * e2AtkMul(this) * wolfAtkMul(this); } // Lua Cheia (Garras, épica) // Levante / Sangue de Gigante / Lenhador Obstinado (épicas) // Maestria (Machado): golpe 2× mais rápido // Embalo / Campeão / Esquiva Pesada (comuns do Cavaleiro)
-  get moveMul() { return this.stats.speedMul * (this.coopRage ? 1.5 : 1) * (this.bannerBoost || 1) * eleSpeedMul(this) * iceSpeedMul(this) * (this.clawScentMul || 1) * rap2Mul(this) * rcMoveMul(this) * r2MoveMul(this) * e2MoveMul(this) * wolfMoveMul(this); } // Lua Cheia (Garras, épica) // Leveza (Rapieira, rara) // Faro de Sangue (Garras) // Estandarte de Guerra (Lança)
+  get moveMul() { return this.stats.speedMul * (this.coopRage ? 1.5 : 1) * (this.bannerBoost || 1) * eleSpeedMul(this) * iceSpeedMul(this) * (this.clawScentMul || 1) * rap2Mul(this) * rcMoveMul(this) * r2MoveMul(this) * e2MoveMul(this) * wolfMoveMul(this) * (this.curseT > 0 ? 0.55 : 1); } // curseT: maldição do Grimório Flutuante (andar 2) // Lua Cheia (Garras, épica) // Leveza (Rapieira, rara) // Faro de Sangue (Garras) // Estandarte de Guerra (Lança)
   get ctl() { return this.frozen || this.choosing ? NO_INPUT : this.input; }
 
   heal(n) {

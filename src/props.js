@@ -66,6 +66,7 @@ export class Breakables {
 
   smash(b, nx = 0, nz = 1, by = null) {
     if (b.broken) return;
+    if (b.onHit) { b.onHit(by, nx, nz); return; } // objetos das salas do andar 2 (altar, caixão, livro, jarro, ossos): reagem ao golpe
     if (!b.fuse && by && this.combat.fire2 && this.combat.fire2.lightProp(b, by)) return; // Pólvora (Cajado de Fogo): pega fogo e explode depois
     const i = this.list.indexOf(b);
     this.breakLocal(b, nx, nz, true);

@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { ROOMS, coopRoom } from './dungeon/rooms.js';
 import { buildRoom } from './dungeon/builder.js';
-import { decorateDoors, PLAYER_COLORS } from './run.js';
+import { decorateDoors, PLAYER_COLORS, necroMerchant } from './run.js';
+import { themedRoom } from './dungeon/necrotheme.js';
+import { necroSolids } from './dungeon/necrorooms_data.js';
 import { Enemy, ENEMIES } from './enemies.js';
 import { applyEnemyRoll } from './ranged.js';
 import { Pickup } from './rewards.js';
@@ -162,7 +164,7 @@ export class Replica {
     this.rv = s.rv;
     const [roomId, slots, infos] = s.rm;
     this.floorNum = s.rm[3] || 1; // atmosfera do andar
-    const room = coopRoom(roomId); // co-op: sala um pouco maior (igual ao anfitrião)
+    const room = themedRoom(coopRoom(roomId), roomId, this.floorNum); // co-op: sala um pouco maior (igual ao anfitrião); andar 2: tema de necromante
     if (!room) return;
     const built = buildRoom(room, { doors: slots, mood: s.rm[4] || null });
     this.built = built;
@@ -171,6 +173,12 @@ export class Replica {
     built.colliders.forEach((r) => this.world.addRect(...r));
     for (const b of built.breakables || []) b.rect = b.colIdx >= 0 ? this.world.rects[b.colIdx] : null;
     for (const b of built.solids || []) b.rect = b.colIdx >= 0 ? this.world.rects[b.colIdx] : null;
+    // Andar 2 (14/12): objetos fixos das salas de necromante também bloqueiam aqui; Velas: sala escura com as velas acesas.
+    for (const r of necroSolids(room)) this.world.addRect(...r);
+    if (room.mech === 'candles') {
+      built.darkness = 0.25;
+      room.candles.forEach(([x, z], i) => { const l = built.torches[i] && built.torches[i].light; if (l) { l.position.set(x, 2.6, z); l.color.setHex(0xc28aff); l.distance = 13; l.decay = 1.6; l.intensity = 12; } });
+    }
     this.world.setBounds(built.halfW, built.halfD, built.wallHalf ?? 0.5);
     this.icons = decorateDoors(this.scene, this.ui, built, infos);
     if (room.special === 'tavern') { this.tvv = s.tvv; this.buildTavernDecor(this.world); }
@@ -337,7 +345,7 @@ export class Replica {
   applyMerchant(m) {
     if (!m) { if (this.npc) { this.scene.remove(this.npc.group); this.npc = null; } return; }
     const [x, z, rot, pid, clip, spd, once, flash, alive, roll = -1] = m;
-    if (!this.npc) { this.npc = new Merchant(this.scene, this.shim, x, z); this.npc.anim.syncId = -1; }
+    if (!this.npc) { this.npc = new Merchant(this.scene, this.shim, x, z); this.npc.anim.syncId = -1; if (this.floorNum === 2) necroMerchant(this.npc.model); }
     this.npc.group.rotation.y = rot;
     // Mercador contratado (luta do chefe): anda e rola.
     this.npc.position.x += (x - this.npc.position.x) * 0.5; this.npc.position.z += (z - this.npc.position.z) * 0.5;

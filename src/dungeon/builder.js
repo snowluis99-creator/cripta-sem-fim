@@ -8,6 +8,7 @@ import { applyTorchQuality, gfxAtStart } from '../graphics.js';
 import { TOPPLE } from '../demolish.js';
 import { mergeStatic } from '../lighter.js';
 import { addHay } from '../hay.js';
+import { NECRO_BLOOD } from './necrotheme.js';
 
 const TORCH_HEIGHT = 2.3;
 const WALL_HALF_THICK = 0.5;
@@ -87,7 +88,7 @@ export function buildRoom(room, opts = {}) {
   const mood = opts.mood || null; // v228: 'cracked' (rachada, mais escura) / 'flooded' (alagada)
   const pools = mood === 'flooded' ? makePools(room, halfW, halfD) : [];
   if (mood === 'cracked') room = crackRoom(room);
-  newPuddles(pools); // Ultra: poças em outro lugar a cada sala (materials.js); alagada: poças grandes
+  newPuddles(pools, !room.necro); // andar 2: nenhuma poça. Ultra: poças em outro lugar a cada sala (materials.js); alagada: poças grandes
   const usedDoors = opts.doors ?? room.doors; // segmentos da parede N que viram portas
   const nX = (i) => -halfW + TILE + i * TILE;
   const sideZ = (i) => -halfD + TILE + i * TILE;
@@ -176,7 +177,7 @@ export function buildRoom(room, opts = {}) {
   // --- Tochas (sempre MAX_TORCH_LIGHTS luzes; as que sobram ficam apagadas) ---
   const torches = room.torches.slice(0, MAX_TORCH_LIGHTS).map(([side, i]) => {
     const s = wallSpot(side, i, WALL_HALF_THICK);
-    return addTorch(group, s.x, s.z, s.rot, mood === 'blood' ? 0xff2412 : room.torchColor, room.torchPower, room.torchRange); // Sala Carmesim: fogo vermelho
+    return addTorch(group, s.x, s.z, s.rot, mood === 'blood' ? (room.necro ? NECRO_BLOOD : 0xff2412) : room.torchColor, room.torchPower, room.torchRange); // Sala Carmesim: fogo vermelho
   });
   while (torches.length < MAX_TORCH_LIGHTS) {
     const light = new THREE.PointLight(0xff8a3a, 0, 1);
@@ -234,6 +235,7 @@ export function buildRoom(room, opts = {}) {
   const light = { dim: 1 }; // Blecaute (Cajado Elétrico): 0 = tochas apagadas
   if (pools.length && !gfxAtStart.post) for (const pl of pools) group.add(poolDecal(pl)); // sem Ultra: poça simples
   if (mood === 'cracked') addRubble(group, room, halfW, halfD, usedDoors);
+  if (room.necro && !room.noBones) addBones(group, room, halfW, halfD, usedDoors, entranceX); // andar 2: uns poucos ossos no chão
   // v229 Ultra mais leve: piso, paredes do fundo/lados, tochas de parede e enfeites viram poucos pacotes de desenho.
   mergeStatic(group, new Set([...front.map((f) => f.obj), ...spikeTiles]));
   if (room.hay) addHay(group, room, halfW, halfD); // Clandestinos / Ninho: feno no chão (hay.js; depois do mergeStatic)
@@ -359,6 +361,25 @@ function addRubble(group, room, halfW, halfD, doors) {
     } else { x = side === 'W' ? -halfW + 1.1 : halfW - 1.1; z = rand(-halfD + 2.5, halfD - 4); }
     const o = place(group, 'rubble_half', x, 0, z, rand(0, Math.PI * 2));
     o.scale.setScalar(rand(0.45, 0.7));
+  }
+}
+// Andar 2 (14/12): poucos ossos espalhados (2–4 no total, contando os que a sala já tem), longe dos objetos,
+// da recompensa, da entrada e das portas. Só enfeite (sem colisão).
+const BONES = ['props/crypt/bone_A', 'props/crypt/bone_B', 'props/crypt/bone_C', 'props/crypt/skull', 'props/crypt/ribcage', 'props/crypt/bone_A'];
+function addBones(group, room, halfW, halfD, doors, entranceX) {
+  const props = room.props || [];
+  const have = props.filter((p) => /crypt\/(bone_|skull$|ribcage)/.test(p[0])).length;
+  const n = Math.max(0, 2 + Math.floor(Math.random() * 3) - have);
+  const rw = room.reward || [0, 0];
+  const busy = (x, z) => props.some((p) => Math.hypot(p[1] - x, p[2] - z) < 2.4) || Math.hypot(rw[0] - x, rw[1] - z) < 2.6
+    || (Math.abs(x - entranceX) < 3 && z > halfD - 5) || doors.some((i) => Math.abs(x - (-halfW + TILE + i * TILE)) < 3 && z < -halfD + 4)
+    || (room.keepClear || []).some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r);
+  const used = [];
+  for (let i = 0; i < 60 && used.length < n; i++) {
+    const x = rand(-halfW + 2.2, halfW - 2.2), z = rand(-halfD + 2.2, halfD - 2.2);
+    if (busy(x, z) || used.some((u) => Math.hypot(u[0] - x, u[1] - z) < 4)) continue;
+    used.push([x, z]);
+    place(group, BONES[Math.floor(Math.random() * BONES.length)], x, 0, z, rand(0, Math.PI * 2));
   }
 }
 // Alagada: 3–5 poças grandes espalhadas, longe da entrada e das portas.

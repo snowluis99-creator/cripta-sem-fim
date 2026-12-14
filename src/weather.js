@@ -177,7 +177,7 @@ export function createWeather(scene, { hemi, moon }) {
         u.spot.material.uniforms.uAlpha.value = a * 0.45;
       }
       // Sala rachada: um pouco mais escura (atmos pintou céu/lua antes)
-      const goalDark = built && built.mood === 'cracked' ? MOOD.dark : 1;
+      const goalDark = built && built.darkness != null ? built.darkness : built && built.mood === 'cracked' ? MOOD.dark : 1; // Velas da Escuridão (andar 2): sala bem escura
       dark += (goalDark - dark) * (1 - Math.exp(-Math.min(dt, 0.1) * 3));
       if (dark < 0.999) { if (hemi) { hemi.color.multiplyScalar(dark); hemi.groundColor.multiplyScalar(dark); } if (moon) moon.color.multiplyScalar(dark); }
       // Sala alagada: de vez em quando uma gota cai em cima de uma poça

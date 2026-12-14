@@ -172,6 +172,8 @@ export class WaveManager {
       audio.play('rise', s.x, s.z);
     }
     if (!this.queue.length) this.state = 'fighting';
+    // Salas do andar 2 (necrorooms.js): o Círculo de Invocação pode segurar o fim da onda (revive os mortos).
+    if (this.state === 'fighting' && this.combat.aliveCount === 0 && this.holdClear && this.holdClear()) return;
     if (this.state === 'fighting' && this.combat.aliveCount === 0) {
       this.cleared++;
       if (this.wave >= this.waves.length - 1) {

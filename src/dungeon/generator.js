@@ -1,6 +1,6 @@
 // Monta o andar: uma sequência de salas. Depois de cada sala o jogador escolhe uma entre 1 ou 2 portas;
 // o ícone em cima da porta mostra o que tem do outro lado (tipo de sala e recompensa).
-import { COMBAT_ROOMS, CRYPT_ROOMS, SHADOW_ROOMS } from './rooms.js';
+import { COMBAT_ROOMS, NECRO_ROOM_IDS, SHADOW_ROOMS } from './rooms.js';
 import { DIFF } from '../difficulty.js';
 import { LEGEND_CHANCE } from '../blessings.js';
 
@@ -112,7 +112,7 @@ function combatNode(level, reward, used, rng, rooms = COMBAT_ROOMS, table = WAVE
 export function generateFloor(n = 1, rng = Math.random, opts = {}) {
   const f = n === 2 ? generateCrypt(rng) : n === 3 ? generateHall(rng) : generateDungeon(rng);
   for (const node of [f.first, ...f.steps.flat()]) node.floor = n;
-  setMoods(f, rng);
+  setMoods(f, rng, n);
   for (const step of f.steps) for (const nd of step) if (nd.reward === 'pact') nd.mood = 'blood'; // Sala Carmesim: tudo vermelho
   // Clandestinos: qualquer porta de combate comum pode virar a sala perdida (raríssimo).
   f.steps.forEach((step) => step.forEach((nd, i) => {
@@ -124,11 +124,12 @@ export function generateFloor(n = 1, rng = Math.random, opts = {}) {
   return f;
 }
 
-// Andar 2: igual ao andar 1 na estrutura, com salas da Cripta e o Necromante no fim (depois, a descida).
+// Andar 2: igual ao andar 1 na estrutura, com as salas de necromante (cada uma com mecânica própria, 14/12)
+// e o Necromante no fim (depois, a descida).
 function generateCrypt(rng) {
   const used = new Set();
   const first = { kind: 'combat', reward: 'none', room: 'cripta_entrada', waves: CRYPT_WAVES[0], level: 0 };
-  const steps = midSteps(rng, (lvl, reward) => combatNode(lvl, reward, used, rng, CRYPT_ROOMS, CRYPT_WAVES), CRYPT_WAVES);
+  const steps = midSteps(rng, (lvl, reward) => combatNode(lvl, reward, used, rng, NECRO_ROOM_IDS, CRYPT_WAVES), CRYPT_WAVES);
   steps.push([{ kind: 'boss', reward: 'boss', room: 'trono', waves: NECRO_WAVES, level: 6, label: 'O Necromante', intro: 'O Necromante desperta…' }]);
   steps.push([{ kind: 'exit', reward: 'exit' }]);
   return { first, steps: steps.map((s) => shuffle(s, rng)) };
@@ -197,13 +198,13 @@ function generateDungeon(rng) {
 // Clima de algumas salas (v228, só visual): 1–2 passos do andar com sala "rachada" (mais escura, paredes
 // quebradas, fachos de sol fraquinhos) e 1–2 com sala "alagada" (poças grandes, gotas pingando nelas).
 // Todas as portas do mesmo passo recebem o mesmo clima, então o jogador sempre passa por elas.
-function setMoods(f, rng) {
+function setMoods(f, rng, n = 1) {
   const mid = [];
   f.steps.forEach((step, i) => { if (step.every((nd) => !['boss', 'elite', 'exit', 'descend'].includes(nd.kind))) mid.push(i); });
   for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
   const max = Math.max(0, mid.length - 1); // pelo menos 1 sala do meio fica normal
   const nC = Math.min(max, 1 + (rng() < 0.4 ? 1 : 0));
-  const nF = Math.min(max - nC, 1 + (rng() < 0.4 ? 1 : 0));
+  const nF = n === 2 ? 0 : Math.min(max - nC, 1 + (rng() < 0.4 ? 1 : 0)); // andar 2: nenhuma sala alagada (sem poças, pedido do dono 14/12)
   mid.slice(0, nC).forEach((i) => f.steps[i].forEach((nd) => { nd.mood = 'cracked'; }));
   mid.slice(nC, nC + nF).forEach((i) => f.steps[i].forEach((nd) => { nd.mood = 'flooded'; }));
 }

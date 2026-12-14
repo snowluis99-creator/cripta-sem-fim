@@ -724,6 +724,7 @@ export class Combat {
     if (e.data.phantom) { vanishPhantom(e, this); return; } // cópia do Ceifador: só fumaça
     if (e.undead) { undeadDied(this, e); return; } // morto-vivo da Maga: só desmorona
     this.reap.onKill(e); // O Ceifador: todo inimigo que morre solta uma alma
+    if (this.necro) this.necro.onKill(e); // salas do andar 2 (Círculo de Invocação lembra quem caiu)
     this.wolf.onKill(e); // A Fera da Lua de Sangue: inimigo sangrando que morre enche a lua
     this.grim.onDeath(e); // Exército das Sombras (Grimório): lembra onde caiu
     onEnemyKilled(this, e); // marcado pelo Cajado das Trevas: levanta do lado da Maga

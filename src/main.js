@@ -6,6 +6,8 @@ import { createLoadingScreen, loadAll } from './assets.js';
 import { createCamera } from './camera.js';
 import { ROOMS } from './dungeon/rooms.js';
 import { piecesForRoom } from './dungeon/builder.js';
+import { themedRoom } from './dungeon/necrotheme.js';
+import { NECRO_MODELS } from './necrorooms.js';
 import { initInput, input, input2 } from './input.js';
 import { ANIM_FILES, buildClipLibrary } from './animation.js';
 import { HEROES, allHeroModels } from './heroes.js';
@@ -129,6 +131,7 @@ async function start() {
   loading.message('Carregando a masmorra…');
   const models = [
     ...Object.values(ROOMS).flatMap(piecesForRoom),
+    ...Object.entries(ROOMS).flatMap(([id, r]) => piecesForRoom(themedRoom(r, id, 2))), ...NECRO_MODELS, // andar 2 (necrotheme.js / necrorooms.js)
     ...REWARD_MODELS, ...MERCHANT_MODELS, ...SWORD_MODELS, ...SMUGGLER_MODELS,
     ...allHeroModels(),
     ...Object.values(ENEMIES).flatMap(modelsForEnemy),
@@ -712,6 +715,7 @@ async function start() {
   Object.defineProperty(game, 'coop', { get: () => coop });
   Object.defineProperty(game, 'arena', { get: () => arena }); // testes da Arena 2x2
   Object.defineProperty(game, 'arenaLobby', { get: () => arenaLobby });
+  game.advance = (sec, dt = 1 / 30) => { for (let t = 0; t < sec; t += dt) step(dt); }; // testes (Playwright): avança o jogo sem desenhar
   state.game = game; // testes automáticos
   const selfTest = createSelfTest(state, game, () => DEBUG);
   run.skipDoorAsk = () => selfTest.running || !!bot; // teste automático / robô: entra direto (sem a pergunta da porta)

@@ -9,6 +9,8 @@
 // wallDeco: [peça, lado, segmento, altura] (estandartes, armas penduradas).
 // reward: onde a recompensa aparece (lugar livre). special: conteúdo especial (baú, mercador, cama).
 
+import { NECRO_ROOMS, NECRO_ROOM_IDS } from './necrorooms_data.js';
+
 export const TILE = 4;
 
 const W4 = ['wall', 'wall', 'wall', 'wall'];
@@ -628,8 +630,10 @@ function ensureChest(r) {
     return;
   }
 }
+Object.assign(ROOMS, NECRO_ROOMS); // andar 2: salas de necromante (14/12)
 for (const r of Object.values(ROOMS)) ensureChest(r);
-export const CRYPT_ROOMS = ['cemiterio', 'ossario', 'caixoes', 'capela', 'corredor', 'tumulos'];
+export const CRYPT_ROOMS = ['cemiterio', 'ossario', 'caixoes', 'capela', 'corredor', 'tumulos']; // (antigas; o andar 2 agora usa NECRO_ROOMS)
+export { NECRO_ROOM_IDS };
 export const SHADOW_ROOMS = [...Object.keys(SHADOW_NAMES).map((id) => `s_${id}`), 's_catacumba'];
 
 // Co-op: salas um pouco maiores (pedido do dono, 30/10): +1 tile de cada lado na largura e +1 tile no fundo/frente
