@@ -1,4 +1,4 @@
-// Arena 2x2 (13/12, pedido do dono): 4 jogadores, Time Laranja × Time Azul, melhor de 3 (MD3).
+// Arena (13/12, pedido do dono): 1x1, 2x2 ou 3x3 (vaga sem gente = bot);, Time Laranja × Time Azul, melhor de 3 (MD3). Era só 2x2 com 4 pessoas.
 // Sem inimigos: só os heróis numa sala enorme (rooms.js: arena2x2). Antes de cada rodada cada jogador escolhe
 // 1 bênção: rodada 1 = comum, rodada 2 = rara, rodada 3 = épica. Toda rodada começa com vida e poções cheias.
 // Roda no computador do anfitrião; os outros 3 só desenham (arenanet.js manda o placar e as escolhas).
@@ -8,6 +8,8 @@ import { rollBlessings, BLESSINGS, BLESSING_BY_ID, RARITY, setCoopBlessings } fr
 import { audio } from './audio.js';
 import { tintCape } from './player.js';
 import { repairShield } from './shield.js';
+import { botThink, botAfter } from './duelbot.js';
+import { pvpOpponent } from './pvp.js';
 
 export const ARENA = {
   pickTime: 30,         // s para escolher a bênção (depois sorteia)
@@ -18,6 +20,8 @@ export const ARENA = {
   teamColors: [0xff8a2a, 0x3a8dff],
   capes: [0xd86a18, 0x2f6fe0],
   spawnX: 28,           // cada time nasce de um lado da sala (72 × 48)
+  spawnZ: { 1: [-4], 2: [-4, 4], 3: [-11, -4, 4] }, // onde cada herói do time nasce (fora da linha dos caixotes)
+  botPick: [1.5, 5],    // s que o bot "pensa" antes de pegar a bênção
 };
 export const PHASES = ['pick', 'count', 'fight', 'round', 'end'];
 
@@ -28,6 +32,25 @@ export function rollArena(p, rarity) {
   const owned = { ...p.blessings };
   for (const id of USELESS) { const b = BLESSING_BY_ID[id]; if (b) owned[id] = b.max; }
   return rollBlessings(owned, 3, rarity, Math.random, p.hero, rarity);
+}
+
+// O bot não sabe contornar pilares e caixotes: se quer andar e não sai do lugar, desvia de lado por um instante.
+function unstick(p, dt) {
+  const st = p.input.bot, u = p.unstick || (p.unstick = { x: p.position.x, z: p.position.z, t: 0, side: 1, detour: 0 });
+  if (u.detour > 0) { // desviando: anda de lado (e um pouco para a frente)
+    u.detour -= dt;
+    const mx = st.mx, mz = st.mz;
+    st.mx = -mz * u.side + mx * 0.3; st.mz = mx * u.side + mz * 0.3;
+    const l = Math.hypot(st.mx, st.mz) || 1; st.mx /= l; st.mz /= l;
+    return;
+  }
+  const wants = Math.hypot(st.mx, st.mz) > 0.5 && p.state === 'run';
+  u.t = wants ? u.t + dt : 0;
+  if (u.t >= 0.45) {
+    if (Math.hypot(p.position.x - u.x, p.position.z - u.z) < 0.5) { u.detour = 0.6 + Math.random() * 0.5; u.side = Math.random() < 0.5 ? 1 : -1; }
+    u.t = 0; u.x = p.position.x; u.z = p.position.z;
+  }
+  if (!wants) { u.x = p.position.x; u.z = p.position.z; }
 }
 
 export class ArenaMatch {
@@ -47,6 +70,7 @@ export class ArenaMatch {
   }
 
   get players() { return this.slots.map((s) => s.p); }
+  get size() { return Math.max(...[0, 1].map((t) => this.slots.filter((s) => s.team === t).length)); }
 
   start() {
     setCoopBlessings(false);
@@ -75,7 +99,8 @@ export class ArenaMatch {
     for (const sl of this.slots) {
       const p = sl.p, k = n[sl.team]++;
       const side = sl.team === 0 ? -1 : 1;
-      p.placeAt(side * ARENA.spawnX, k === 0 ? -4 : 4, side < 0 ? Math.PI / 2 : -Math.PI / 2);
+      const zs = ARENA.spawnZ[this.size] || ARENA.spawnZ[3];
+      p.placeAt(side * ARENA.spawnX, zs[k] ?? (k - 1) * 7, side < 0 ? Math.PI / 2 : -Math.PI / 2);
       if (sl.left) { p.group.visible = false; continue; }
       p.hp = p.maxHp; p.potions = p.hero.potions; p.ult = 0; p.iframes = 0;
       try { repairShield(p); } catch (e) { /* herói sem escudo */ }
@@ -94,6 +119,7 @@ export class ArenaMatch {
   offer(sl, rar) {
     const opts = sl.left ? [] : rollArena(sl.p, rar);
     sl.choice = { id: ++this.seq, opts, done: !opts.length, title: `Rodada ${this.round} — bênção ${RARITY[rar].name}` };
+    if (sl.bot) sl.choice.botT = ARENA.botPick[0] + Math.random() * (ARENA.botPick[1] - ARENA.botPick[0]);
     if (sl.local && opts.length) {
       const id = sl.choice.id;
       this.ui.openChoice(opts, sl.p.blessings, (b, i) => this.resolve(sl, id, i), sl.choice.title, 'Seu time e o outro estão escolhendo também');
@@ -128,6 +154,7 @@ export class ArenaMatch {
   update(dt) {
     this.t += dt;
     if (this.phase === 'pick') {
+      for (const sl of this.slots) if (sl.bot && sl.choice && !sl.choice.done && this.t >= sl.choice.botT) this.resolve(sl, sl.choice.id, -1);
       if (this.t >= ARENA.pickTime) { // tempo acabou: sorteia para quem não escolheu
         for (const sl of this.slots) if (sl.choice && !sl.choice.done) {
           if (sl.local && this.ui.modal) this.ui.closeChoice();
@@ -182,6 +209,14 @@ export class ArenaMatch {
     this.hud.banner(this.winner < 0 ? 'Empate!' : `Time ${ARENA.teamNames[this.winner]} venceu a Arena!`, 'big');
   }
 
+  // Bots: o cérebro (duelbot.js) decide os botões antes do update do herói; depois o "apertou" é limpo.
+  think(p, dt, rogue) {
+    if (!p.bot) return;
+    botThink(p, dt, { foe: pvpOpponent(this.combat, p), combat: this.combat, rogue, leader: null, n: Object.values(p.blessings || {}).reduce((a, b) => a + b, 0) });
+    unstick(p, dt);
+  }
+  after(p) { if (p.bot) botAfter(p); }
+
   // Quem a câmera mostra quando o herói deste computador caiu: o parceiro de pé.
   watch(sl) {
     if (sl.p.state !== 'dead') return sl.p;
@@ -208,7 +243,7 @@ export class ArenaMatch {
       sc: this.score, rd: this.round, ph, tl: left, w: this.winner,
       tm: this.slots.map((s) => s.team), nm: this.slots.map((s) => s.name), lf: this.slots.map((s) => (s.left ? 1 : 0)),
       pk: this.slots.map((s) => (s.choice && s.choice.done ? 1 : 0)),
-      c: this.slots.map((s) => (s.choice && !s.choice.done && !s.local ? [s.choice.id, s.choice.title, s.choice.opts.map((b) => b.id)] : 0)),
+      c: this.slots.map((s) => (s.choice && !s.choice.done && !s.local && !s.bot ? [s.choice.id, s.choice.title, s.choice.opts.map((b) => b.id)] : 0)),
     };
   }
 }

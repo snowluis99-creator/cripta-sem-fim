@@ -400,12 +400,20 @@ async function start() {
     try { await net.join(code); openArenaLobby(false); } catch (e) { menu.message(`Não deu para entrar na arena ${code} (${e.code || e.message || e}).`); }
   };
   // Anfitrião: cria os 3 heróis de fora (cada um com o próprio controle pela rede) e começa a rodada 1.
-  const startArenaHost = (defs) => {
+  const startArenaHost = (defs, size = 2) => {
     if (arenaLobby) { arenaLobby.dispose(); arenaLobby = null; }
-    net.arenaCount(4, false);
+    net.arenaCount(defs.length, false, size * 2);
     const slots = defs.map((d, i) => {
       let p = player, input = null;
-      if (i > 0) {
+      if (d.bot) { // vaga sem gente: herói do computador (duelbot.js)
+        p = new Player(hero, { id: i + 1, input: makeBotInput(), cape: ARENA.capes[d.team] });
+        p.saveData = null; p.bot = true;
+        setupHero(p);
+        p.ux = BOT_UX;
+        heroLight(p);
+        scene.add(p.group);
+        combat.players.push(p);
+      } else if (i > 0) {
         input = new RemoteInput();
         p = new Player(hero, { id: i + 1, input, cape: ARENA.capes[d.team] });
         p.saveData = null;
@@ -415,7 +423,7 @@ async function start() {
         combat.players.push(p);
       } else player.cape = ARENA.capes[d.team];
       p.group.add(ownerRing(ARENA.teamColors[d.team], 0.95));
-      return { p, aid: d.aid, input, name: d.name, team: d.team, hero: d.hero, weapon: d.weapon, local: i === 0 };
+      return { p, aid: d.aid, input, name: d.name, team: d.team, hero: d.hero, weapon: d.weapon, local: i === 0, bot: !!d.bot };
     });
     arenaHost = new ArenaHost({ net, scene, combat, run, hud, ui, cam, vfx, waves, team, slots, match: null });
     coop = arenaHost;
@@ -743,7 +751,11 @@ async function start() {
     if (sim > 0) {
       simTime += sim;
       if (god) for (const p of players) if (p.state !== 'dead') p.hp = Math.max(p.hp, 60);
-      for (const p of players) { combat.actor = p; p.update(sim, cam.camera, world); iceTrail(p, sim); }
+      for (const p of players) {
+        if (arena && p.bot) arena.think(p, sim, rogue); // Arena: bots decidem antes de se mexer
+        combat.actor = p; p.update(sim, cam.camera, world); iceTrail(p, sim);
+        if (arena && p.bot) arena.after(p);
+      }
       for (const b of combat.bots) { // rival do Duelo (herói do computador)
         botThink(b, sim, { foe: pvpOpponent(combat, b), combat, rogue, leader: player, n: b.botN || 0 });
         combat.actor = b; b.update(sim, cam.camera, world); botAfter(b);

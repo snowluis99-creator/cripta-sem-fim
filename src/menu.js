@@ -26,7 +26,7 @@ export class Menu {
           <button type="button" data-a="local">2 jogadores no mesmo PC</button>
           <button type="button" data-a="host">Criar sala (2 jogadores)</button>
           <button type="button" data-a="join">Entrar ou assistir a sala de um amigo</button>
-          <button type="button" data-a="arena">Arena 2x2 (4 jogadores)</button>
+          <button type="button" data-a="arena">Arena (1x1, 2x2 ou 3x3)</button>
           <button type="button" class="ghost" data-a="config">Configurações</button>
           <button type="button" class="ghost" data-a="controls">Controles</button>
           <button type="button" class="ghost" data-a="field">← Voltar ao campo</button>
@@ -48,7 +48,7 @@ export class Menu {
           <button type="button" class="ghost" data-a="back">Voltar</button>
         </section>
         <section data-s="arena">
-          <p>Arena 2x2 · 4 jogadores · melhor de 3</p>
+          <p>Arena · 1x1, 2x2 ou 3x3 · até 6 jogadores (vaga vazia vira bot) · melhor de 3</p>
           <button type="button" data-a="acreate">Criar arena</button>
           <p class="small">Arenas abertas agora</p>
           <div class="arooms"></div>
@@ -194,7 +194,7 @@ export class Menu {
     for (const r of list) {
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.a = 'aroom'; b.dataset.code = r.code;
-      b.textContent = `Entrar na arena ${r.code} (${r.n || 1}/4)`;
+      b.textContent = `Entrar na arena ${r.code} (${r.n || 1}/${r.m || 4})`;
       el.appendChild(b);
     }
   }
