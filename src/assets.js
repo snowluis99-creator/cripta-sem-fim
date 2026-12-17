@@ -95,6 +95,12 @@ export function instance(path) {
   return gltf.hasSkin ? SkeletonUtils.clone(gltf.scene) : gltf.scene.clone(true);
 }
 
+// Modelo carregado fora dos pacotes (cavalo): entra na lista para o co-op reconhecer as peças dele nas duas telas.
+export function registerAsset(path, gltf) {
+  gltf.hasSkin = true;
+  gltf.scene.traverse((o) => { if (o.isMesh && gfxAtStart.simple) o.material = simplifyMaterial(o.material); });
+  cache.set(path, gltf);
+}
 export function getGltf(path) { return cache.get(path); }
 // Todos os modelos carregados [caminho, gltf] (netmirror.js: reconhece peças de modelo nas duas telas do co-op).
 export const assetEntries = () => [...cache.entries()];

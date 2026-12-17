@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { addBeast, updateBeast } from './petbeast.js';
 
-export const PET_CREDITS = ['Lobo, Raposa e Touro: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim: Seyquil (CC BY)', 'Cragle: ChamberSu (CC BY)', 'Corujurso: Spinnee (CC BY)', 'Cão Infernal: Mehrus (CC BY)', 'Raptor: Ferocious Industries (CC BY)', 'Naja: Imagigoo (CC BY)'];
+export const PET_CREDITS = ['Lobo, Raposa, Touro e Cavalo Fantasma: Quaternius (CC0)', 'Urso: WildMesh 3D (CC BY)', 'Lince: victory_mirosya (CC BY)', 'Draco: shammann (CC BY)', 'Escorpião: anthonyvanoo (CC BY)', 'Golem: Phons (CC BY)', 'Corvo: Alexei Ostapenko (CC BY)', 'Falcão: Asim3d (CC BY)', 'Gorila: planeta-elefante (CC BY)', 'Pantera: kenchoo (CC BY)', 'Pangolim: Seyquil (CC BY)', 'Cragle: ChamberSu (CC BY)', 'Corujurso: Spinnee (CC BY)', 'Cão Infernal: Mehrus (CC BY)', 'Raptor: Ferocious Industries (CC BY)', 'Naja: Imagigoo (CC BY)'];
 
 // Cada modelo: arquivo, ossos (prefixos, o GLTFLoader tira os pontos dos nomes), animações e pernas
 // (do ombro/quadril até a ponta da pata) para prender as patas no chão.

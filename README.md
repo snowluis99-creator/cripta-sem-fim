@@ -6,7 +6,7 @@ Modelos 3D: Kay Lousberg — www.kaylousberg.com (CC0).
 
 ## Créditos
 - Personagens e cenário: KayKit (CC0).
-- Lobo, Raposa-Trovão e Touro de Guerra (pets): "Ultimate Animated Animals" de Quaternius (quaternius.com), CC0.
+- Lobo, Raposa-Trovão, Touro de Guerra (pets) e Cavalo Fantasma: "Ultimate Animated Animals" de Quaternius (quaternius.com), CC0.
 - Urso Feroz: "Realistic Animated Bear 3D Model" de WildMesh 3D (sketchfab.com/WildMesh_3D), CC BY 4.0.
 - Lince Glacial: "lynx" de victory_mirosya (sketchfab.com/victory_mirosya), CC BY 4.0.
 - Draco Infernal: "Hell Drake" de shammann (sketchfab.com/shammann), CC BY 4.0.

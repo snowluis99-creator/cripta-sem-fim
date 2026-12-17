@@ -75,7 +75,7 @@ export function* sceneTests(g, out, flags) {
   player.startDodge();
   const hz = player.kit.horse;
   let parts = 0; if (hz) hz.g.traverse((o) => { if (o.isMesh) parts++; });
-  out(`  montou ${ok(player.state === 'horse')} | cavalo com ${parts} peças ${ok(parts > 40)} | pernas com joelho ${ok(hz && hz.legs.every((l) => l.knee))}`);
+  out(`  montou ${ok(player.state === 'horse')} | cavalo com ${parts} peças ${ok(parts > 8)} | modelo de artista ${ok(hz && hz.model)}`);
   g.cam.setCine(0.4);
   yield 0.5;
   out('  -> cavalo galopando (screenshot)');

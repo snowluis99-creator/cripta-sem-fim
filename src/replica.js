@@ -668,6 +668,13 @@ export class Replica {
     // Objetos das bênçãos (netmirror.js) e peças escondidas dos heróis/esqueletos (depois de tudo o que mexe neles).
     this.mirror.update(dt);
     this.mirror.syncHidden(this.heroes.map((h) => h.group), (id) => { const e = this.enemies.get(id); return e && e.group; });
+    // Cavalo Fantasma: senta na sela (antes o herói ficava no chão, atravessando o cavalo, na tela do J2).
+    this.heroes.forEach((p, i) => {
+      const r = this.mirror.hd && this.mirror.hd.h && this.mirror.hd.h[i], y = r && r[4];
+      if (!p.model) return;
+      if (y) { p.netSeat = true; p.model.rotation.set(0, 0, 0); p.model.position.set(0, y / 100, 0.05); }
+      else if (p.netSeat) { p.netSeat = false; p.model.position.set(0, 0, 0); }
+    });
     this.debris.update(dt);
     this.vfx.update(dt);
   }

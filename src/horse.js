@@ -2,12 +2,57 @@
 // ele é montado em código com formas arredondadas: corpo, peito e garupa, pescoço inclinado, cabeça com focinho,
 // orelhas e olhos, crina e cauda de fogo azul, sela e pernas com joelho e casco. O galope mexe as quatro
 // pernas em tempos diferentes (galope de verdade), balança o corpo, o pescoço e a cauda.
+// 17/12 (dono: "está muito feio, quero algo feito por artista"): o Cavalo Fantasma agora usa o cavalo da Quaternius
+// (CC0, art/cavalo.json, preparado por tools/cavalo.py: malha alisada, sela, manta, cabresto, crina e cauda de fogo),
+// com o galope animado do próprio modelo. O cavalo por código fica para os irmãos (opts) e se o arquivo não carregar.
 import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { loadEmbedded } from './petglb.js';
+import { registerAsset } from './assets.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+const FILE = 'art/cavalo.json';
+export const HORSE_LOOK = { size: 0.45, wide: 1.4, head: 1.22, speed: 1.0 }; // tamanho (× KIT2.horse.scale), largura e cabeça (combina com os heróis cabeçudos), ritmo do galope
+let model = null, asked = null;
+// Baixa o modelo em segundo plano, com o jogo já aberto (nas duas telas do co-op: o espelho usa as mesmas peças).
+export function preloadHorse() {
+  return (asked = asked || loadEmbedded(FILE).then((g) => { registerAsset(FILE, g); model = g; return true; })
+    .catch((e) => { console.warn('cavalo', e); return false; }));
+}
+
+export const horseReady = () => !!model;
+
+function makeModelHorse() {
+  const g = new THREE.Group(), inner = SkeletonUtils.clone(model.scene), mats = [];
+  inner.scale.set(HORSE_LOOK.size * HORSE_LOOK.wide, HORSE_LOOK.size, HORSE_LOOK.size);
+  g.add(inner);
+  inner.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material); // transparente só para sumir no fim
+    o.frustumCulled = false; o.renderOrder = 2; o.castShadow = false;
+  });
+  const mixer = new THREE.AnimationMixer(inner), act = {};
+  for (const n of ['Idle', 'Gallop', 'Gallop_Jump']) { act[n] = mixer.clipAction(model.animations.find((a) => a.name.endsWith(n))); act[n].play(); act[n].weight = 0; }
+  const back = inner.getObjectByName('Torso2'), head = inner.getObjectByName('Head'), v = new THREE.Vector3();
+  const pose = (n, t) => {
+    for (const k in act) act[k].weight = k === n ? 1 : 0;
+    act[n].time = t % act[n].getClip().duration; mixer.update(0); head.scale.setScalar(HORSE_LOOK.head);
+  };
+  const backY = () => { g.updateMatrixWorld(true); return g.worldToLocal(back.getWorldPosition(v)).y; };
+  pose('Idle', 0); const y0 = backY();
+  const animate = (t, fade = 1) => {
+    pose('Gallop', t * HORSE_LOOK.speed);
+    for (const m of mats) m.opacity = fade >= 1 ? 1 : Math.max(0.1, fade);
+    return backY() - y0; // o cavaleiro sobe e desce junto com a sela
+  };
+  animate(0);
+  return { g, legs: [], mats, animate, stand: (t) => pose('Idle', t), leap: () => pose('Gallop_Jump', 0.6), model: true };
+}
+
 // opts (Venham, Irmãos: cavalo de verdade dos irmãos): { coat, hoof, mane, cloth } = cores; sem opts = Cavalo Fantasma.
 export function makeHorse(opts = null) {
+  if (!opts && model) return makeModelHorse();
   const mats = [];
   const real = !!opts;
   const mat = (color, emissive, ei, op) => {

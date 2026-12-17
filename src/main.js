@@ -64,6 +64,7 @@ import { gfxAtStart, bindRenderer, dynRes } from './graphics.js';
 import { createUltra } from './ultra.js';
 import { createAtmosphere } from './atmos.js';
 import { createWarmup } from './warmup.js';
+import { preloadHorse } from './horse.js';
 
 // Modo de teste: tecla I dentro do jogo (ou ?debug=1 local).
 let DEBUG = new URLSearchParams(location.search).has('debug') || location.hash.startsWith('#debug');
@@ -1016,6 +1017,7 @@ async function start() {
   await title.show();
   loading.hide();
   state.ready = true;
+  preloadHorse(); // Cavalo Fantasma: baixa em segundo plano
 }
 
 // Erros durante o jogo aparecem na tela (o console do iframe nem sempre é acessível nos testes).

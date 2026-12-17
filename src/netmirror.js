@@ -66,11 +66,14 @@ export function installMirrorTags(scene) {
 // ---------- peças de modelo (iguais nas duas telas) ----------
 const SLOTS = ['map', 'alphaMap', 'emissiveMap', 'aoMap', 'lightMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'specularMap',
   'envMap', 'displacementMap', 'gradientMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'transmissionMap'];
+let AN = 0; // quantos modelos havia quando a lista foi feita (chegou mais um, ex. cavalo = refaz)
 let A = null; // { geo: Map(geometria->chave), mesh: Map(chave->malha), img: Map(source->chave), imgRev: Map(chave->source) }
 function assets() {
-  if (A) return A;
+  const all = assetEntries();
+  if (A && AN === all.length) return A;
+  AN = all.length;
   A = { geo: new Map(), mesh: new Map(), img: new Map(), imgRev: new Map() };
-  for (const [path, gltf] of assetEntries()) {
+  for (const [path, gltf] of all) {
     let k = 0;
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -239,6 +242,9 @@ export class MirrorHost {
       if (!o.isSkinnedMesh || !o.skeleton) return;
       const bones = o.skeleton.bones.map((b) => list.indexOf(b));
       if (bones.some((b) => b < 0)) return;
+      // Modelo que as duas telas têm (cavalo): só avisa; o esqueleto sai do modelo, pelos nomes dos ossos (o molde fica ~10x menor).
+      const am = typeof nodes[i].g === 'string' ? assets().mesh.get(nodes[i].g) : null;
+      if (am && am.isSkinnedMesh && am.skeleton.bones.length === bones.length && am.skeleton.bones.every((b, k) => b.name && b.name === o.skeleton.bones[k].name && b.name.length <= 40)) { nodes[i].sk = { a: 1 }; return; }
       nodes[i].sk = { b: bones, inv: o.skeleton.boneInverses.map((m) => m.elements.map(r3)), bm: o.bindMatrix.elements.map(r3), md: o.bindMode };
     });
     // Mesmo molde para objetos iguais com cor/posição das peças diferentes (faíscas, lascas): a diferença vai em cada envio.
@@ -353,7 +359,9 @@ export class MirrorHost {
         const d = matDyn(m);
         if (d && z.d && (d[0] !== z.d[0] || d[2] !== z.d[2] || Math.abs(d[3] - z.d[3]) > 0.02 || Math.abs(d[1] - z.d[1]) > 0.02)) col.push([i, ...d]);
       });
-      return [ps.length, ps.map(([, v], i) => (v ? -1 : i)).filter((i) => i >= 0), mv, col];
+      const row = [ps.length, ps.map(([, v], i) => (v ? -1 : i)).filter((i) => i >= 0), mv, col];
+      if (p.state === 'horse' && p.model) row.push(i100(p.model.position.y)); // montado: altura da sela (replica.js)
+      return row;
     });
     const e = [];
     for (const en of this.combat.enemies) {
@@ -640,6 +648,13 @@ export class MirrorView {
     });
     tpl.forEach((nd, i) => {
       if (!nd.sk) return;
+      if (nd.sk.a) {
+        const am = A.mesh.get(nd.g); if (!am || !am.skeleton) return;
+        const by = new Map(list.filter((x) => x.isBone || x.name).map((x) => [x.name, x]));
+        const bs = am.skeleton.bones.map((x) => by.get(x.name)); if (bs.some((x) => !x)) return;
+        list[i].bind(new THREE.Skeleton(bs, am.skeleton.boneInverses), am.bindMatrix); list[i].bindMode = am.bindMode;
+        return;
+      }
       const bones = nd.sk.b.map((b) => list[b]);
       const inv = nd.sk.inv.map((e) => new THREE.Matrix4().fromArray(e));
       try { list[i].bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4().fromArray(nd.sk.bm)); if (nd.sk.md) list[i].bindMode = nd.sk.md; } catch (e) { /* sem pele */ }

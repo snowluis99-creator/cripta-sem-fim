@@ -14,13 +14,13 @@ import { undeadDied } from './undead.js';
 import { isKit, kitGuardRoll } from './knightkit.js';
 import { repairShield, spendShield } from './shield.js';
 import { addVassalGear } from './vassalgear.js';
-import { makeHorse } from './horse.js';
+import { makeHorse, horseReady } from './horse.js';
 
 export const KIT2 = {
   duel: { minR: 4, maxR: 6.5, pad: 1.6, heal: 10 },
   vassal: { kneel: 1.3, scene: 2.6, walk: 0.5, gap: 1.35, kneelClip: 'Skeletons_Awaken_Floor', kneelFrom: 0.42, kneelAt: 0.5, swordClip: 'Melee_1H_Attack_Chop', swordAt: 0.45, touch: 1.25, dub: 1.55 },
   table: { speed: 15, range: 12, damage: 22, splash: 1.5, reach: 2.4, arc: 70 },
-  horse: { time: 2, speed: 10.5, damage: 10, iframes: 0.4, seat: 1.02, scale: 1.2, buryAfter: 2, sink: 0.75 },
+  horse: { time: 2, speed: 10.5, damage: 10, iframes: 0.4, seat: 1.02, seatModel: 1.28, scale: 1.2, buryAfter: 2, sink: 0.75 },
   curse: { gold: 60, heal: 30, ult: 3, punish: 15 },
 };
 
@@ -480,6 +480,8 @@ export class KnightKit2 {
   }
 
   // ---------- Cavalo Fantasma ----------
+  seat(k) { return k.horse && k.horse.model ? KIT2.horse.seatModel : KIT2.horse.seat; }
+
   mount(p) {
     const k = kitOf(p), H = KIT2.horse;
     const dir = new THREE.Vector3();
@@ -490,11 +492,11 @@ export class KnightKit2 {
     p.setGlow(0);
     p.iframes = Math.max(p.iframes, H.iframes);
     k.horseHits = new Set();
-    if (!k.horse) { k.horse = makeHorse(); k.horse.g.scale.setScalar(H.scale); }
+    if (!k.horse || (!k.horse.model && horseReady())) { k.horse = makeHorse(); k.horse.g.scale.setScalar(H.scale); }
     p.group.add(k.horse.g);
     k.horse.g.visible = true;
     k.horseOn = true;
-    p.model.position.set(0, H.seat, 0.05);
+    p.model.position.set(0, this.seat(k), 0.05);
     p.anim.play('Sit_Chair_Idle', { fade: 0.08, restart: true });
     this.c.vfx.smoke(p.position, GHOST, 10);
     audio.play('dodge', p.position.x, p.position.z);
@@ -524,7 +526,7 @@ export class KnightKit2 {
     p.move(fx, fz, H.speed * dt, world);
     // Galope (horse.js): pernas em 4 tempos, corpo, pescoço, crina e cauda.
     const bob = k.horse ? k.horse.animate(p.stateTime, Math.min(1, (H.time - p.stateTime) / 0.3)) : 0;
-    p.model.position.y = H.seat + bob * H.scale;
+    p.model.position.y = this.seat(k) + bob * H.scale;
     // Atropela.
     for (const e of [...this.c.enemies]) {
       if (!e.targetable || k.horseHits.has(e)) continue;
