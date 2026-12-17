@@ -10,8 +10,8 @@ import { initAbilities } from './abilities.js';
 import { audio } from './audio.js';
 
 const rand = ([a, b]) => a + Math.random() * (b - a);
-export const SPELL_STATES = ['tpOut', 'tpIn', 'revive', 'rain', 'ring', 'nova'];
-export const SPELL_KEYS = ['teleport', 'revive', 'rain', 'ring', 'nova'];
+export const SPELL_STATES = ['tpOut', 'tpIn', 'revive', 'rain', 'ring', 'nova', 'raiseKing'];
+export const SPELL_KEYS = ['teleport', 'revive', 'rain', 'ring', 'nova', 'raiseKing'];
 
 const gravesNear = (e, combat, range) => combat.graves
   .filter((g) => Math.hypot(g.x - e.position.x, g.z - e.position.z) <= range)
@@ -31,6 +31,16 @@ function begin(e, state, clip, speed = 1) {
 // Chamado enquanto persegue. Devolve true se começou uma magia.
 export function trySpell(e, ctx, dist) {
   const d = e.data, cd = e.cd, combat = ctx.combat;
+  // Golpe assinatura (última forma): o cadáver do Rei Skullbone, uma vez por luta.
+  if (d.raiseKing && !e.kingDone && cd.raiseKing <= 0) {
+    const s = kingSpot(e, ctx);
+    e.kingAt = s; e.kingDone = true; e.kingFx = 0;
+    e.vel.set(0, 0, 0);
+    combat.hud.banner('O Necromante evoca o cadáver do Rei Skullbone!', 'small');
+    combat.vfx.spawnMarker({ x: s.x, z: s.z }, d.raiseKing.at);
+    audio.play('portalOpen', s.x, s.z);
+    return begin(e, 'raiseKing', 'Ranged_Magic_Raise', 0.7);
+  }
   if (d.nova && cd.nova <= 0 && dist <= d.nova.range) return begin(e, 'nova', 'Ranged_Magic_Spellcasting', 1.4);
   if (d.teleport && cd.teleport <= 0 && dist <= d.teleport.near) {
     combat.vfx.smoke(e.position);
@@ -61,6 +71,17 @@ function farSpot(e, ctx) {
     if (dd > bestD && dd < 16) { bestD = dd; best = { x, z }; }
   }
   return best || { x: e.position.x, z: e.position.z };
+}
+
+// Onde o cadáver do Rei sai do chão: entre o Necromante e o herói, livre.
+function kingSpot(e, ctx) {
+  const p = ctx.player.position, b = ctx.combat.hazards.bounds || { halfW: 12, halfD: 10 };
+  const a0 = Math.atan2(p.x - e.position.x, p.z - e.position.z);
+  for (const r of [4.5, 5.5, 3.8]) for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) {
+    const x = e.position.x + Math.sin(a0 + off) * r, z = e.position.z + Math.cos(a0 + off) * r;
+    if (Math.abs(x) < b.halfW - 3 && Math.abs(z) < b.halfD - 3 && Math.hypot(x - p.x, z - p.z) > 3 && !ctx.world.blocked(x, z, 1.8)) return { x, z };
+  }
+  return { x: 0, z: 0 };
 }
 
 // A cada quadro nos estados de magia. Devolve { target, turn } ou null.
@@ -132,6 +153,28 @@ export function runSpell(e, dt, ctx, { dist, toPlayer }) {
       if (R.waves > 1 && !e.hit2 && e.t >= 0.95) { e.hit2 = true; fireRing(Math.PI / R.count + Math.random() * 0.1); }
       if (e.t >= R.time) { e.cd.ring = rand(R.cooldown); back(); }
       return null;
+    }
+    case 'raiseKing': {
+      const K = d.raiseKing, s = e.kingAt;
+      e.kingFx -= dt;
+      if (e.kingFx <= 0 && e.t < K.at) { // o chão treme e almas verdes sobem do túmulo
+        e.kingFx = 0.16;
+        combat.cam.shake(0.14 + 0.2 * e.t / K.at);
+        combat.vfx.dust(new THREE.Vector3(s.x, 0, s.z), new THREE.Vector3(0, 0, 0), 3);
+        combat.vfx.smoke(new THREE.Vector3(s.x, 0, s.z), 0x4dff8a, 3);
+      }
+      if (!e.hitDone && e.t >= K.at) {
+        e.hitDone = true;
+        const at = new THREE.Vector3(s.x, 0, s.z);
+        combat.vfx.groundCrack(at, 1.3); combat.vfx.beam(at, 0x4dff8a); combat.vfx.burst(at, 0x4dff8a); combat.vfx.smoke(at, 0x4dff8a, 16);
+        combat.cam.shake(0.7);
+        audio.play('boom', s.x, s.z); audio.play('rise', s.x, s.z);
+        const k = combat.spawn('kingCorpse', s.x, s.z, { dmgScale: e.dmgScale, facing: Math.atan2(p.position.x - s.x, p.position.z - s.z) }); // vida sempre 100
+        if (combat.log) combat.log({ type: 'kingCorpse', enemy: k });
+        audio.play(`laugh:${(Math.random() * 1e9) | 0}`, e.position.x, e.position.z);
+      }
+      if (e.t >= K.time) { e.cd.raiseKing = 99; back(); }
+      return { target: Math.atan2(s.x - e.position.x, s.z - e.position.z), turn: 6 };
     }
     case 'nova': {
       const N = d.nova;

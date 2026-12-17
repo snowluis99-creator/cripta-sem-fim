@@ -71,6 +71,7 @@ export class Debris {
       const p = this.pieces[i];
       const o = p.obj;
       p.age += dt;
+      if (this.pit && o.position.y < 0.3 && (p.settled || p.vel.y <= 0) && Math.hypot(o.position.x - this.pit.x, o.position.z - this.pit.z) < this.pit.r) { this.scene.remove(o); this.pieces.splice(i, 1); continue; } // cratera do cajado
       if (!p.settled) {
         p.vel.y -= GRAVITY * dt;
         o.position.addScaledVector(p.vel, dt);
@@ -100,6 +101,7 @@ export class Debris {
   clear() {
     for (const p of this.pieces) this.scene.remove(p.obj);
     this.pieces.length = 0;
+    this.pit = null;
   }
 }
 

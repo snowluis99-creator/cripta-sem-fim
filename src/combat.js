@@ -9,6 +9,8 @@ import { Hazards } from './hazards.js';
 import { Projectiles } from './projectiles.js';
 import { audio } from './audio.js';
 import { BossFinale } from './finale.js';
+import { NecroFinale } from './necrofinale.js';
+import { laughHit } from './voice.js';
 import { useShield } from './shield.js';
 import { vanishPhantom, GHOST_STATES } from './shadow.js';
 import { castSpell } from './magic.js';
@@ -160,6 +162,7 @@ export class Combat {
     this.merchant = null;    // o Mercador (na sala dele): pode apanhar e revidar
     this.graves = [];        // restos de esqueletos (o Mago Esqueleto revive)
     this.finale = new BossFinale(this); // morte com cena do Rei Skullbone
+    this.necroFin = new NecroFinale(this); // morte do Necromante: o cajado vivo, a barreira e a explosão (necrofinale.js)
     this.props = new Breakables(this);  // barris, caixas, baús... que quebram (props.js)
     this.axe = new AxeKit(this);
     this.axe2 = new AxeKit2(this);
@@ -757,12 +760,13 @@ export class Combat {
       this.text.add(`+${by.hp - before}`, by.position, 'heal small');
     }
     // A arma cai da mão e alguns ossos voam na hora; o corpo desmorona com a animação.
-    for (const w of e.weapons) this.debris.drop(w, nx, nz);
-    e.weapons.length = 0;
+    if (!e.data.staffFinale) { for (const w of e.weapons) this.debris.drop(w, nx, nz); e.weapons.length = 0; } // Necromante: o cajado não cai, toma vida própria
     e.deathTimer = 0;
     audio.play('crunch', e.position.x, e.position.z);
     // Rei Skullbone: em vez de desmontar na hora, a cena (vai até o herói, perde a cabeça, agarra...).
     if (e.data.finale && !this.finale.active) this.finale.start(e, by);
+    if (e.data.staffFinale) this.necroFin.start(e, by);
+    if (e.data.staffBody) this.necroFin.staffDown(e);
     if (by.hero && !mk) wbOnKill(this, e, by);
     if (e.data.dropsKey && this.onKeyDrop) this.onKeyDrop(e.position.clone()); // Contrabandista: chave do cadeado
     if (this.onKill) this.onKill(e, by);
@@ -951,6 +955,7 @@ export class Combat {
     dmg = this.ice2.beforeHurt(p, dmg); // Iglu (Cajado de Gelo)
     const hp0 = p.hp;
     p.hurt(dmg, nx, nz, opts.push);
+    laughHit(opts.by || opts.shooter || e, this); // Necromante: risada demoníaca quando acerta
     this.e2.onHurt(p, hp0 - p.hp); // Regeneração (Garras, épica)
     this.claw2.onHurt(p, opts.shooter || e, opts); // Garras: Revide, Fúria da Fera
     this.rap2.onHurt(p, opts.shooter || e); // Rapieira: Touché! (ponto dele), mosqueteiros somem
@@ -1159,6 +1164,7 @@ export class Combat {
     this.hazards.update(fdt, this.players);
     this.projectiles.update(fdt);
     this.finale.update(dt);
+    this.necroFin.update(dt);
     // Trava de segurança: ninguém fica fora da sala (salto, investida, cena do chefe...).
     const w = this.world;
     if (w && w.bounds) {
@@ -1197,6 +1203,7 @@ export class Combat {
 
   clear() {
     this.finale.cancel();
+    this.necroFin.cancel();
     this.props.clear();
     this.kit.clear();
     this.axe.clear();

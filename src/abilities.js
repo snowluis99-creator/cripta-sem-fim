@@ -336,7 +336,7 @@ export function runAbility(e, dt, ctx, { dist, toPlayer }) {
       return null; // parado, com a mão direita levantada
     }
     case 'aim': case 'shot': case 'roll': case 'hop': case 'reload': case 'pickup': return runRanged(e, dt, ctx, { toPlayer, dist });
-    case 'tpOut': case 'tpIn': case 'revive': case 'rain': case 'ring': case 'nova': return runSpell(e, dt, ctx, { dist, toPlayer });
+    case 'tpOut': case 'tpIn': case 'revive': case 'rain': case 'ring': case 'nova': case 'raiseKing': return runSpell(e, dt, ctx, { dist, toPlayer });
     case 'tossGrab': case 'tossThrow': case 'held': case 'thrown': return runToss(e, dt, ctx, { dist, toPlayer });
     case 'vanish': case 'stalk': case 'ambushWind': case 'shadeOut': case 'shadeIn': case 'clones': case 'reap': return runShadow(e, dt, ctx, { dist, toPlayer });
     // --- Guardião se enfurecendo: cresce até o dobro do tamanho ---

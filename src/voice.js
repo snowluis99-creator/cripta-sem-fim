@@ -188,11 +188,62 @@ export function grunt(seed, x, z, v = 1) {
   [o, sub, lfo].forEach((s) => { s.start(t); s.stop(t + dur + 0.05); });
 }
 
+// Risada demoníaca do Necromante (17/12): "MUÁ-HA-HA-HA-ha-ha", duas vozes graves desafinadas + sopro + eco curto.
+export function laugh(seed, x, z, v = 1) {
+  const A = audio;
+  if (!A.ctx || A.mode === 2 || A.ctx.state !== 'running') return;
+  const ctx = A.ctx, r = rng(seed), t0 = ctx.currentTime + 0.02;
+  const out = A.out(x, z, v * 0.9); out.disconnect(); out.connect(A.voiceBus);
+  const n = 5 + Math.floor(r() * 3), f0 = 92 + r() * 14;
+  const src = ctx.createGain(), env = ctx.createGain(); env.gain.value = 0.0001;
+  const voices = [[1, 'sawtooth', 0.6], [0.502, 'sawtooth', 0.55], [1.507, 'sawtooth', 0.16], [0.251, 'square', 0.2]].map(([m, type, g]) => {
+    const o = ctx.createOscillator(), k = ctx.createGain(); o.type = type; k.gain.value = g; o.connect(k); k.connect(src); return { o, m };
+  });
+  const breath = A.noise(t0, 4), bg = ctx.createGain(); bg.gain.value = 0.0001; breath.connect(bg);
+  src.connect(env);
+  const sh = ctx.createWaveShaper(), curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) curve[i] = Math.tanh((i / 512 - 1) * 2.6);
+  sh.curve = curve;
+  const forms = [[1, 5], [0.6, 8], [0.25, 10]].map(([g, q]) => {
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q;
+    const k = ctx.createGain(); k.gain.value = g * 3;
+    env.connect(f); bg.connect(f); f.connect(k); k.connect(sh);
+    return { f, k };
+  });
+  const echo = ctx.createDelay(0.5), eg = ctx.createGain(); echo.delayTime.value = 0.17; eg.gain.value = 0.34;
+  sh.connect(out); sh.connect(echo); echo.connect(eg); eg.connect(echo); eg.connect(out);
+  let t = t0;
+  for (let i = 0; i < n; i++) {
+    const first = i === 0, k = i / (n - 1);
+    const len = first ? 0.34 : 0.17 - 0.03 * k, gap = first ? 0.05 : 0.055 + 0.035 * k, peak = first ? 1 : 0.95 - 0.5 * k;
+    const p = f0 * (first ? 0.86 : 1.3 - 0.5 * k) * (1 + (r() - 0.5) * 0.06);
+    // "h" soprado antes de cada "a".
+    bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.5 * peak, t + 0.02); bg.gain.exponentialRampToValueAtTime(0.06, t + 0.08); bg.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    for (const { o, m } of voices) { o.frequency.setValueAtTime(p * m * 1.08, t); o.frequency.exponentialRampToValueAtTime(p * m * (first ? 1.2 : 0.8), t + len); }
+    if (first) { setVowel(forms, VOWELS.u, t, 0.8); setVowel(forms, VOWELS.a, t + 0.12, 0.8); } else setVowel(forms, k > 0.7 ? VOWELS.o : VOWELS.a, t, 0.82);
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(peak, t + 0.035); env.gain.setValueAtTime(peak, t + len * 0.55); env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    t += len + gap;
+  }
+  for (const { o } of voices) { o.start(t0); o.stop(t + 0.1); }
+  setTimeout(() => { try { out.disconnect(); eg.disconnect(); } catch (err) { /* nada */ } }, (t - ctx.currentTime + 2.5) * 1000);
+}
+
+// Chamado quando um golpe machuca o herói: só chefes com data.laughs (Necromante). Uma risada de cada vez.
+export function laughHit(e, combat) {
+  if (!e || !e.data || !e.data.laughs || !e.alive) return;
+  const now = performance.now();
+  if (now - (e.laughAt || -1e9) < 2200) return;
+  e.laughAt = now;
+  audio.play(`laugh:${seedNow()}`, e.position.x, e.position.z);
+  if (combat.log) combat.log({ type: 'laugh', enemy: e });
+}
+
 // ---------- Ligação com o jogo ----------
 // O som chega pelo audio.play (assim também vai para o Jogador 2 do co-op).
 audio.voiceFn = (name, x, z, v) => {
   const [k, a, b] = name.split(':');
   if (k === 'grunt') grunt(+a, x, z, v);
+  else if (k === 'laugh') laugh(+a, x, z, v);
   else speak(makeLine(+b, a), x, z, { v });
 };
 

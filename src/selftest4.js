@@ -332,7 +332,25 @@ export function* m4Tests(g, out, flags) {
   nc.hp = 1; nc.state = 'chase';
   face(nc); player.position.set(nc.position.x, 0, nc.position.z + 3); face(nc);
   combat.playerStrike(player, hero.combo[0]);
-  out(`  Necromante morreu: ${ok(!nc.alive)} | invocados desmoronaram: ${ok(combat.aliveCount === 0)}`);
+  const stf = combat.enemies.find((x) => x.type === 'necroStaff');
+  out(`  Necromante morreu: ${ok(!nc.alive)} | invocados desmoronaram: ${ok(!combat.enemies.some((x) => x.alive && x !== stf))} | cajado tomou vida ${ok(!!stf && stf.hp === 3)}`);
+  // Ninguém derrota o cajado: em 6 s ele volta com 30% da vida.
+  yield 4; // (cada espera por condição vale no máximo 5 s)
+  yield () => nc.alive;
+  out(`  o cajado reviveu o Necromante: vida ${nc.hp} ${ok(nc.hp === Math.round(nc.maxHp * 0.3))}`);
+  for (const k in nc.cd) nc.cd[k] = 99;
+  nc.cooldown = 99;
+  yield () => nc.targetable && nc.state === 'chase';
+  nc.hp = 1; face(nc); player.position.set(nc.position.x, 0, nc.position.z + 3); face(nc);
+  combat.playerStrike(player, hero.combo[0]);
+  yield 1.0;
+  const st2 = combat.enemies.find((x) => x.type === 'necroStaff');
+  for (let i = 0; i < 3 && st2; i++) { player.position.set(st2.position.x, 0, st2.position.z + 2); face(st2); combat.playerStrike(player, hero.combo[0]); yield 0.3; }
+  out(`  3 golpes de espada derrotaram o cajado ${ok(!!st2 && !st2.alive)} | herói preso na cena ${ok(player.state === 'cine')}`);
+  yield 4;
+  yield () => !combat.necroFin.active;
+  out(`  explosão: sala destruída com cratera ${ok(!!run.built.crater)} | herói solto ${ok(player.state !== 'cine')}`);
+  yield () => combat.aliveCount === 0;
   yield () => run.pickups.length > 0;
   yield 0.6;
   out(`  andar 2: sem tela de vitória ${ok(!ui.winVisible)} | bênção e ouro do chefe ${ok(run.pickups.some((p) => p.kind === 'blessing') && run.pickups.some((p) => p.kind === 'gold'))} -> CONGELADO (T continua)`);

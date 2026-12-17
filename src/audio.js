@@ -125,7 +125,7 @@ export const audio = {
     if (this.onPlay && opts.net !== false) this.onPlay(name, x, z, opts.v);
     if (!this.ctx || this.mode === 2 || this.ctx.state !== 'running') return;
     // Voz do chefe: "voice:tipo:semente" e "grunt:semente" (voice.js).
-    if (this.voiceFn && /^(voice|grunt):/.test(name)) { try { this.voiceFn(name, x, z, opts.v ?? 1); } catch (e) { /* nada */ } return; }
+    if (this.voiceFn && /^(voice|grunt|laugh):/.test(name)) { try { this.voiceFn(name, x, z, opts.v ?? 1); } catch (e) { /* nada */ } return; }
     const fn = SFX[name];
     if (!fn) return;
     // Muitos iguais no mesmo instante (golpe em 6 esqueletos): toca só alguns.
@@ -479,6 +479,8 @@ export const SFX = {
     hiss(A, t, 'lowpass', 3200, 80, 0.7, 1.8, 1.3, o); hiss(A, t + 0.1, 'bandpass', 900, 200, 1, 1.6, 0.6, o, 0.1);
     for (const [f, d] of [[90, 0.15], [120, 0.18]]) tone(A, t + d, 'sawtooth', f, f * 0.5, 1.2, 0.12, o, 0.05);
   },
+  quake: (A, t, o) => { hiss(A, t, 'lowpass', 160, 90, 1.2, 1.0, 1.0, o, 0.25); tone(A, t, 'sine', 38, 31, 1.1, 0.9, o, 0.2); for (let i = 0; i < 4; i++) hiss(A, t + Math.random() * 0.9, 'bandpass', 500, 220, 1.5, 0.08, 0.25, o); }, // a sala tremendo
+  ward: (A, t, o) => { [57, 64, 69, 76].forEach((n, i) => { tone(A, t + i * 0.07, 'triangle', mtof(n), mtof(n), 1.3, 0.16, o, 0.08); tone(A, t + i * 0.07, 'sine', mtof(n + 12) * 1.004, mtof(n + 12), 1.1, 0.07, o, 0.1); }); hiss(A, t, 'bandpass', 900, 3200, 2, 0.6, 0.25, o, 0.2); }, // barreira verde do Necromante
   boom: (A, t, o) => { tone(A, t, 'sine', 90, 30, 0.7, 1.0, o, 0.005); hiss(A, t, 'lowpass', 900, 120, 0.8, 0.6, 0.9, o); },
   spin: (A, t, o) => { for (let i = 0; i < 4; i++) hiss(A, t + i * 0.18, 'bandpass', 500, 1500, 1, 0.16, 0.45, o, 0.05); },
   summon: (A, t, o) => { tone(A, t, 'sawtooth', 70, 110, 1.2, 0.12, o, 0.4); hiss(A, t, 'bandpass', 300, 1200, 3, 1.1, 0.3, o, 0.4); },

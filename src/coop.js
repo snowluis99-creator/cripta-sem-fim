@@ -93,6 +93,7 @@ export class CoopHost {
     this.mirrorT = 0;
     this.wrap();
     this.run.onUnlock = (h) => this.event(['U', h]); // cena de desbloqueio também na tela do Jogador 2
+    this.run.onWreck = (x, z) => { this.event(['nf', r2(x), r2(z)]); this.event(['fl', 'radial-gradient(circle, #f4fff8 0%, #7dffb0 45%, #0a5a30 100%)', 1.1]); }; // explosão do cajado do Necromante
     this.combat.props.onBreak = (i) => this.event(['pb', i]); // objeto quebrado também some na tela do Jogador 2
     this.combat.demo.onTopple = (i, dx, dz) => this.event(['pt', i, dx, dz]); // Demolidor: pilar derrubado
     this.combat.axe2.onSplit = (e, f) => this.event(['ah', e.id, r2(f)]);

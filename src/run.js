@@ -98,6 +98,16 @@ export class Run {
     this.tavern = new Tavern({ scene: this.scene, ui: this.ui });
     this.unlock = new UnlockScene({ scene: this.scene, vfx: this.vfx, tavern: this.tavern, players: this.players, cam: this.cam, text: this.combat.text });
     this.inTavern = false;
+    this.combat.necroFin.onBlast = (x, z) => { // cratera: recompensa que ficou no meio vai para a borda
+      for (const q of this.pickups) {
+        const dx = q.pos.x - x, dz = q.pos.z - z, d = Math.hypot(dx, dz);
+        if (q.taken || d > 4.4) continue;
+        const a = d > 0.1 ? Math.atan2(dx, dz) : 0;
+        q.pos.x = x + Math.sin(a) * 4.8; q.pos.z = z + Math.cos(a) * 4.8;
+        q.group.position.x = q.pos.x; q.group.position.z = q.pos.z;
+      }
+      if (this.onWreck) this.onWreck(x, z); // co-op
+    };
     this.combat.onKeyDrop = (pos) => this.dropKey(pos); // Contrabandista derrotado: a chave cai
     this.necro = new NecroRooms(this); // salas de necromante do andar 2 (círculo, altares, caixões...)
     this.combat.necro = this.necro;
@@ -225,6 +235,7 @@ export class Run {
     this.world.clear();
     built.colliders.forEach((r) => this.world.addRect(...r));
     this.world.setBounds(built.halfW, built.halfD, built.wallHalf ?? 0.5);
+    this.combat.necroFin.built = built; // a explosão do cajado do Necromante destrói esta sala
     this.combat.props.setRoom(built, this.world); // objetos quebráveis
     this.combat.demo.setRoom(built, this.world); // Demolidor: pilares que dá para derrubar
     this.combat.ele.setRoom(built); // Blecaute (Cajado Elétrico): tochas da sala

@@ -400,7 +400,7 @@ export class Projectiles {
       for (const p of this.visual ? [] : c.players) {
         if (p.state === 'dead' || Math.hypot(p.position.x - d.x, p.position.z - d.z) >= d.r + p.hero.radius * 0.6) continue;
         const src = { position: new THREE.Vector3(d.x, 0, d.z - 0.01), alive: false, data: { boss: true } };
-        c.hitPlayer(src, d.damage, { push: 5, noRepel: true, bossSkill: true, magic: true, target: p });
+        c.hitPlayer(src, d.damage, { push: 5, noRepel: true, bossSkill: true, magic: true, target: p, by: d.owner });
         if (c.log) c.log({ type: 'rainHit' });
       }
       this.scene.remove(d.skull); this.scene.remove(d.sh); d.sh.geometry.dispose(); d.sh.material.dispose();

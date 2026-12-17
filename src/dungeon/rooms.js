@@ -310,7 +310,7 @@ export const ROOMS = {
   },
   // Chefe do andar 2 (o Necromante). Vencer abre a descida para o andar 3.
   trono: {
-    name: 'Salão do Necromante',
+    name: 'Salão do Necromante', wrecks: true, // a explosão do cajado destrói a sala (necrostaff.js)
     width: 10, depth: 8,
     floor: 'floor_tile_large', torchColor: 0x9a6aff,
     floorDetails: [[4, 3, 0, 'floor_tile_small_decorated'], [5, 3, 1, 'floor_tile_small_decorated'], [4, 4, 2, 'floor_tile_small_decorated'],
@@ -605,7 +605,7 @@ ROOMS.s_catacumba = { ...ROOMS.catacumba, name: 'Catacumba das Sombras', doors: 
   wallDeco: [['banner_green', 'W', 2, 0], ['banner_green', 'E', 3, 0]],
   props: ROOMS.catacumba.props.filter((p) => p[0] !== 'props/crypt/skull_candle') };
 // Chefe final (o Ceifador Sombrio): sala grande sem portas de saída (vencer = fim da partida).
-ROOMS.santuario = { ...ROOMS.trono, name: 'Santuário do Ceifador', doors: [], torchColor: 0x4a7dff,
+ROOMS.santuario = { ...ROOMS.trono, wrecks: undefined, name: 'Santuário do Ceifador', doors: [], torchColor: 0x4a7dff,
   wallDeco: [['banner_triple_blue', 'N', 4, 0], ['banner_blue', 'N', 0, 0], ['banner_blue', 'N', 8, 0], ['banner_shield_blue', 'W', 3, 0], ['banner_shield_blue', 'E', 3, 0]],
   props: [...ROOMS.trono.props, ['props/crypt/plaque_candles', 0, -13.4, 0, true]] };
 

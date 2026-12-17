@@ -169,9 +169,11 @@ export function buildRoom(room, opts = {}) {
     if (side === 'W') return { x: -halfW + inset, z: sideZ(i), rot: Math.PI / 2 };
     return { x: halfW - inset, z: sideZ(i), rot: -Math.PI / 2 };
   };
+  const propObjs = []; // tudo o que a explosão do cajado destrói (necrostaff.js)
   for (const [name, side, i, y] of room.wallDeco || []) {
     const s = wallSpot(side, i, WALL_HALF_THICK + 0.18);
-    place(group, name, s.x, y, s.z, s.rot).userData.shell = true; // enfeite de parede: não faz sombra
+    const deco = place(group, name, s.x, y, s.z, s.rot);
+    if (room.wrecks) propObjs.push(deco); else deco.userData.shell = true; // enfeite de parede: não faz sombra (sala que explode: fica separado para ser destruído)
   }
 
   // --- Tochas (sempre MAX_TORCH_LIGHTS luzes; as que sobram ficam apagadas) ---
@@ -204,6 +206,7 @@ export function buildRoom(room, opts = {}) {
   const elevated = []; // coisas em cima de mesas/barris (garrafas, pratos, canecas): caem junto quando a base quebra
   for (const [name, x, z, rotDeg, solid, y = 0] of room.props || []) {
     const obj = place(group, name, x, y, z, THREE.MathUtils.degToRad(rotDeg || 0));
+    if (room.wrecks) propObjs.push(obj);
     let entry = null;
     obj.updateMatrixWorld(true);
     box.setFromObject(obj);
@@ -240,7 +243,7 @@ export function buildRoom(room, opts = {}) {
   mergeStatic(group, new Set([...front.map((f) => f.obj), ...spikeTiles]));
   if (room.hay) addHay(group, room, halfW, halfD); // Clandestinos / Ninho: feno no chão (hay.js; depois do mergeStatic)
   return {
-    mood, pools,
+    mood, pools, propObjs,
     room, group, halfW, halfD, colliders, doors, spikes, breakables, solids, torches, light,
     entrance: { x: entranceX, z: halfD - 2.2 },
     reward: new THREE.Vector3(room.reward?.[0] ?? 0, 0, room.reward?.[1] ?? 0),

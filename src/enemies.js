@@ -1,5 +1,6 @@
 // Inimigos: dados (fácil de balancear) + IA simples por estados.
 // Estados: spawn (levantando do chão) → chase (persegue) → attack → hurt (atordoado) / block → dead.
+import { dressStaff } from './necrostaff.js';
 import { statDamage } from './runstats.js';
 import * as THREE from 'three';
 import { Animator } from './animation.js';
@@ -221,6 +222,8 @@ export const ENEMIES = {
     boss: true,
     final: true,
     noGrave: true,
+    laughs: true,      // risada demoníaca quando acerta um golpe (voice.js)
+    staffFinale: true, // morreu: o cajado tenta revivê-lo (necrofinale.js)
     anims: SKELETON_ANIMS,
     phases: [
       { at: 0.66, banner: 'A chuva de ossos!', grow: 1.0, time: 1.6, stats: {
@@ -243,6 +246,8 @@ export const ENEMIES = {
         rain: { cooldown: [5, 6.5], first: [2, 2.5], time: 2.0, count: 16, spread: 8, radius: 1.5, damage: 20, fall: 0.8, every: 0.07 },
         ring: { cooldown: [5.5, 7], first: [3.5, 4], time: 1.6, count: 18, speed: 10, damage: 16, waves: 2 },
         // Explosão em volta quando o herói chega muito perto (depois ele some).
+        // Golpe assinatura: evoca o cadáver do Rei Skullbone. Só uma vez por luta; nada interrompe.
+        raiseKing: { first: [1.2, 1.8], cooldown: [99, 99], time: 3.0, at: 1.5 },
         nova: { range: 4.2, radius: 5, wind: 0.55, damage: 26, push: 14, cooldown: [4, 6], first: [0.5, 1] },
       } },
     ],
@@ -349,6 +354,14 @@ export const ENEMIES = {
 };
 // Espectro (andar 2, Jarros de Alma, 14/12): a alma que escapou do jarro. Rápido e fraco, meio transparente, sem salto.
 ENEMIES.specter = { ...ENEMIES.minion, name: 'Espectro', hp: 20, speed: 4.4, walkAnimSpeed: 1.9, damage: 9, contact: 4, leap: undefined, knockback: 1.4 };
+// Cadáver do Rei Skullbone (17/12, pedido do dono): golpe assinatura do Necromante na última forma (necro.js, raiseKing).
+// Os mesmos golpes do Rei enfurecido (machado, Lâmina dos Mortos, círculos, invocação, arremesso, salto, investida,
+// saraivada), só que com 100 de vida (sempre 100: sem bônus de dificuldade nem de co-op).
+ENEMIES.kingCorpse = { ...ENEMIES.guardian, ...ENEMIES.guardian.rage.stats, name: 'Cadáver do Rei Skullbone', short: 'O cadáver do Rei', hp: 100, scale: 2.4, radius: 1.7,
+  rage: undefined, finale: false, noGrave: true, corpse: true };
+// O cajado do Necromante com vida própria (necrofinale.js): 3 golpes. O corpo é invisível; o cajado é montado em necrostaff.js.
+ENEMIES.necroStaff = { ...ENEMIES.minion, name: 'O Cajado do Necromante', weapons: {}, hp: 3, radius: 0.8, speed: 0, turnSpeed: 0, contact: 0, damage: 0, leap: undefined,
+  knockback: 0, boss: true, noGrave: true, staffBody: true };
 Object.assign(ENEMIES, RIVAL_ENEMIES); // Sala do Duelo: Cavaleiro, Maga e Ladino rivais (rival.js)
 applyDifficulty(ENEMIES); // modo brutal (difficulty.js)
 // Cópia falsa do Ceifador: igual por fora, some com 1 golpe e depois de "life" segundos. Machuca menos.
@@ -387,6 +400,12 @@ export function blackCloth(tex) {
   t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.magFilter = tex.magFilter; t.minFilter = tex.minFilter;
   blackCache.set(tex, t);
   return t;
+}
+
+// Cadáver do Rei: ossos esverdeados e apagados, com um brilho de alma saindo de dentro.
+function corpseLook(e) {
+  for (const m of e.bodyMats) { if (m.color) m.color.multiply(new THREE.Color(0x86b596)); }
+  for (const m of e.eyes) { if (m.color) m.color.setHex(0x66ff9a); if (m.emissive) m.emissive.setHex(0x4dff8a); }
 }
 
 export function modelsForEnemy(data) {
@@ -434,6 +453,8 @@ export class Enemy {
       if (tx) o.material.map = tx; else o.material.color.multiply(new THREE.Color(0xd06070));
       o.material.needsUpdate = true;
     });
+    if (data.corpse) corpseLook(this);
+    if (data.staffBody) dressStaff(this);
     this.weapons = [];
     if (data.weapons.right) this.weapons.push(attachWeapon(model, 'handslot.r', data.weapons.right));
     if (data.weapons.alt) { this.altWeapon = attachWeapon(model, 'handslot.r', data.weapons.alt); this.weapons.push(this.altWeapon); } // besta (Contrabandista)
@@ -537,7 +558,7 @@ export class Enemy {
     if (R && R.roll && (!this.rolledOnce || (R.roll.again && !(this.rollAgainT > 0))) && this.abilities && this.state !== 'spawn') {
       this.rolledOnce = true; this.rollAgainT = R.roll.again || 0; startRoll(this, dirX, dirZ); return false;
     }
-    const armor = this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'roll' || this.state === 'hop' || AXE_STATES.has(this.state); // chefe não para o golpe especial; Fenda: no ar
+    const armor = this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'roll' || this.state === 'hop' || this.state === 'raiseKing' || AXE_STATES.has(this.state); // chefe não para o golpe especial; Fenda: no ar
     // Desequilibrado (rebatido pelo escudo do Cavaleiro): qualquer golpe atordoa, até os resistentes.
     if (!armor && (heavy || !this.data.staggerOnlyHeavy || this.offBalanceT > 0)) {
       this.releaseToken();
@@ -563,7 +584,7 @@ export class Enemy {
 
   // Amedrontador (bênção da ultimate): atordoado por t segundos, até os resistentes e os chefes.
   daze(t) {
-    if (!this.alive || this.immune || this.frozenT > 0) return false;
+    if (!this.alive || this.immune || this.frozenT > 0 || this.state === 'raiseKing') return false;
     if (this.undead) return false; // morto-vivo da Maga é aliado
     const busy = this.state === 'held' || this.state === 'thrown' || this.state === 'spawn' || this.state === 'rage' || this.state === 'dead'
       || this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'roll' || this.state === 'hop' || AXE_STATES.has(this.state);
@@ -595,7 +616,7 @@ export class Enemy {
   // atordoado e levando mais dano por um instante) — o mesmo que acontece com o herói no escudo do Guerreiro.
   offBalance(dirX, dirZ, time = 0.6, push = 9) {
     if (!this.alive) return false;
-    const armor = this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'held' || this.state === 'thrown' || this.state === 'spawn' || AXE_STATES.has(this.state);
+    const armor = this.state === 'spinMove' || this.state === 'spinGather' || this.state === 'spin' || this.state === 'raiseKing' || this.state === 'held' || this.state === 'thrown' || this.state === 'spawn' || AXE_STATES.has(this.state);
     if (armor) return false;
     this.releaseToken();
     const sr = this.data.shieldRecoil; // Contrabandista: chefe, mas recua de verdade ao bater no escudo

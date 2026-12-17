@@ -23,6 +23,8 @@ import { ENEMY_TYPES, PICKUP_KINDS, PROJ_KINDS } from './coop.js';
 import { makeRogueShot, ammoSmoke } from './rogue.js';
 import { OmenView } from './teamwork.js';
 import { audio } from './audio.js';
+import { netNecro } from './necrofinale.js';
+import { wreckRoom } from './necrostaff.js';
 import { detachHead, shatterBoss, liftArms } from './finale.js';
 import { shieldVisual } from './shield.js';
 import { setGhost } from './shadow.js';
@@ -136,7 +138,7 @@ export class Replica {
     if (mm !== this.mm && s.mm) { this.mm = mm; this.hud.setMinimap(...s.mm); }
     this.hud.setWave(s.wv || '');
     if (s.bs) {
-      if (!this.hud.boss) this.hud.showBoss({ data: { name: s.bs[0] }, hp: s.bs[1], maxHp: s.bs[2], alive: true });
+      if (!this.hud.boss || this.hud.boss.data.name !== s.bs[0]) this.hud.showBoss({ data: { name: s.bs[0] }, hp: s.bs[1], maxHp: s.bs[2], alive: true });
       this.hud.boss.hp = s.bs[1]; this.hud.boss.maxHp = s.bs[2];
     } else if (this.hud.boss) this.hud.hideBoss();
     this.ui.fade(!!s.fd);
@@ -278,6 +280,11 @@ export class Replica {
     }
     if (code !== 3 && e.boneSword) { e.boneSword.shatter(); e.boneSword = null; }
     if (code === 4) e.t = 0;
+    // Morte do Necromante (necrofinale.js): 8 caído (o cajado saiu da mão), 9 mão levantada, 10 cajado caindo aos pedaços.
+    if (e.data.staffFinale && e.weapons[0]) e.weapons[0].visible = !(code === 8 || code === 9);
+    if (code === 2 && e.staff) { e.group.visible = false; return; }
+    if (code === 2 && (was === 8 || was === 9)) { shatterBoss(e, this.debris, this.vfx, Math.sin(e.facing), Math.cos(e.facing)); return; }
+    if (code === 10) return;
     const cine = (c) => c === 5 || c === 6 || c === 7;
     if (cine(code) && !cine(was) && was !== 1) {
       // Cena de morte do Rei Skullbone começou: a arma e o escudo caem.
@@ -398,6 +405,7 @@ export class Replica {
         }
         break;
       }
+      case 'nf': wreckRoom(this.built, this.world, { vfx: { puff() {} }, debris: this.debris }, e[1], e[2]); break; // explosão do cajado do Necromante: sala destruída + cratera
       case 'ah': { // Corte ao Meio: o esqueleto vira duas metades que voam (mesmo código do anfitrião)
         const en = this.enemies.get(e[1]);
         if (en && !en.halvedNet) {
@@ -617,6 +625,7 @@ export class Replica {
       if (e.boneSword) e.boneSword.update(dt);
       if (e.data.boss) e.updateImmuneFx(dt, e.netImmune);
       if (e.code === 4 && e.data.cast) { e.t += dt; if (e.t < e.data.cast.time) raiseRightArm(e); }
+      if (e.staff || e.code === 9 || e.reachW) netNecro(this, e, dt);
       if (e.code === 6) { e.liftW = Math.min(1, (e.liftW || 0) + dt / 0.45); liftArms(e, e.liftW); }
     }
     if (this.npc) {
