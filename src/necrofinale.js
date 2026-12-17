@@ -3,8 +3,8 @@
 //     3 golpes quebram o cajado (cada acerto vale 1, não importa o dano).
 //     Se os 6 s acabarem, o Necromante levanta com parte da vida e, quando cair de novo, o cajado tenta outra vez.
 //  2) Cajado derrotado: a sala treme, ele cai aos pedaços flutuando e os heróis não conseguem se mexer.
-//     O Necromante, caído, levanta a cabeça e a mão para o herói e conjura uma barreira verde.
-//  3) Um segundo depois o cajado explode, destrói tudo o que está na sala e deixa uma cratera (necrostaff.js).
+//     O Necromante se vira de bruços, rasteja 2 vezes até o herói, levanta a cabeça e a mão para o herói e conjura uma barreira verde.
+//  3) Depois o cajado explode, destrói tudo o que está na sala e deixa uma cratera (necrostaff.js).
 // O anfitrião roda tudo. O Jogador 2 recebe os códigos (8 caído, 9 mão levantada, 10 cajado caindo aos pedaços),
 // o evento 'nf' (explosão) e o resto (feixe, anel, barreira) pelo espelho (netmirror.js).
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { setFlash } from './characters.js';
 import { initAbilities } from './abilities.js';
 import { shatterBoss } from './finale.js';
 import { glow, floorRing } from './necro_kit.js';
-import { GREEN, CRATER, tickStaff, reachOut, wreckRoom } from './necrostaff.js';
+import { GREEN, CRATER, tickStaff, reachOut, wreckRoom, spotBody } from './necrostaff.js';
 
 export const NFIN = {
   wake: 0.9,         // s até o cajado estar de pé no ar (o tempo de reviver começa depois)
@@ -21,10 +21,16 @@ export const NFIN = {
   hits: 3,           // golpes para derrotar o cajado
   hitGap: 0.22,      // s entre um golpe e outro (golpes múltiplos no mesmo instante contam 1)
   backHp: 0.3,       // vida com que o Necromante volta
-  reach: 1.5,        // s depois do cajado derrotado: ele levanta a cabeça e a mão
-  barrier: 2.6,      // s: a barreira verde aparece
-  blast: 3.6,        // s: o cajado explode (1 s depois da barreira)
-  end: 6.4,          // s: os heróis voltam a se mexer
+  // Cena (s depois do cajado derrotado). 17/12: mais longa, ele rasteja 2 vezes antes da barreira (pedido do dono).
+  turn: 1.1,         // vira de bruços, de frente para o herói
+  crawl: [2.3, 3.8], // começo de cada arrastada
+  crawlT: 1.15,      // quanto dura cada uma
+  crawlMax: 1.5,     // distância máxima de cada uma
+  crawlGap: 5.2,     // não chega mais perto do herói do que isso
+  reach: 5.3,        // levanta a cabeça e a mão
+  barrier: 6.5,      // a barreira verde aparece
+  blast: 8,          // o cajado explode
+  end: 11,           // s: os heróis voltam a se mexer
   safe: 5.6,         // distância mínima do herói até o meio da cratera
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -128,10 +134,12 @@ export class NecroFinale {
 
   // O tremor joga o herói para longe do meio (nunca para dentro de uma parede ou obstáculo).
   safeSpot(p, at, b, i) {
-    const a0 = Math.atan2(p.position.x - at.x, p.position.z - at.z) + i * 0.3;
+    const a0 = Math.atan2(p.position.x - at.x, p.position.z - at.z) + i * 0.3, body = this.cur.e.position;
     const d = Math.max(NFIN.safe, Math.min(9, Math.hypot(p.position.x - at.x, p.position.z - at.z)));
-    for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
-      const x = at.x + Math.sin(a0 + off) * d, z = at.z + Math.cos(a0 + off) * d;
+    // 1ª volta: também longe do corpo, para ele ter chão para rastejar.
+    for (const [room, dd] of [[8, d], [8, d + 2], [8, d + 4], [6.8, d], [6.8, d + 2], [6.8, d + 4], [5.6, d], [5.6, d + 2], [0, d]]) for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
+      const x = at.x + Math.sin(a0 + off) * dd, z = at.z + Math.cos(a0 + off) * dd;
+      if (Math.hypot(x - body.x, z - body.z) < room) continue;
       if (Math.abs(x) > b.halfW - 1.6 || Math.abs(z) > b.halfD - 1.6 || this.c.world.blocked(x, z, p.hero.radius + 0.1)) continue;
       return V(x, 0, z);
     }
@@ -154,7 +162,7 @@ export class NecroFinale {
     const t = F.t - NFIN.wake, k = clamp(t / NFIN.revive, 0, 1), now = F.t;
     F.rim.material.opacity = 0.5 + 0.25 * Math.sin(now * 8);
     F.fill.scale.setScalar(Math.max(0.01, 2.5 * k));
-    F.beam.material.opacity = t > 0 ? 0.22 + 0.3 * k + 0.08 * Math.sin(now * 20) : 0;
+    F.beam.material.opacity = t > 0 ? 0.1 + 0.14 * k + 0.03 * Math.sin(now * 20) : 0;
     F.beam.scale.set(1 + k, 2.3, 1 + k); F.beam.position.y = 1.3;
     F.orbs.forEach((o, i) => { // almas girando do cajado para o corpo, cada vez mais rápido
       const q = (now * (0.35 + 0.5 * k) + i / F.orbs.length) % 1, a = now * 2 + i * 1.05, r = 2.3 * (1 - q) + 0.2;
@@ -205,15 +213,15 @@ export class NecroFinale {
     if (F.shakeT <= 0 && t < NFIN.blast) {
       F.shakeT = 0.09;
       const k = t / NFIN.blast;
-      c.cam.shake(0.16 + 0.34 * k);
+      c.cam.shake(0.07 + 0.4 * k * k);
       const b = this.built || c.hazards.bounds;
-      if (b && Math.random() < 0.7) c.vfx.dust(V((Math.random() * 2 - 1) * (b.halfW - 1), 0, (Math.random() * 2 - 1) * (b.halfD - 1)), V(0, 0, 0), 2); // poeira caindo do teto
+      if (b && Math.random() < 0.45) c.vfx.dust(V((Math.random() * 2 - 1) * (b.halfW - 1), 0, (Math.random() * 2 - 1) * (b.halfD - 1)), V(0, 0, 0), 2); // poeira caindo do teto
       if (Math.random() < 0.3) audio.play('creak', F.at.x, F.at.z);
     }
     F.rumble = (F.rumble || 0) - dt;
     if (F.rumble <= 0 && t < NFIN.blast - 0.4) { F.rumble = 0.8; audio.play('quake', F.at.x, F.at.z, { v: 0.7 + 0.5 * t / NFIN.blast }); }
     // Cajado: desliza para o meio e cai aos pedaços.
-    const sk = Math.min(1, t / 1.2), se = sk * sk * (3 - 2 * sk);
+    const sk = Math.min(1, t / 1.8), se = sk * sk * (3 - 2 * sk);
     if (!F.blown) {
       staff.position.set(F.from.x + (F.at.x - F.from.x) * se, 0, F.from.z + (F.at.z - F.from.z) * se);
       tickStaff(staff, dt, { debris: c.debris, dying: true, onPiece: (k, pos) => { c.vfx.sparks(V(pos.x, pos.y, pos.z), GREEN, 10); audio.play('crunch', pos.x, pos.z); } });
@@ -222,12 +230,13 @@ export class NecroFinale {
     for (const h of F.heroes) {
       const p = h.p;
       if (p.state !== 'cine' && t < NFIN.end) { if (p.state === 'dead') continue; p.enterCine(); }
-      p.camFocus = V((p.position.x + F.at.x) / 2, 0, (p.position.z + F.at.z) / 2 - 0.6); // câmera no meio: herói, Necromante e cajado na tela
+      p.camFocus = V((p.position.x + F.at.x + e.position.x) / 3, 0, (p.position.z + F.at.z + e.position.z) / 3 - 0.6); // câmera no meio: herói, Necromante e cajado na tela
       const k = Math.min(1, t / 0.55), q = 1 - (1 - k) ** 3;
       if (!F.blown) p.position.lerpVectors(h.from, h.to, q);
       p.facing = Math.atan2(F.at.x - p.position.x, F.at.z - p.position.z);
       p.group.rotation.y = p.facing;
     }
+    if (!F.blown) { this.crawl(F, dt, t); spotBody(this.built, e, dt); }
     // O Necromante levanta a cabeça e a mão.
     if (t >= NFIN.reach && !F.blown) {
       if (!F.reaching) {
@@ -239,10 +248,10 @@ export class NecroFinale {
       if (F.near) reachOut(e, F.w * F.w * (3 - 2 * F.w), F.near.position.x, F.near.position.z);
       if (e.eyes.length) setFlash(e.eyes, 2 + 2 * F.w, 0.2, 1, 0.45);
       setFlash(e.bodyMats, 0.012 * F.w, 0.25, 1, 0.5); // a magia verde ilumina o corpo dele
-      if (!F.palm) F.palm = this.put(glow(GREEN, 0.1, 0.8), 0, 0, 0);
+      if (!F.palm) F.palm = this.put(glow(GREEN, 0.1, 0.55), 0, 0, 0);
       const hb = e.reachBones && (e.reachBones[3] || e.reachBones[2]);
       if (hb) hb.getWorldPosition(F.palm.position);
-      F.palm.scale.setScalar(0.3 + 1.3 * F.w + 0.2 * Math.sin(t * 22));
+      F.palm.scale.setScalar(0.2 + 0.8 * F.w + 0.2 * Math.sin(t * 22));
     }
     // Barreira verde em volta de cada herói.
     if (t >= NFIN.barrier && !F.domes.length) {
@@ -266,6 +275,39 @@ export class NecroFinale {
     if (t >= NFIN.blast && !F.blown) this.blast(F);
     if (F.blown && t < NFIN.blast + 1.1) { F.shake2 = (F.shake2 || 0) - dt; if (F.shake2 <= 0) { F.shake2 = 0.09; c.cam.shake(0.9 * (1 - (t - NFIN.blast) / 1.1)); } }
     if (t >= NFIN.end) this.finish();
+  }
+
+  // Ele se vira de bruços e se arrasta 2 vezes na direção do herói (o Jogador 2 recebe a posição e a animação).
+  crawl(F, dt, t) {
+    const e = F.e, c = this.c;
+    if (t < NFIN.turn || !F.heroes.length) return;
+    if (!F.crawling) {
+      F.crawling = true;
+      F.prey = F.heroes.reduce((a, h) => (!a || e.position.distanceTo(h.p.position) < e.position.distanceTo(a.position) ? h.p : a), null);
+      F.pull = -1; F.f0 = e.facing;
+      e.anim.play('Crawling', { speed: 0.12, fade: 0.9, restart: true });
+      audio.play('creak', e.position.x, e.position.z);
+    }
+    const dx = F.prey.position.x - e.position.x, dz = F.prey.position.z - e.position.z, d = Math.hypot(dx, dz) || 1;
+    const turn = Math.min(1, (t - NFIN.turn) / 0.9), want = Math.atan2(dx, dz);
+    e.facing = F.f0 + Math.atan2(Math.sin(want - F.f0), Math.cos(want - F.f0)) * turn * turn * (3 - 2 * turn);
+    e.group.rotation.y = e.facing;
+    for (let i = 0; i < NFIN.crawl.length; i++) {
+      const q = (t - NFIN.crawl[i]) / NFIN.crawlT;
+      if (q < 0) continue;
+      if (F.pull < i) {
+        F.pull = i; F.gone = 0;
+        F.step = Math.min(NFIN.crawlMax, Math.max(0.3, (d - NFIN.crawlGap) / (NFIN.crawl.length - i)));
+        e.anim.play('Crawling', { speed: 1 });
+        audio.play('creak', e.position.x, e.position.z);
+        if (c.log) c.log({ type: 'necroCrawl', step: F.step });
+      }
+      if (F.pull !== i) continue;
+      if (q >= 1 && e.anim.netSpeed > 0.1) { e.anim.play('Crawling', { speed: 0.05 }); c.vfx.puff(e.position.clone()); }
+      const s = Math.min(1, q), go = F.step * s * s * (3 - 2 * s);
+      e.position.x += dx / d * (go - F.gone); e.position.z += dz / d * (go - F.gone);
+      F.gone = go;
+    }
   }
 
   dome(p, e) {
@@ -337,6 +379,7 @@ export class NecroFinale {
 // Tela do Jogador 2: pose e cajado pelos códigos do anfitrião (replica.js, a cada quadro).
 export function netNecro(R, e, dt) {
   if (e.staff && e.code !== 2) tickStaff(e, dt, { debris: R.debris, dying: e.code === 10 });
+  if (e.staff && e.code === 10) for (const o of R.enemies.values()) if (o.data.staffFinale) spotBody(R.built, o, dt);
   if (e.code === 9) {
     e.reachW = Math.min(1, (e.reachW || 0) + dt / 0.7);
     let near = null, bd = Infinity;

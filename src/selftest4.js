@@ -348,6 +348,7 @@ export function* m4Tests(g, out, flags) {
   for (let i = 0; i < 3 && st2; i++) { player.position.set(st2.position.x, 0, st2.position.z + 2); face(st2); combat.playerStrike(player, hero.combo[0]); yield 0.3; }
   out(`  3 golpes de espada derrotaram o cajado ${ok(!!st2 && !st2.alive)} | herói preso na cena ${ok(player.state === 'cine')}`);
   yield 4;
+  yield 7; // a cena dura 11 s (cada espera por condição vale no máximo 5 s)
   yield () => !combat.necroFin.active;
   out(`  explosão: sala destruída com cratera ${ok(!!run.built.crater)} | herói solto ${ok(player.state !== 'cine')}`);
   yield () => combat.aliveCount === 0;

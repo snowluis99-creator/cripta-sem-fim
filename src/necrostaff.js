@@ -4,7 +4,7 @@
 // do co-op não manda de novo o que as duas telas já fazem sozinhas).
 import * as THREE from 'three';
 import { instance } from './assets.js';
-import { glow } from './necro_kit.js';
+import { glow, glowTexture } from './necro_kit.js';
 
 export const GREEN = 0x4dff8a;
 const STAFF = 'weapons/skeletons/Skeleton_Staff.gltf';
@@ -54,6 +54,8 @@ function slices() {
 
 // Corpo do cajado: o esqueleto que carrega a lógica fica invisível e o cajado flutua no lugar dele.
 export const STAFF_SCALE = 2.3;
+// Brilho bem singelo (pedido do dono, 17/12): antes o halo cobria a cena inteira.
+export const STAFF_GLOW = { halo: 0.62, haloA: 0.2, core: 0.24, coreA: 0.35 };
 export function dressStaff(e) {
   e.model.traverse((o) => { if (o.isMesh) o.visible = false; });
   const S = slices(), g = new THREE.Group();
@@ -70,10 +72,10 @@ export function dressStaff(e) {
     g.add(m);
     parts.push({ k: p.k, m, y: p.y, gone: false });
   }
-  const halo = glow(GREEN, 1.5, 0.75);
+  const halo = glow(GREEN, STAFF_GLOW.halo, STAFF_GLOW.haloA);
   halo.position.y = S.h * 0.36;
   g.add(halo);
-  const core = glow(0xd8ffe6, 0.55, 0.9);
+  const core = glow(0x9dffc0, STAFF_GLOW.core, STAFF_GLOW.coreA);
   core.position.y = S.h * 0.36;
   g.add(core);
   g.position.y = 0.4;
@@ -83,7 +85,7 @@ export function dressStaff(e) {
 }
 
 // A cada quadro, nas duas telas. dying = caindo aos pedaços (a fatia de baixo cai primeiro).
-export const FALL = { first: 0.7, every: 0.42, rise: 1.3 };
+export const FALL = { first: 1.2, every: 1.15, rise: 1.3, full: 7 };
 export function tickStaff(e, dt, { scene, debris, dying = false, onPiece = null }) {
   const s = e.staff;
   if (!s) return;
@@ -96,7 +98,7 @@ export function tickStaff(e, dt, { scene, debris, dying = false, onPiece = null 
     s.g.rotation.set(Math.sin(s.t * 1.7) * 0.1 + s.hit * 0.35, s.t * 1.5, Math.sin(s.t * 2.1) * 0.1 + (1 - rise) * 1.4);
   } else {
     s.die += dt;
-    const k = Math.min(1, s.die / 3.4), j = 0.05 + 0.2 * k;
+    const k = Math.min(1, s.die / FALL.full), j = 0.05 + 0.2 * k;
     s.g.position.set(rnd(-j, j), base + FALL.rise * Math.min(1, s.die / 1.6) + rnd(-j, j) * 0.6, rnd(-j, j));
     s.g.rotation.set(Math.sin(s.die * 9) * 0.22 * (0.4 + k), s.g.rotation.y + dt * (2 + 12 * k), Math.sin(s.die * 7.3) * 0.25 * (0.4 + k));
     const n = Math.floor((s.die - FALL.first) / FALL.every);
@@ -112,11 +114,13 @@ export function tickStaff(e, dt, { scene, debris, dying = false, onPiece = null 
       if (onPiece) onPiece(p.k, o.position);
     }
   }
-  const beat = 0.5 + 0.5 * Math.sin(s.t * (s.die < 0 ? 6 : 12 + 14 * s.die));
-  const glowK = s.die < 0 ? 1 + 0.18 * beat + s.hit * 0.8 : 1.05 + s.die * 0.3 + beat * 0.35;
-  s.halo.scale.setScalar(1.5 * glowK);
-  s.core.scale.setScalar(0.55 * glowK);
-  for (const m of s.mats) m.emissiveIntensity = 0.045 + 0.035 * beat + s.hit * 0.8 + (s.die < 0 ? 0 : 0.03 * s.die);
+  const dk = s.die < 0 ? 0 : Math.min(1, s.die / FALL.full);
+  s.beat = (s.beat || 0) + dt * (s.die < 0 ? 6 : 8 + 22 * dk);
+  const beat = 0.5 + 0.5 * Math.sin(s.beat);
+  const glowK = 1 + 0.12 * beat + s.hit * 0.5 + dk * 0.35;
+  s.halo.scale.setScalar(STAFF_GLOW.halo * glowK);
+  s.core.scale.setScalar(STAFF_GLOW.core * glowK);
+  for (const m of s.mats) m.emissiveIntensity = 0.03 + 0.02 * beat + s.hit * 0.35 + 0.05 * dk;
 }
 
 // ---------- O Necromante caído levanta a cabeça e a mão ----------
@@ -178,6 +182,16 @@ function headRest(e, head) { // rotação do osso da cabeça com o esqueleto de 
   return q;
 }
 
+// Luz fraca em cima dele durante a cena (empresta a luz da tocha que vai apagar na explosão: sem criar luz nova).
+export function spotBody(built, e, dt) {
+  const t = built && !built.wrecked && (built.torches || [])[0];
+  if (!t || !t.light) return;
+  if (!t.spot) { t.spot = 0.001; t.home = null; t.light.color.setHex(0xcfc4ff); t.light.distance = 13; }
+  t.spot = Math.min(1, t.spot + dt);
+  t.base = 24 * t.spot;
+  t.light.position.set(e.position.x + Math.sin(e.facing) * 1.5, 6.5, e.position.z + Math.cos(e.facing) * 1.5 + 1.8);
+}
+
 // ---------- A explosão destrói a sala ----------
 export const CRATER = { r: 3.1, depth: 1.9, scorch: 8.5 };
 let scorchTex = null;
@@ -214,7 +228,6 @@ function makeCrater(x, z, top) {
       const a = i / N * Math.PI * 2, rr = edge[i] * k, bump = r && r < rings ? rnd(-0.09, 0.09) : 0;
       pos.push(Math.cos(a) * rr, -CRATER.depth * (1 - k * k) + bump, Math.sin(a) * rr);
       c.setHex(k > 0.85 ? 0x5a4e58 : k > 0.5 ? 0x352a36 : 0x1c1620).multiplyScalar(rnd(0.8, 1.15));
-      if (k < 0.3) c.lerp(new THREE.Color(0x1d5a36), 0.75 * (1 - k / 0.3));
       col.push(c.r, c.g, c.b);
       if (r) { const j = (i + 1) % N, A = (r - 1) * N + i, B = (r - 1) * N + j, C = r * N + i, D = r * N + j; idx.push(A, B, C, B, D, C); }
     }
@@ -222,7 +235,7 @@ function makeCrater(x, z, top) {
   const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   bg.setIndex(idx); bg.computeVertexNormals();
-  const bowl = new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: 0x0a140d }));
+  const bowl = new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: 0x191418 }));
   bowl.renderOrder = -10;
   bowl.position.y = top;
   const shape = new THREE.Shape(edge.map((r, i) => { const a = i / N * Math.PI * 2; return new THREE.Vector2(Math.cos(a) * r, -Math.sin(a) * r); }));
@@ -233,8 +246,7 @@ function makeCrater(x, z, top) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + bp.getX(i) / CRATER.scorch / 2, 0.5 + bp.getY(i) / CRATER.scorch / 2);
   burn.rotation.x = -Math.PI / 2; burn.position.y = top + 0.04; burn.renderOrder = 1;
   G.add(bowl, lid, burn);
-  // Brasa verde no fundo e pedras na borda.
-  const em = glow(GREEN, 3.6, 0.5); em.position.y = -0.7; G.add(em);
+  // Pedras na borda (sem brilho no buraco: parecia uma barreira verde tampando a cratera).
   for (let i = 0; i < 22; i++) {
     const a = i / 22 * Math.PI * 2 + rnd(-0.1, 0.1), rr = CRATER.r + rnd(0.05, 0.75);
     const m = new THREE.Mesh(rockGeo, rockMats[i % 3]);
@@ -243,8 +255,61 @@ function makeCrater(x, z, top) {
     G.add(m);
   }
   G.position.set(x, 0, z);
-  G.userData.ember = em;
   return known(G);
+}
+
+// Depois da explosão (17/12, pedido do dono): o chão da sala inteira com um leve brilho verde e faíscas verdes caindo.
+export const AFTER = { floor: 0.075, sparks: 110, high: 6.5, size: 0.3, fade: 2.5 };
+let glowFloorTex = null;
+function floorTex() { // manchas suaves que se repetem
+  if (glowFloorTex) return glowFloorTex;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#777'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 22; i++) {
+    const px = rnd(0, 256), py = rnd(0, 256), r = rnd(35, 80), v = i % 2 ? 255 : 40;
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) {
+      const gr = g.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r);
+      gr.addColorStop(0, `rgba(${v},${v},${v},0.4)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    }
+  }
+  glowFloorTex = new THREE.CanvasTexture(c);
+  glowFloorTex.wrapS = glowFloorTex.wrapT = THREE.RepeatWrapping;
+  return glowFloorTex;
+}
+function makeAfterglow(built, x, z, top) {
+  const G = new THREE.Group(), W = built.halfW, D = built.halfD;
+  G.name = 'brilhoVerde';
+  const shape = new THREE.Shape([[-W, -D], [W, -D], [W, D], [-W, D]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const hole = new THREE.Path(); hole.absarc(x, -z, CRATER.r * 1.02, 0, Math.PI * 2, true); shape.holes.push(hole); // o buraco fica de fora
+  const geo = new THREE.ShapeGeometry(shape, 32), uv = geo.attributes.uv, P = geo.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, P.getX(i) / 11, P.getY(i) / 11);
+  const fl = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: floorTex(), color: 0x2fd46c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  fl.rotation.x = -Math.PI / 2; fl.position.y = top + 0.06; fl.renderOrder = 2;
+  const n = AFTER.sparks, pos = new Float32Array(n * 3), S = [];
+  const put = (i, y) => { S[i] = { x: rnd(-W + 0.5, W - 0.5), z: rnd(-D + 0.5, D - 0.5), v: rnd(0.7, 1.5), a: rnd(0, 6.28), w: rnd(0.1, 0.35) }; pos[i * 3 + 1] = y; };
+  for (let i = 0; i < n; i++) put(i, rnd(0.3, AFTER.high));
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: glowTexture(), color: 0x6dffa0, size: AFTER.size, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.frustumCulled = false; pts.renderOrder = 6;
+  G.add(fl, pts);
+  built.group.add(known(G));
+  let t = 0;
+  const tick = (dt) => {
+    t += dt;
+    const k = Math.min(1, t / AFTER.fade);
+    fl.material.opacity = AFTER.floor * k * (0.88 + 0.12 * Math.sin(t * 1.3));
+    pts.material.opacity = 0.9 * k;
+    for (let i = 0; i < n; i++) {
+      const s = S[i]; let y = pos[i * 3 + 1] - s.v * dt;
+      if (y < 0.2) { put(i, AFTER.high); y = AFTER.high; }
+      pos[i * 3] = S[i].x + Math.sin(t * 1.4 + S[i].a) * S[i].w; pos[i * 3 + 1] = y; pos[i * 3 + 2] = S[i].z + Math.cos(t * 1.1 + S[i].a) * S[i].w;
+    }
+    pg.attributes.position.needsUpdate = true;
+  };
+  tick(0);
+  return { tick, group: G };
 }
 
 // Destrói tudo o que está na sala: móveis, caixões, altares, pilares, estandartes; metade das tochas apaga.
@@ -284,13 +349,14 @@ export function wreckRoom(built, world, { vfx, debris }, x, z) {
     t.base *= 0.18;
   });
   const t0 = (built.torches || [])[0];
-  if (t0 && t0.light) { // a luz de uma tocha apagada vira o brilho verde do fundo da cratera (sem criar luz nova)
-    t0.light.position.set(x, 1.4, z); t0.light.color.setHex(GREEN); t0.light.distance = 14; t0.home = null; t0.base = 22;
+  if (t0 && t0.light) { // a luz de uma tocha apagada vira uma luz verde fraca no alto, para a sala toda (sem criar luz nova)
+    t0.light.position.set(x, 5, z); t0.light.color.setHex(GREEN); t0.light.distance = 24; t0.home = null; t0.base = 9; t0.light.intensity = 2;
   }
   debris.pit = { x, z, r: CRATER.r * 0.92 }; // pedaços que caem no buraco somem lá dentro
   const C = makeCrater(x, z, 0.12);
   built.group.add(C);
   built.crater = { x, z, r: CRATER.r, group: C };
+  built.afterglow = makeAfterglow(built, x, z, 0.12); // atmos.js chama o tick
   if (world) for (const [hw, hd] of [[2.85, 1.2], [2.4, 2.0], [1.4, 2.75]]) world.addRect(x - hw, z - hd, x + hw, z + hd);
   for (let i = 0; i < 26; i++) chunk(x, 0.4, z, rnd(0.4, 1.2), rockMats[i % 3], 1.25);
 }

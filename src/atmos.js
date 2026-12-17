@@ -28,6 +28,9 @@ export const BLOOD = { name: 'Sala Carmesim', fog: 0x1c0303, fogNear: 7, fogFar:
 // Sala Carmesim no andar 2: continua roxa (o andar inteiro é roxo), com um toque de vermelho.
 export const BLOOD2 = { name: 'Sala Carmesim', fog: 0x16041a, fogNear: 7, fogFar: 66, sky: 0x8a4a96, ground: 0x260a26, moon: 0xd070ff,
   mist: 0x7a1a74, mistA: 0.32, dust: 0xff4aa0, dustA: 0.9, rise: 0.1, sparks: 1.6 };
+// Salão do Necromante depois que o cajado explode (17/12, pedido do dono): a luz da sala puxa para o verde.
+export const AFTERMATH = { name: 'Sala destruída', fog: 0x040e0a, fogNear: 8, fogFar: 66, sky: 0x3f7a5c, ground: 0x0c1c12, moon: 0x6fd09a,
+  mist: 0x1f6a40, mistA: 0.22, dust: GHOST, dustA: 0.85, rise: -0.1, sparks: 1 };
 const DUST_MAX = 260;
 const SPARK_MAX = 180;
 const DUST_USE = 0.12; // 01/12: "bolinhas demais" — 260 → ~80 → ~30 pontinhos de poeira (2ª vez)
@@ -256,7 +259,8 @@ export function createAtmosphere(scene, { hemi, moon, camera, renderer }) {
       if (built !== lastBuilt) { const first = !lastBuilt; setRoom(built); haze = api.clear ? HAZE.clear : HAZE.fight; if (first) dt = Math.max(dt, 10); }
       { const goal = api.clear ? HAZE.clear : HAZE.fight; haze += (goal - haze) * (1 - Math.exp(-Math.min(dt, 0.1) * (api.clear ? HAZE.outT : HAZE.inT))); }
       place = ATMOS[where] ? where : 1;
-      const P = built && built.mood === 'blood' ? (place === 2 ? BLOOD2 : BLOOD) : ATMOS[place];
+      if (built && built.afterglow && dt > 0) built.afterglow.tick(Math.min(dt, 0.1)); // faíscas verdes e brilho no chão (necrostaff.js)
+      const P = built && built.afterglow ? AFTERMATH : built && built.mood === 'blood' ? (place === 2 ? BLOOD2 : BLOOD) : ATMOS[place];
       const g = gfx();
       const low = !!g.simple;
       time += dt;
