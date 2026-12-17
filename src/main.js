@@ -619,6 +619,41 @@ async function start() {
   betBtn.addEventListener('click', (e) => { e.stopPropagation(); betBtn.blur(); if (run.built && !run.inTavern && !run.transition && !run.bet && mode !== 'client' && mode !== 'menu') goBet(); });
   document.body.appendChild(betBtn);
   setInterval(() => { betBtn.style.display = DEBUG && mode !== 'client' && mode !== 'menu' && !run.bet ? 'block' : 'none'; }, 300);
+  // Botão "Cena final do Necromante" (pedido do dono, 17/12): vai para o Salão com ele na última forma, parado e com 1 de vida.
+  // Um golpe derruba; depois o cajado vale normalmente (6 s, 3 golpes). Se ele voltar, volta parado com 1 de vida.
+  const necBtn = betBtn.cloneNode();
+  necBtn.textContent = 'Cena final do Necromante';
+  necBtn.style.bottom = '96px';
+  document.body.appendChild(necBtn);
+  let necDemo = null;
+  necBtn.addEventListener('click', (e) => {
+    e.stopPropagation(); necBtn.blur();
+    if (!run.built || run.transition || run.bet || ui.modal || mode === 'client' || mode === 'menu') return;
+    game.gotoBoss(2);
+    for (const q of run.pickups) { scene.remove(q.group); if (q.label) q.label.el.remove(); }
+    run.pickups.length = 0;
+    waves.timer = 0.6;
+    necDemo = { room: run.built, e: null };
+  });
+  setInterval(() => {
+    necBtn.style.display = betBtn.style.display;
+    const D = necDemo;
+    if (!D) return;
+    if (run.built !== D.room) { necDemo = null; return; }
+    if (!D.e) {
+      const n = combat.enemies.find((o) => o.type === 'necromancer' && o.state === 'chase');
+      if (!n) { for (const o of combat.enemies) if (o.type === 'necromancer') o.passive = true; return; }
+      D.e = n;
+      n.passive = true; n.abilities = false; n.kingDone = true;
+      for (const ph of n.basePhases) n.data = { ...n.data, ...ph.stats };
+      n.phaseIdx = n.basePhases.length;
+      n.group.scale.setScalar(n.data.scale);
+      n.position.set(0, 0, -2);
+      players.forEach((p, i) => { if (p.state !== 'dead') { p.position.set(i * 2, 0, 3.2); p.facing = Math.PI; p.hp = p.maxHp; } });
+      hud.banner('Dê um golpe nele e depois destrua o cajado', 'small');
+    }
+    if (D.e.alive && D.e.hp > 1) D.e.hp = 1;
+  }, 100);
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyI') { DEBUG = !DEBUG; showDebug(); e.preventDefault(); return; }
     if (!DEBUG || mode === 'client') return;
