@@ -193,26 +193,9 @@ export function spotBody(built, e, dt) {
 }
 
 // ---------- A explosão destrói a sala ----------
-export const CRATER = { r: 3.1, depth: 1.9, scorch: 8.5 };
-let scorchTex = null;
-function scorch() {
-  if (scorchTex) return scorchTex;
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(256, 256, 60, 256, 256, 250);
-  gr.addColorStop(0, 'rgba(8,5,10,0.95)'); gr.addColorStop(0.42, 'rgba(10,7,12,0.8)'); gr.addColorStop(0.75, 'rgba(14,10,16,0.35)'); gr.addColorStop(1, 'rgba(14,10,16,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 26; i++) { // riscos de queimado saindo do meio
-    const a = i / 26 * Math.PI * 2 + rnd(-0.1, 0.1), l = rnd(150, 245);
-    g.strokeStyle = `rgba(6,4,8,${rnd(0.35, 0.7)})`; g.lineWidth = rnd(3, 10); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(256 + Math.cos(a) * 80, 256 + Math.sin(a) * 80);
-    g.quadraticCurveTo(256 + Math.cos(a + 0.08) * l * 0.6, 256 + Math.sin(a + 0.08) * l * 0.6, 256 + Math.cos(a) * l, 256 + Math.sin(a) * l); g.stroke();
-  }
-  scorchTex = new THREE.CanvasTexture(c); scorchTex.colorSpace = THREE.SRGBColorSpace;
-  return scorchTex;
-}
+export const CRATER = { r: 3.1, depth: 1.9 };
 const rockGeo = new THREE.DodecahedronGeometry(0.5, 0);
-const rockMats = [0x4a4450, 0x3a3540, 0x5a5360].map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+const rockMats = [0x8d8794, 0x7a7482, 0x9c95a2].map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: 0x141a18, flatShading: true }));
 
 // Buraco de verdade: a tigela é desenhada primeiro e uma tampa invisível (só profundidade) impede o piso de cobri-la.
 function makeCrater(x, z, top) {
@@ -241,11 +224,7 @@ function makeCrater(x, z, top) {
   const shape = new THREE.Shape(edge.map((r, i) => { const a = i / N * Math.PI * 2; return new THREE.Vector2(Math.cos(a) * r, -Math.sin(a) * r); }));
   const lid = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ colorWrite: false }));
   lid.rotation.x = -Math.PI / 2; lid.position.y = top + 0.03; lid.renderOrder = -9;
-  const burn = new THREE.Mesh(new THREE.RingGeometry(CRATER.r * 0.93, CRATER.scorch, 64, 1), new THREE.MeshBasicMaterial({ map: scorch(), transparent: true, depthWrite: false }));
-  const uv = burn.geometry.attributes.uv, bp = burn.geometry.attributes.position;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + bp.getX(i) / CRATER.scorch / 2, 0.5 + bp.getY(i) / CRATER.scorch / 2);
-  burn.rotation.x = -Math.PI / 2; burn.position.y = top + 0.04; burn.renderOrder = 1;
-  G.add(bowl, lid, burn);
+  G.add(bowl, lid);
   // Pedras na borda (sem brilho no buraco: parecia uma barreira verde tampando a cratera).
   for (let i = 0; i < 22; i++) {
     const a = i / 22 * Math.PI * 2 + rnd(-0.1, 0.1), rr = CRATER.r + rnd(0.05, 0.75);
@@ -333,6 +312,7 @@ export function wreckRoom(built, world, { vfx, debris }, x, z) {
   for (const b of built.breakables || []) { if (!b.broken && b.obj.visible) seen.add(b.obj); b.broken = true; b.obj.visible = false; dropRect(b); for (const r of b.riders || []) r.obj.visible = false; }
   for (const s of built.solids || []) { if (!s.down && s.obj.visible) seen.add(s.obj); s.down = true; s.obj.visible = false; dropRect(s); }
   for (const o of built.propObjs || []) { if (o.visible) seen.add(o); o.visible = false; }
+  for (const f of built.floorSwap || []) { f.fancy.visible = false; f.plain.visible = true; } // pisos com velas e mato viram piso liso (senão ficavam flutuando na cratera)
   const box = new THREE.Box3();
   for (const o of seen) {
     o.visible = true; box.setFromObject(o); o.visible = false;

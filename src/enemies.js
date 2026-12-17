@@ -223,6 +223,7 @@ export const ENEMIES = {
     final: true,
     noGrave: true,
     laughs: true,      // risada demoníaca quando acerta um golpe (voice.js)
+    necroCloth: true,  // roupa preta e verde
     staffFinale: true, // morreu: o cajado tenta revivê-lo (necrofinale.js)
     anims: SKELETON_ANIMS,
     phases: [
@@ -402,6 +403,37 @@ export function blackCloth(tex) {
   return t;
 }
 
+// Necromante (17/12, pedido do dono): roupa preta e verde. Cada quadradinho da textura é um pano; ossos e olhos ficam iguais.
+// [coluna, linha]: [cor em cima, cor embaixo]
+const NECRO_CLOTH = {
+  '2,2': [0x2c3531, 0x0b0f0d], // manto e chapéu: preto
+  '5,2': [0x2fae60, 0x165c33], // saia: verde escuro
+  '1,2': [0x4be884, 0x1c8a4a], // faixa da frente: verde
+  '7,0': [0x4be884, 0x1f9350], // mangas e calça: verde
+  '6,0': [0x62ff9c, 0x2fc46c], // fita do chapéu: verde vivo
+  '3,2': [0x62ff9c, 0x2fc46c], // fivela
+  '3,0': [0x39423e, 0x151a17], // cinto e gola: cinza quase preto
+};
+const necroCache = new Map();
+export function necroCloth(tex) {
+  if (necroCache.has(tex)) return necroCache.get(tex);
+  const img = tex.image;
+  if (!img || !img.width) return null;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'), w = c.width / 8, h = c.height / 4;
+  g.drawImage(img, 0, 0);
+  const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+  for (const [k, [top, low]] of Object.entries(NECRO_CLOTH)) {
+    const [cx, cy] = k.split(',').map(Number), gr = g.createLinearGradient(0, cy * h, 0, (cy + 1) * h);
+    gr.addColorStop(0, hex(top)); gr.addColorStop(1, hex(low));
+    g.fillStyle = gr; g.fillRect(cx * w, cy * h, w, h);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.magFilter = tex.magFilter; t.minFilter = tex.minFilter;
+  necroCache.set(tex, t);
+  return t;
+}
+
 // Cadáver do Rei: ossos esverdeados e apagados, com um brilho de alma saindo de dentro.
 function corpseLook(e) {
   for (const m of e.bodyMats) { if (m.color) m.color.multiply(new THREE.Color(0x86b596)); }
@@ -452,6 +484,10 @@ export class Enemy {
       o.material = o.material.clone();
       if (tx) o.material.map = tx; else o.material.color.multiply(new THREE.Color(0xd06070));
       o.material.needsUpdate = true;
+    });
+    if (data.necroCloth) model.traverse((o) => {
+      const t = o.isMesh && o.material.map && necroCloth(o.material.map);
+      if (t) { o.material.map = t; o.material.needsUpdate = true; }
     });
     if (data.corpse) corpseLook(this);
     if (data.staffBody) dressStaff(this);

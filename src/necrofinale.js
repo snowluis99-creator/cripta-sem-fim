@@ -334,7 +334,6 @@ export class NecroFinale {
     F.blown = true;
     staff.group.visible = false; staff.shattered = true; staff.finale.code = 2;
     const at = V(x, 0, z);
-    c.vfx.groundCrack(at, 2.6);
     for (const s of [1.2, 2.4, 4]) c.vfx.heavyImpact(at, s);
     c.vfx.ring(at, GREEN, 9, 1);
     c.vfx.smoke(V(x, 0.6, z), GREEN, 26); c.vfx.smoke(V(x, 1.5, z), 0x6a5a70, 24);

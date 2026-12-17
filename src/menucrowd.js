@@ -3,6 +3,7 @@
 // Um "diretor" escolhe de tempos em tempos uma cena curta: patrulha, duelo, emboscada, amigos,
 // cortejo do Rei Skullbone, ritual do Necromante e o Ceifador que espanta todo mundo.
 import * as THREE from 'three';
+import { necroCloth } from './enemies.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadAll, getGltf } from './assets.js';
 import { makePlays } from './menuplays.js';
@@ -18,7 +19,7 @@ const KINDS = {
   mage: { model: 'enemies/Skeleton_Mage.glb', r: 'weapons/skeletons/Skeleton_Staff.gltf' },
   assassin: { model: 'enemies/Skeleton_Rogue.glb', r: 'weapons/extra/dagger_A.gltf', l: 'weapons/extra/dagger_A.gltf', tint: 0x26262e },
   king: { model: 'enemies/Skeleton_Warrior.glb', r: 'weapons/skeletons/Skeleton_Axe.gltf', l: 'weapons/skeletons/Skeleton_Shield_Large_B.gltf', scale: 1.4, shield: true },
-  necro: { model: 'enemies/Skeleton_Mage.glb', r: 'weapons/skeletons/Skeleton_Staff.gltf', scale: 1.8 },
+  necro: { model: 'enemies/Skeleton_Mage.glb', r: 'weapons/skeletons/Skeleton_Staff.gltf', scale: 1.8, necro: true },
   reaper: { model: 'enemies/Skeleton_Rogue.glb', r: 'weapons/extra/halberd.gltf', scale: 2.0, tint: 0x170f22 },
 };
 const clips = new Map();
@@ -86,7 +87,7 @@ class Actor {
   constructor(kind, x, z, dir = 1) {
     const k = KINDS[kind]; this.kind = kind; this.k = k;
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(cache.get(k.model).scene);
-    this.model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (k.tint && /Hood|Cape/.test(o.name)) { o.material = o.material.clone(); o.material.map = null; o.material.color.setHex(k.tint); } } });
+    this.model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (k.tint && /Hood|Cape/.test(o.name)) { o.material = o.material.clone(); o.material.map = null; o.material.color.setHex(k.tint); } if (k.necro && o.material.map) { const t = necroCloth(o.material.map); if (t) { o.material = o.material.clone(); o.material.map = t; } } } }); // necro: roupa preta e verde, igual ao chefe
     const hand = (n) => this.model.getObjectByName(n) || this.model.getObjectByName(n.replace(/\./g, ''));
     if (k.r) hand('handslot.r').add(cache.get(k.r).scene.clone(true));
     if (k.l) hand('handslot.l').add(cache.get(k.l).scene.clone(true));

@@ -99,6 +99,7 @@ export function buildRoom(room, opts = {}) {
   // Armadilhas de espinho (andar 2+): o piso da casa vira a placa com espinhos; os espinhos sobem e descem.
   const spikes = [];
   const spikeTiles = []; // mudam (espinhos sobem): ficam fora dos pacotes do cenário
+  const floorSwap = []; // sala que explode: pisos enfeitados (velas, mato) e o piso liso escondido que entra no lugar (necrostaff.js)
   const spikeAt = new Map((room.spikes || []).map(([tx, tz, phase]) => [`${tx},${tz}`, phase || 0]));
   const bigAt = new Map((room.bigDetails || []).map(([tx, tz, piece]) => [`${tx},${tz}`, piece])); // casa inteira trocada (grade de esgoto)
   for (let tx = 0; tx < room.width; tx++) {
@@ -117,7 +118,12 @@ export function buildRoom(room, opts = {}) {
       if (!d) { place(group, room.floor, cx, 0, cz); continue; }
       for (let q = 0; q < 4; q++) {
         const ox = (q % 2 === 0 ? -1 : 1), oz = (q < 2 ? -1 : 1);
-        place(group, q === d.q ? d.piece : (room.floorSmall || 'floor_tile_small'), cx + ox, 0, cz + oz);
+        const tile = place(group, q === d.q ? d.piece : (room.floorSmall || 'floor_tile_small'), cx + ox, 0, cz + oz);
+        if (room.wrecks && q === d.q && /decorated|weeds/.test(d.piece)) {
+          const plain = place(group, room.floorSmall || 'floor_tile_small', cx + ox, 0, cz + oz);
+          plain.visible = false;
+          floorSwap.push({ fancy: tile, plain });
+        }
       }
     }
   }
@@ -238,12 +244,12 @@ export function buildRoom(room, opts = {}) {
   const light = { dim: 1 }; // Blecaute (Cajado Elétrico): 0 = tochas apagadas
   if (pools.length && !gfxAtStart.post) for (const pl of pools) group.add(poolDecal(pl)); // sem Ultra: poça simples
   if (mood === 'cracked') addRubble(group, room, halfW, halfD, usedDoors);
-  if (room.necro && !room.noBones) addBones(group, room, halfW, halfD, usedDoors, entranceX); // andar 2: uns poucos ossos no chão
+  if (room.necro && !room.noBones) addBones(group, room, halfW, halfD, usedDoors, entranceX, room.wrecks ? propObjs : null); // andar 2: uns poucos ossos no chão
   // v229 Ultra mais leve: piso, paredes do fundo/lados, tochas de parede e enfeites viram poucos pacotes de desenho.
-  mergeStatic(group, new Set([...front.map((f) => f.obj), ...spikeTiles]));
+  mergeStatic(group, new Set([...front.map((f) => f.obj), ...spikeTiles, ...floorSwap.flatMap((f) => [f.fancy, f.plain])]));
   if (room.hay) addHay(group, room, halfW, halfD); // Clandestinos / Ninho: feno no chão (hay.js; depois do mergeStatic)
   return {
-    mood, pools, propObjs,
+    mood, pools, propObjs, floorSwap,
     room, group, halfW, halfD, colliders, doors, spikes, breakables, solids, torches, light,
     entrance: { x: entranceX, z: halfD - 2.2 },
     reward: new THREE.Vector3(room.reward?.[0] ?? 0, 0, room.reward?.[1] ?? 0),
@@ -369,7 +375,7 @@ function addRubble(group, room, halfW, halfD, doors) {
 // Andar 2 (14/12): poucos ossos espalhados (2–4 no total, contando os que a sala já tem), longe dos objetos,
 // da recompensa, da entrada e das portas. Só enfeite (sem colisão).
 const BONES = ['props/crypt/bone_A', 'props/crypt/bone_B', 'props/crypt/bone_C', 'props/crypt/skull', 'props/crypt/ribcage', 'props/crypt/bone_A'];
-function addBones(group, room, halfW, halfD, doors, entranceX) {
+function addBones(group, room, halfW, halfD, doors, entranceX, list = null) {
   const props = room.props || [];
   const have = props.filter((p) => /crypt\/(bone_|skull$|ribcage)/.test(p[0])).length;
   const n = Math.max(0, 2 + Math.floor(Math.random() * 3) - have);
@@ -382,7 +388,8 @@ function addBones(group, room, halfW, halfD, doors, entranceX) {
     const x = rand(-halfW + 2.2, halfW - 2.2), z = rand(-halfD + 2.2, halfD - 2.2);
     if (busy(x, z) || used.some((u) => Math.hypot(u[0] - x, u[1] - z) < 4)) continue;
     used.push([x, z]);
-    place(group, BONES[Math.floor(Math.random() * BONES.length)], x, 0, z, rand(0, Math.PI * 2));
+    const o = place(group, BONES[Math.floor(Math.random() * BONES.length)], x, 0, z, rand(0, Math.PI * 2));
+    if (list) list.push(o);
   }
 }
 // Alagada: 3–5 poças grandes espalhadas, longe da entrada e das portas.
