@@ -90,6 +90,10 @@ export class Debris {
         o.rotation.x += (nearest(o.rotation.x, p.rest.x) - o.rotation.x) * k;
         o.rotation.z += (nearest(o.rotation.z, p.rest.z) - o.rotation.z) * k;
         o.position.y += (p.ground - o.position.y) * k;
+        if (this.pit && o.userData.rock) { // pedra solta encostada na cratera: escorrega para junto das pedras da borda (onde ninguém pisa)
+          const dx = this.pit.x - o.position.x, dz = this.pit.z - o.position.z, d = Math.hypot(dx, dz), far = d - (this.pit.solid - 0.5);
+          if (far > 0 && far < 2) { const s = Math.min(far, 2.2 * dt) / d; o.position.x += dx * s; o.position.z += dz * s; }
+        }
       }
       if (p.age > p.life) {
         o.position.y -= (0.9 / SINK) * dt; // afunda no chão

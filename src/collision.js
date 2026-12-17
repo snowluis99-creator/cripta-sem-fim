@@ -1,11 +1,17 @@
 // Colisão simples: personagens são círculos, paredes são retângulos no chão (x, z).
 
 export class CollisionWorld {
-  constructor() { this.rects = []; }
+  constructor() { this.rects = []; this.rounds = []; }
 
   addRect(minX, minZ, maxX, maxZ) { this.version = (this.version || 0) + 1; this.rects.push({ minX, minZ, maxX, maxZ }); }
 
-  clear() { this.version = (this.version || 0) + 1; this.rects.length = 0; this.bounds = null; }
+  // Obstáculo redondo (cratera): as faixas servem para tiros e caminhos; o círculo exato empurra os personagens sem degraus.
+  addRound(x, z, R, n = 8) {
+    for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI / 2; this.addRect(x - R * Math.sin(a), z - R * Math.cos(a), x + R * Math.sin(a), z + R * Math.cos(a)); }
+    this.rounds.push({ x, z, R });
+  }
+
+  clear() { this.version = (this.version || 0) + 1; this.rects.length = 0; this.rounds.length = 0; this.bounds = null; }
 
   // Limites da sala (parte de dentro das paredes). Ninguém pode ficar fora disso (nem com salto, investida ou cena).
   setBounds(halfW, halfD, wallHalf) { this.bounds = { x: halfW - wallHalf, z: halfD - wallHalf }; }
@@ -35,6 +41,12 @@ export class CollisionWorld {
 
   // Empurra o círculo (pos.x, pos.z, raio r) para fora de qualquer parede.
   resolveCircle(pos, r) {
+    for (const c of this.rounds) {
+      const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), m = c.R + r;
+      if (d >= m) continue;
+      if (d < 1e-4) { pos.z = c.z + m; continue; }
+      pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m;
+    }
     for (let pass = 0; pass < 2; pass++) {
       for (const b of this.rects) {
         const cx = Math.max(b.minX, Math.min(pos.x, b.maxX));

@@ -101,9 +101,9 @@ export class Run {
     this.combat.necroFin.onBlast = (x, z) => { // cratera: recompensa que ficou no meio vai para a borda
       for (const q of this.pickups) {
         const dx = q.pos.x - x, dz = q.pos.z - z, d = Math.hypot(dx, dz);
-        if (q.taken || d > 4.4) continue;
+        if (q.taken || d > 5.2) continue;
         const a = d > 0.1 ? Math.atan2(dx, dz) : 0;
-        q.pos.x = x + Math.sin(a) * 4.8; q.pos.z = z + Math.cos(a) * 4.8;
+        q.pos.x = x + Math.sin(a) * 5.4; q.pos.z = z + Math.cos(a) * 5.4;
         q.group.position.x = q.pos.x; q.group.position.z = q.pos.z;
       }
       if (this.onWreck) this.onWreck(x, z); // co-op

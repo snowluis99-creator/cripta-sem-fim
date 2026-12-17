@@ -193,7 +193,7 @@ export function spotBody(built, e, dt) {
 }
 
 // ---------- A explosão destrói a sala ----------
-export const CRATER = { r: 3.1, depth: 1.9 };
+export const CRATER = { r: 3.1, depth: 1.9, solid: 4.2 }; // solid: até onde vão as pedras da borda (ninguém passa daqui)
 const rockGeo = new THREE.DodecahedronGeometry(0.5, 0);
 const rockMats = [0x8d8794, 0x7a7482, 0x9c95a2].map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: 0x141a18, flatShading: true }));
 
@@ -229,8 +229,9 @@ function makeCrater(x, z, top) {
   for (let i = 0; i < 22; i++) {
     const a = i / 22 * Math.PI * 2 + rnd(-0.1, 0.1), rr = CRATER.r + rnd(0.05, 0.75);
     const m = new THREE.Mesh(rockGeo, rockMats[i % 3]);
-    m.position.set(Math.cos(a) * rr, top + rnd(0, 0.18), Math.sin(a) * rr);
-    m.scale.set(rnd(0.6, 1.5), rnd(0.5, 1.1), rnd(0.6, 1.3)); m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); m.castShadow = true;
+    m.scale.set(rnd(0.6, 1.5), rnd(0.5, 1.1), rnd(0.6, 1.3));
+    const rd = Math.min(rr, CRATER.solid - 0.5 * Math.max(m.scale.x, m.scale.y, m.scale.z)); // a pedra inteira cabe na parte sólida
+    m.position.set(Math.cos(a) * rd, top + rnd(0, 0.18), Math.sin(a) * rd); m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); m.castShadow = true;
     G.add(m);
   }
   G.position.set(x, 0, z);
@@ -303,6 +304,7 @@ export function wreckRoom(built, world, { vfx, debris }, x, z) {
   };
   const chunk = (px, py, pz, s, mat, pow = 1) => {
     const m = known(new THREE.Mesh(rockGeo, mat));
+    m.userData.rock = true;
     m.scale.set(s * rnd(0.6, 1.4), s * rnd(0.5, 1), s * rnd(0.6, 1.4));
     m.position.set(px + rnd(-0.5, 0.5), py, pz + rnd(-0.5, 0.5));
     const dx = px - x, dz = pz - z, d = Math.hypot(dx, dz) || 1, v = rnd(3, 8) * pow;
@@ -332,11 +334,11 @@ export function wreckRoom(built, world, { vfx, debris }, x, z) {
   if (t0 && t0.light) { // a luz de uma tocha apagada vira uma luz verde fraca no alto, para a sala toda (sem criar luz nova)
     t0.light.position.set(x, 5, z); t0.light.color.setHex(GREEN); t0.light.distance = 24; t0.home = null; t0.base = 9; t0.light.intensity = 2;
   }
-  debris.pit = { x, z, r: CRATER.r * 0.92 }; // pedaços que caem no buraco somem lá dentro
+  debris.pit = { x, z, r: CRATER.r * 0.92, solid: CRATER.solid }; // pedaços que caem no buraco somem lá dentro
   const C = makeCrater(x, z, 0.12);
   built.group.add(C);
   built.crater = { x, z, r: CRATER.r, group: C };
   built.afterglow = makeAfterglow(built, x, z, 0.12); // atmos.js chama o tick
-  if (world) for (const [hw, hd] of [[2.85, 1.2], [2.4, 2.0], [1.4, 2.75]]) world.addRect(x - hw, z - hd, x + hw, z + hd);
+  if (world) world.addRound(x, z, CRATER.solid);
   for (let i = 0; i < 26; i++) chunk(x, 0.4, z, rnd(0.4, 1.2), rockMats[i % 3], 1.25);
 }
