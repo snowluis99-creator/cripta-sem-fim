@@ -19,7 +19,45 @@ let model = null, asked = null;
 // 18/12 (dono: "muito físico, quero mais espectral"): corpo translúcido, contorno brilhando, patas que somem em névoa
 // e um tremeluzir que sobe pelo corpo. GHOST = números fáceis de mexer.
 export const GHOST = { body: 0.22, rim: 0.9, tack: 0.32, legFrom: 0.25, legTo: 1.7, glow: [0.3, 0.62, 1.0], flicker: 0.18 };
-const GT = { value: 0 }; // tempo do tremeluzir (um só para todos)
+const GT = { value: 0 };
+
+// 18/12: neblina azul-escura nos pés (sopros que nascem nos cascos, crescem e somem no lugar).
+export const MIST = { color: 0x16307a, opacity: 0.68, size: 0.8, grow: 2.0, life: 1.0, every: 0.03, max: 40, lift: 0.35 };
+let mistTex = null;
+function mistTexture() {
+  if (mistTex) return mistTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  mistTex = new THREE.CanvasTexture(c); mistTex.colorSpace = THREE.SRGBColorSpace; return mistTex;
+}
+function makeMist(g, feet) {
+  const pool = [], W = new THREE.Vector3(), L = new THREE.Vector3(), S = new THREE.Vector3();
+  for (let i = 0; i < MIST.max; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTexture(), color: MIST.color, transparent: true, depthWrite: false, opacity: 0, fog: true }));
+    sp.visible = false; sp.renderOrder = 3; sp.userData.w = new THREE.Vector3(); sp.userData.age = 9; g.add(sp); pool.push(sp);
+  }
+  let last = null, acc = 0, k = 0, f = 0;
+  return (t, fade) => {
+    const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last)); last = t;
+    g.updateMatrixWorld(true); g.getWorldScale(S); const sc = 1 / (S.x || 1), gy = g.getWorldPosition(W).y;
+    for (acc += dt; acc >= MIST.every && fade > 0.3 && feet.length; acc -= MIST.every) {
+      const sp = pool[k++ % pool.length], foot = feet[f++ % feet.length];
+      foot.getWorldPosition(sp.userData.w); sp.userData.w.y = gy + 0.12;
+      sp.userData.w.x += (Math.random() - 0.5) * 0.35; sp.userData.w.z += (Math.random() - 0.5) * 0.35;
+      sp.userData.age = 0; sp.userData.rot = Math.random() * 6.28; sp.visible = true;
+    }
+    for (const sp of pool) {
+      const d = sp.userData;
+      if (d.age >= MIST.life) { sp.visible = false; continue; }
+      d.age += dt; const a = d.age / MIST.life;
+      L.copy(d.w); L.y += MIST.lift * a; g.worldToLocal(L); sp.position.copy(L);
+      sp.scale.setScalar(MIST.size * (0.6 + MIST.grow * a) * sc);
+      sp.material.rotation = d.rot + a; sp.material.opacity = MIST.opacity * Math.sin(Math.PI * Math.min(1, a * 1.3 + 0.05)) * Math.min(1, fade);
+    }
+  };
+} // tempo do tremeluzir (um só para todos)
 export function ghostify(m) {
   if (!m || m.userData.ghost) return m;
   const n = m.name || '', flame = /^Flame/.test(n), eye = n === 'Eye';
@@ -70,11 +108,14 @@ function makeModelHorse() {
     for (const k in act) act[k].weight = k === n ? 1 : 0;
     act[n].time = t % act[n].getClip().duration; mixer.update(0); head.scale.setScalar(HORSE_LOOK.head);
   };
+  const feet = ['FrontLowerLeg.L', 'FrontLowerLeg.R', 'BackLeg.L', 'BackLeg.R'].map((n) => inner.getObjectByName(n) || inner.getObjectByName(n.replace('.', ''))).filter(Boolean);
+  const mist = makeMist(g, feet);
   const backY = () => { g.updateMatrixWorld(true); return g.worldToLocal(back.getWorldPosition(v)).y; };
   pose('Idle', 0); const y0 = backY();
   const animate = (t, fade = 1) => {
     pose('Gallop', t * HORSE_LOOK.speed); GT.value = t;
     for (const m of mats) m.opacity = fade >= 1 ? 1 : Math.max(0.1, fade);
+    mist(t, fade);
     return backY() - y0; // o cavaleiro sobe e desce junto com a sela
   };
   animate(0);
