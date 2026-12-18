@@ -15,9 +15,40 @@ const UP = new THREE.Vector3(0, 1, 0);
 const FILE = 'art/cavalo.json';
 export const HORSE_LOOK = { size: 0.45, wide: 1.4, head: 1.22, speed: 1.0 }; // tamanho (× KIT2.horse.scale), largura e cabeça (combina com os heróis cabeçudos), ritmo do galope
 let model = null, asked = null;
+
+// 18/12 (dono: "muito físico, quero mais espectral"): corpo translúcido, contorno brilhando, patas que somem em névoa
+// e um tremeluzir que sobe pelo corpo. GHOST = números fáceis de mexer.
+export const GHOST = { body: 0.22, rim: 0.9, tack: 0.32, legFrom: 0.25, legTo: 1.7, glow: [0.3, 0.62, 1.0], flicker: 0.18 };
+const GT = { value: 0 }; // tempo do tremeluzir (um só para todos)
+export function ghostify(m) {
+  if (!m || m.userData.ghost) return m;
+  const n = m.name || '', flame = /^Flame/.test(n), eye = n === 'Eye';
+  const base = flame ? 0.6 : eye ? 0.9 : /Cloth|Gold|Leather|Saddle/.test(n) ? GHOST.tack : GHOST.body;
+  m.userData.ghost = 1; m.transparent = true; m.depthWrite = false;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGT = GT;
+    sh.vertexShader = 'varying float vGY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGY = transformed.y;');
+    sh.fragmentShader = 'varying float vGY;\nuniform float uGT;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float gR = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+      gR = pow(gR, 1.8);
+      float gL = smoothstep(${GHOST.legFrom.toFixed(2)}, ${GHOST.legTo.toFixed(2)}, vGY);
+      float gF = 1.0 - ${GHOST.flicker.toFixed(2)} * (0.5 + 0.5 * sin(uGT * 4.0 - vGY * 5.0));
+      ${flame || eye ? '' : `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(${GHOST.glow.join(',')}), gR * 0.7);`}
+      gl_FragColor.a *= ${flame || eye ? '1.0' : `gL * gF * (${base.toFixed(2)} + ${GHOST.rim.toFixed(2)} * gR)`}${flame ? ' * ' + base.toFixed(2) : ''};`);
+  };
+  m.customProgramCacheKey = () => 'ghost' + (flame ? 'f' : eye ? 'e' : base);
+  // cópias (co-op, espelho) continuam espectrais
+  const pc = Object.getPrototypeOf(m).clone;
+  m.clone = function () { const c = pc.call(this); c.onBeforeCompile = this.onBeforeCompile; c.customProgramCacheKey = this.customProgramCacheKey; c.clone = this.clone; return c; };
+  m.needsUpdate = true;
+  return m;
+}
+const ghostClone = (m) => { const c = m.clone(); c.userData = {}; c.name = m.name; return ghostify(c); };
+export function tickGhost(dt) { GT.value += dt; }
+
 // Baixa o modelo em segundo plano, com o jogo já aberto (nas duas telas do co-op: o espelho usa as mesmas peças).
 export function preloadHorse() {
-  return (asked = asked || loadEmbedded(FILE).then((g) => { registerAsset(FILE, g); model = g; return true; })
+  return (asked = asked || loadEmbedded(FILE).then((g) => { registerAsset(FILE, g); g.scene.traverse((o) => { if (o.isMesh) ghostify(o.material); }); model = g; return true; })
     .catch((e) => { console.warn('cavalo', e); return false; }));
 }
 
@@ -29,7 +60,7 @@ function makeModelHorse() {
   g.add(inner);
   inner.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material); // transparente só para sumir no fim
+    o.material = ghostClone(o.material); mats.push(o.material); // espectral (ghostify)
     o.frustumCulled = false; o.renderOrder = 2; o.castShadow = false;
   });
   const mixer = new THREE.AnimationMixer(inner), act = {};
@@ -42,7 +73,7 @@ function makeModelHorse() {
   const backY = () => { g.updateMatrixWorld(true); return g.worldToLocal(back.getWorldPosition(v)).y; };
   pose('Idle', 0); const y0 = backY();
   const animate = (t, fade = 1) => {
-    pose('Gallop', t * HORSE_LOOK.speed);
+    pose('Gallop', t * HORSE_LOOK.speed); GT.value = t;
     for (const m of mats) m.opacity = fade >= 1 ? 1 : Math.max(0.1, fade);
     return backY() - y0; // o cavaleiro sobe e desce junto com a sela
   };

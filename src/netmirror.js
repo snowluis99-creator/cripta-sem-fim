@@ -199,7 +199,7 @@ export class MirrorHost {
     if (ak) {
       const am = assets().mesh.get(ak);
       const base = am && (Array.isArray(am.material) ? am.material[j] : am.material);
-      if (base && base.type === m.type && base.name === m.name && (base.map ? base.map.source : null) === (m.map ? m.map.source : null)) {
+      if (base && (base.type === m.type || (base.userData.ghost && m.userData.ghost)) && base.name === m.name && (base.map ? base.map.source : null) === (m.map ? m.map.source : null)) {
         return { a: `${ak}|${j}`, tr: m.transparent ? 1 : 0, dw: m.depthWrite ? 1 : 0, bl: m.blending, sd: m.side, dt: m.depthTest ? 1 : 0, wf: m.wireframe ? 1 : 0 };
       }
     }
@@ -575,6 +575,7 @@ export class MirrorView {
       const am = A.mesh.get(`${path}|${k}`);
       const base = am && (Array.isArray(am.material) ? am.material[+j] : am.material);
       const m = base ? base.clone() : new THREE.MeshStandardMaterial();
+      if (base && base.onBeforeCompile && base.userData.ghost) { m.onBeforeCompile = base.onBeforeCompile; m.customProgramCacheKey = base.customProgramCacheKey; } // Cavalo Fantasma espectral
       m.transparent = !!spec.tr; m.depthWrite = !!spec.dw; m.depthTest = spec.dt !== 0; m.wireframe = !!spec.wf;
       if (spec.bl !== undefined) m.blending = spec.bl;
       if (spec.sd !== undefined) m.side = spec.sd;
